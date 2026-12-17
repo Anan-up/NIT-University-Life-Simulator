@@ -1,0 +1,384 @@
+/**
+ * 阶段2 样式：校区地图与通勤（三栏布局：档案/通勤 · 地图 · 到达面板）
+ * ------------------------------------------------------------------
+ * 复用 main.css 的配色变量与 .card / .btn / .pill / .tag / .map-head / .legend 等基础组件，
+ * 只补充阶段2 的新布局。无外部字体 / 图片依赖，双击 index.html 离线可用。
+ */
+
+.topbar-actions a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ————— 三栏布局 ————— */
+.s2-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 350px;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 20px 6px;
+  max-width: 1560px;
+  margin: 0 auto;
+}
+.s2-side, .s2-main, .s2-panel { min-width: 0; }
+.s2-card { margin-bottom: 14px; }
+.s2-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.s2-card-head h2 { margin: 0; }
+.s2-tag {
+  font-size: 10.5px;
+  color: var(--muted);
+  background: #f6f3ea;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+.s2-hint {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ————— 角色档案 ————— */
+.s2-identity { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.s2-avatar {
+  width: 44px; height: 44px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  font-size: 18px; font-weight: 800;
+  color: #fff;
+}
+.s2-avatar.is-male { background: linear-gradient(145deg, #3b82f6, #1e40af); }
+.s2-avatar.is-female { background: linear-gradient(145deg, #ec4899, #9d174d); }
+.s2-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.s2-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.s2-kv { border-top: 1px dashed var(--line); }
+.s2-kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 12px;
+}
+.s2-kv span { color: var(--muted); flex: none; }
+.s2-kv b { color: var(--ink); font-weight: 600; text-align: right; }
+
+.s2-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.s2-actions .btn { text-align: center; text-decoration: none; }
+.s2-actions .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ————— 通勤速查 ————— */
+.s2-commute-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 12px;
+}
+.s2-commute-key {
+  width: 42px; flex: none;
+  font-size: 10.5px; font-weight: 600; color: var(--muted);
+}
+.s2-commute-row b {
+  flex: 1; min-width: 0;
+  font-weight: 600; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.s2-commute-row em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--brand-dark);
+  font-size: 12px;
+  flex: none;
+}
+
+.s2-late {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #fbf7ee;
+  border: 1px solid #f0e6d2;
+}
+.s2-late-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #6b5b3e;
+  font-weight: 600;
+}
+.s2-late-risk { font-size: 20px; font-weight: 800; line-height: 1; }
+.s2-late-risk.is-low { color: var(--ok); }
+.s2-late-risk.is-mid { color: var(--warn); }
+.s2-late-risk.is-high { color: var(--err); }
+.s2-late-desc { font-size: 10.5px; color: #7c6a4a; line-height: 1.6; margin-top: 4px; }
+.s2-late-actions { display: flex; align-items: center; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+.s2-late-actions .btn { padding: 4px 10px; font-size: 11.5px; }
+.s2-late-roll { font-size: 11px; font-weight: 600; }
+.s2-late-roll.is-ok { color: var(--ok); }
+.s2-late-roll.is-late { color: var(--err); }
+
+/* ————— 换宿舍 ————— */
+.s2-form-row { display: flex; gap: 6px; }
+.s2-form-row select {
+  flex: 1; min-width: 0;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fbfaf7;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.s2-form-row .btn { flex: none; white-space: nowrap; }
+
+.s2-history { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.s2-history-item {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.s2-history-item.is-current b { color: var(--brand); }
+.s2-history-term {
+  font-size: 10px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  padding: 0 4px;
+  color: #475569;
+}
+.s2-history-item b { color: var(--ink); font-weight: 700; }
+.s2-history-item em { font-style: normal; font-size: 10.5px; }
+
+/* ————— 地图卡 ————— */
+.s2-map-card { padding: 14px; }
+.s2-map-card .map-head { flex-wrap: wrap; gap: 10px 16px; margin-bottom: 8px; }
+.s2-map-card .legend { gap: 10px; }
+.lg-field { background: #e6f4ea; border: 1.5px solid #2f9e6e; border-radius: 50%; }
+.lg-road { width: 16px; height: 0; border-top: 2px dashed #968770; border-radius: 0; }
+.lg-link { background: #fff; border: 1.2px dashed #94a3b8; transform: rotate(45deg); width: 9px; height: 9px; }
+#map.is-moving { cursor: progress; }
+
+.s2-route-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8f6f0;
+  border: 1px solid var(--line);
+  transition: background 0.2s, border-color 0.2s;
+}
+.s2-route-bar[data-mode="preview"] { background: #fff8ea; border-color: #f0dfc2; }
+.s2-route-bar[data-mode="moving"] { background: #eff4ff; border-color: #cdddfb; }
+.s2-route-bar[data-mode="arrived"] { background: #edf8f1; border-color: #cbe8d5; }
+#route-text { flex: 1; min-width: 200px; font-size: 12px; color: #334155; line-height: 1.55; }
+#route-text b { color: var(--ink); }
+.s2-route-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.s2-route-actions select {
+  max-width: 150px;
+  padding: 6px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+.btn.primary-inline {
+  background: var(--brand);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+.btn.primary-inline:hover { background: var(--brand-dark); }
+
+/* ————— 通勤验收表 ————— */
+.s2-table { font-size: 12px; }
+.s2-accept-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 120px 86px;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.s2-accept-row:last-child { border-bottom: none; }
+.s2-accept-head {
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  padding-top: 0;
+}
+.s2-accept-route b { display: block; font-size: 12px; color: var(--ink); font-weight: 600; }
+.s2-accept-route span { font-size: 10.5px; color: var(--muted); }
+.s2-accept-cost { font-weight: 700; color: var(--brand-dark); font-size: 12.5px; }
+.s2-cross, .s2-same {
+  display: inline-block;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 5px;
+  vertical-align: 1px;
+}
+.s2-cross { background: #fdeaea; color: var(--err); }
+.s2-same { background: #e7f6ec; color: var(--ok); }
+.s2-accept-flag .pill { white-space: nowrap; }
+.s2-accept-row.is-fail { background: #fff7f7; }
+
+/* ————— 到达面板 ————— */
+.s2-empty { font-size: 12px; color: var(--muted); line-height: 1.7; }
+.s2-empty-inline { font-size: 11.5px; color: var(--muted); padding: 3px 0; }
+
+.s2-arrival-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.s2-arrival-icon {
+  width: 46px; height: 46px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
+  font-weight: 800;
+  font-size: 14px;
+}
+.s2-arrival-icon.s2-type-dorm { background: #eff4ff; border-color: #bfd3fb; color: #1e40af; }
+.s2-arrival-icon.s2-type-lib { background: #eaf1ff; border-color: #2f6fed; color: #1e4ed8; font-size: 17px; }
+.s2-arrival-icon.s2-type-teach { background: #f8fafc; border-color: #8fa3b8; color: #334155; font-size: 16px; }
+.s2-arrival-icon.s2-type-canteen { background: #fff8ea; border-color: #d9822b; color: #b45309; font-size: 16px; }
+.s2-arrival-icon.s2-type-field { background: #e6f4ea; border-color: #2f9e6e; color: #166534; font-size: 16px; }
+.s2-arrival-icon.s2-type-club { background: #fff3ea; border-color: #c2410c; color: #c2410c; font-size: 16px; }
+.s2-arrival-icon.s2-type-lab { background: #f5f0ff; border-color: #7c3aed; color: #6d28d9; font-size: 16px; }
+.s2-arrival-icon.s2-type-service { background: #ecfdf7; border-color: #0f766e; color: #0f766e; font-size: 16px; }
+.s2-arrival-icon.s2-type-gate { background: #f1f5f9; border-color: #475569; color: #334155; font-size: 15px; }
+.s2-arrival-icon.s2-type-link { background: #f8fafc; border: 1.2px dashed #94a3b8; color: #64748b; }
+
+.s2-arrival-name { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.s2-arrival-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.s2-arrival-meta {
+  font-size: 11px;
+  color: #475569;
+  background: #f8f6f0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  line-height: 1.6;
+}
+.s2-arrival-desc { margin: 7px 0 4px; font-size: 12px; color: #475569; line-height: 1.65; }
+
+.s2-arrival-block { border-top: 1px dashed var(--line); margin-top: 9px; padding-top: 8px; }
+.s2-arrival-block-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+.s2-arrival-block-title span { font-weight: 400; font-size: 10px; color: var(--muted); }
+
+.s2-arrival-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.s2-roommates { display: flex; flex-wrap: wrap; gap: 5px; }
+.s2-roommate {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  background: #f8f6f0;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.s2-roommate b { color: var(--ink); font-weight: 600; }
+.s2-roommate em { font-style: normal; color: var(--muted); font-size: 10px; }
+
+.s2-late-inline { background: #fff8ea; border-radius: 10px; border-top: none; padding: 8px 10px; margin-top: 9px; }
+.s2-late-inline .s2-arrival-block-title { margin-bottom: 3px; }
+.s2-late-line { font-size: 12px; color: #6b4f18; }
+.s2-late-line b { color: #b45309; }
+
+.s2-act-list { display: grid; gap: 7px; }
+.s2-act {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fdfcf9;
+}
+.s2-act.is-no { opacity: 0.74; }
+.s2-act-icon {
+  width: 32px; height: 32px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.s2-act-main { flex: 1; min-width: 0; }
+.s2-act-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 2px; }
+.s2-act-top b { font-size: 12.5px; color: var(--ink); }
+.s2-act-top .tag { padding: 0 4px; font-size: 10px; }
+.s2-act-top .pill { font-size: 10px; padding: 1px 6px; }
+.s2-act-desc { font-size: 11px; color: #475569; line-height: 1.55; }
+.s2-act-meta { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+.s2-act-btn {
+  flex: none;
+  align-self: center;
+  padding: 4px 7px;
+  font-size: 10px;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: var(--line);
+}
+.s2-act-btn:disabled { cursor: not-allowed; opacity: 0.85; }
+
+/* 到达时轻微上浮，提示「面板已刷新」 */
+@keyframes s2pop {
+  from { opacity: 0.4; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.s2-pop { animation: s2pop 0.22s ease-out; }
+
+/* ————— 响应式 ————— */
+@media (max-width: 1240px) {
+  .s2-layout { grid-template-columns: 280px minmax(0, 1fr); }
+  .s2-panel { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+  .s2-layout { grid-template-columns: 1fr; padding: 12px 12px 6px; }
+  .s2-panel { grid-column: auto; }
+  /* 窄屏把地图放最上面：点地点 → 到达面板紧跟其后，档案与换宿舍往下放 */
+  .s2-main { order: 1; }
+  .s2-panel { order: 2; }
+  .s2-side { order: 3; }
+  .s2-accept-row { grid-template-columns: minmax(0, 1.2fr) 104px 78px; }
+  .s2-route-actions { width: 100%; }
+  .s2-route-actions select { flex: 1; max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s2-pop { animation: none; }
+}

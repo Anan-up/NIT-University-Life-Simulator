@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南理工四年 · 阶段5 流程测试 + 阶段6 测试与数值平衡审计</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .t-layout { max-width: 980px; margin: 0 auto; padding: 18px 16px 40px; }
+    .t-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .t-head h2 { margin: 0; font-size: 19px; }
+    .t-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .t-result { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .t-result.is-pass { background: #e7f6ee; color: #1c7c4d; border: 1px solid #b9e3cd; }
+    .t-result.is-fail { background: #fdecec; color: #b3261e; border: 1px solid #f3c2be; }
+    .t-sec { margin: 22px 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .t-sec small { color: var(--muted); font-weight: 400; font-size: 12px; }
+    .t-card { margin-bottom: 14px; }
+    .t-card h3 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .t-sub { color: var(--muted); font-size: 11.5px; margin: 0 0 10px; }
+    .t-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+    .t-list li { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.55; padding: 4px 8px; border-radius: 6px; background: #f8fafc; }
+    .t-list li.is-bad { background: #fdecec; color: #b3261e; }
+    .t-mark { flex: none; width: 15px; font-weight: 700; color: #1c7c4d; }
+    .t-list li.is-bad .t-mark { color: #b3261e; }
+    .t-summary { margin-top: 10px; font-size: 12px; white-space: pre-wrap; line-height: 1.8; background: #f8fafc; border-radius: 8px; padding: 10px 12px; color: #334155; }
+    .t-err { margin-top: 8px; color: #b3261e; font-size: 12px; white-space: pre-wrap; }
+    .t-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">南</div>
+        <div class="brand-text">
+          <h1>南理工四年：大学生活模拟器</h1>
+          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 5 流程测试 + 阶段 6 审计</span></p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn ghost" href="index.html">进入游戏（阶段 6）</a>
+        <a class="btn ghost" href="assign.html">新生报到</a>
+        <a class="btn ghost" href="map.html">地图与通勤</a>
+        <a class="btn ghost" href="dev.html">调试台</a>
+      </div>
+    </header>
+
+    <main class="t-layout">
+      <div class="t-head">
+        <div>
+          <h2>阶段 5 流程测试 + 阶段 6 测试与数值平衡审计</h2>
+          <p>直接调用游戏引擎（NLGG.game.engine）自动游玩：上面 6 组是阶段 5 流程测试（与 <code>tests/flow-test.cjs</code> 一致），下面 15 组是阶段 6 审计（A1~A9 测试清单 + B1~B6 风险检查，与 <code>tests/stage6-audit.cjs</code> 一致）。数值平衡表见 <code>docs/STAGE6.md</code>，命令行复现：<code>node tests/balance-report.cjs 8</code>。</p>
+        </div>
+        <div class="t-actions">
+          <span id="t-result" class="t-result">流程测试运行中…</span>
+          <span id="s6-result" class="t-result">阶段6 审计运行中…</span>
+          <button id="t-rerun" class="btn" type="button">重新运行</button>
+        </div>
+      </div>
+
+      <h3 class="t-sec">阶段 5 流程测试 <small>6 组 · 149 条断言 · 1 天 / 1 学期 / 8 学期 / 事件 / NPC / 去向·结局·存档</small></h3>
+      <div id="t-cards"></div>
+
+      <h3 class="t-sec">阶段 6 测试与数值平衡审计 <small>15 组 · 71 条断言 · A1~A9 测试清单 + B1~B6 风险检查</small></h3>
+      <div id="s6-cards"></div>
+
+      <p class="t-sub" id="t-build"></p>
+    </main>
+
+    <footer class="footer">
+      <span>阶段 6 交付：数值平衡重标定（进度/社交边际递减 · 10 条结局阈值 · 回迁换宿舍联动）· 阶段6 审计 15 组 71 条 · 流程测试 6 组 149 条 · 数值平衡 10/10 结局可达成</span>
+      <span id="build-info"></span>
+    </footer>
+  </div>
+
+  <script src="js/core/ns.js"></script>
+  <script src="js/config/colleges.js"></script>
+  <script src="js/config/dorms.js"></script>
+  <script src="js/config/mapData.js"></script>
+  <script src="js/config/activities.js"></script>
+  <script src="js/config/events.js"></script>
+  <script src="js/config/npcs.js"></script>
+  <script src="js/config/timeline.js"></script>
+  <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/mapSystem.js"></script>
+  <script src="js/systems/moveSystem.js"></script>
+  <script src="js/systems/settlementSystem.js"></script>
+  <script src="js/systems/timeSystem.js"></script>
+  <script src="js/systems/activitySystem.js"></script>
+  <script src="js/systems/npcSystem.js"></script>
+  <script src="js/systems/eventSystem.js"></script>
+  <script src="js/systems/saveSystem.js"></script>
+  <script src="js/systems/assignSystem.js"></script>
+  <script src="js/dev/validator.js"></script>
+  <script src="js/game/state.js"></script>
+  <script src="js/game/game.js"></script>
+  <script src="js/dev/flowTests.js"></script>
+  <script src="js/dev/stage6Tests.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+
+      function cardHtml(t) {
+        const items = (t.checks || []).map(function (c) {
+          return '<li class="' + (c.ok ? '' : 'is-bad') + '"><span class="t-mark">' +
+            (c.ok ? '✓' : '✗') + '</span><span>' + esc(c.text) + '</span></li>';
+        }).join('');
+        return '<section class="card t-card">' +
+          '<h3>' + esc(t.name) + ' <span class="pill ' + (t.pass ? 'ok' : 'err') + '">' +
+            (t.pass ? 'PASS' : 'FAIL') + '</span></h3>' +
+          (t.error ? '<div class="t-err">' + esc(t.error) + '</div>' : '') +
+          '<ul class="t-list">' + items + '</ul>' +
+          (t.summary ? '<div class="t-summary">' + esc(t.summary) + '</div>' : '') +
+        '</section>';
+      }
+
+      function setBadge(el, report, prefix) {
+        const groups = report.tests.length;
+        const passed = report.tests.filter(function (t) { return t.pass; }).length;
+        let total = 0, ok = 0;
+        report.tests.forEach(function (t) {
+          (t.checks || []).forEach(function (c) { total++; if (c.ok) ok++; });
+        });
+        el.textContent = prefix + (report.pass ? '全部通过' : '存在失败') +
+          ' · ' + passed + '/' + groups + ' 组 · ' + ok + '/' + total + ' 条';
+        el.className = 't-result ' + (report.pass ? 'is-pass' : 'is-fail');
+      }
+
+      function renderFlow() {
+        const report = window.NLGG.dev.flowTests.runAll();
+        setBadge(document.getElementById('t-result'), report, '流程测试：');
+        document.getElementById('t-cards').innerHTML = report.tests.map(cardHtml).join('');
+      }
+
+      function renderS6() {
+        const report = window.NLGG.dev.stage6Tests.runAll();
+        setBadge(document.getElementById('s6-result'), report, '阶段6 审计：');
+        document.getElementById('s6-cards').innerHTML = report.tests.map(cardHtml).join('');
+      }
+
+      function render() {
+        renderFlow();
+        renderS6();
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        render();
+        document.getElementById('t-rerun').addEventListener('click', render);
+        const r = window.NLGG.dev.validator.run();
+        const s = r.summary || {};
+        document.getElementById('build-info').textContent = 'v' + window.NLGG.meta.version + ' · ' + window.NLGG.meta.phase +
+          ' · 自检 ' + r.errors.length + ' 错误 / ' + r.warnings.length + ' 提示 · ' + s.activities + ' 个活动 / ' +
+          s.timeSlots + ' 个时间槽 / ' + s.npcs + ' 位 NPC / ' + s.events + ' 个事件 / ' + s.plans + ' 个去向';
+      });
+    })();
+  </script>
+</body>
+</html>

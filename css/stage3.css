@@ -1,0 +1,284 @@
+/**
+ * 阶段3 样式：全阶段时间与活动系统
+ * ------------------------------------------------------------------
+ * 复用 main.css（配色变量/卡片/按钮/标签）与 map.css（地图卡、路线条、活动卡片骨架），
+ * 这里只补：时间条、属性面板、活动执行按钮、结算卡、动态列表、结算/结局弹窗。
+ * 无外部字体/图片依赖，双击 index.html 离线可用。
+ */
+
+.topbar-actions a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ————— 顶部时间条 ————— */
+.s3-timebar {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 330px;
+  gap: 16px;
+  align-items: center;
+  max-width: 1560px;
+  margin: 12px auto 0;
+  padding: 12px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.s3-term {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.s3-slotline { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+#s3-slot { font-size: 12.5px; color: #475569; font-weight: 600; }
+#s3-clock {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-dark);
+  background: #eef4ff;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.s3-theme {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.s3-theme b { color: var(--ink); }
+.s3-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  display: inline-block;
+  margin: 0 2px;
+}
+.s3-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.s3-bar { flex: 1; height: 6px; background: #eef1f5; border-radius: 99px; overflow: hidden; }
+.s3-bar i {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, #3b82f6, #1e40af);
+  border-radius: 99px;
+  transition: width 0.25s;
+}
+#s3-progress-text { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.s3-time-node { border-left: 1px dashed var(--line); padding-left: 16px; min-width: 0; }
+.s3-node-kicker { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); display: block; }
+#s3-grade-node { font-size: 13px; font-weight: 700; color: var(--ink); display: block; margin-top: 1px; }
+#s3-grade-desc { margin: 2px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ————— 三栏布局 ————— */
+.s3-layout {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr) 374px;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 20px 6px;
+  max-width: 1560px;
+  margin: 0 auto;
+}
+.s3-side, .s3-main, .s3-panel { min-width: 0; }
+.s3-card { margin-bottom: 14px; }
+.s3-map-card { padding: 14px; }
+.s3-map-card .map-head { flex-wrap: wrap; gap: 10px 16px; margin-bottom: 8px; }
+.s3-map-card .legend { gap: 10px; }
+.s3-attr-hint { margin-top: 10px; }
+
+/* ————— 属性面板 ————— */
+.s3-attrs { display: grid; gap: 7px; }
+.s3-attr {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.s3-attr-label { color: var(--muted); font-weight: 600; }
+.s3-attr-bar { height: 7px; background: #eef1f5; border-radius: 99px; overflow: hidden; }
+.s3-attr-bar i {
+  display: block; height: 100%; width: 0%;
+  border-radius: 99px;
+  background: #3b82f6;
+  transition: width 0.25s;
+}
+.s3-attr-val { text-align: right; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.s3-attr.is-gpa .s3-attr-bar i { background: #2563eb; }
+.s3-attr.is-energy .s3-attr-bar i { background: #f59e0b; }
+.s3-attr.is-mood .s3-attr-bar i { background: #ec4899; }
+.s3-attr.is-health .s3-attr-bar i { background: #2f9e6e; }
+.s3-attr.is-social .s3-attr-bar i { background: #c2410c; }
+.s3-attr.is-money .s3-attr-bar i { background: #0d9488; }
+.s3-attr.is-low .s3-attr-val { color: var(--err); }
+
+.s3-sub-title {
+  margin: 11px 0 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+}
+.s3-ext { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.s3-ext-item { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 8px; padding: 5px 7px; }
+.s3-ext-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; color: var(--muted); }
+.s3-ext-top b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.s3-ext-bar { height: 4px; background: #e8edf3; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.s3-ext-bar i { display: block; height: 100%; width: 0%; background: #7c3aed; border-radius: 99px; transition: width 0.25s; }
+
+/* ————— 活动面板 ————— */
+.s3-node-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.s3-node-line b { font-size: 14px; color: var(--ink); }
+.s3-node-line span { font-size: 10.5px; color: var(--muted); text-align: right; }
+.s3-acts { display: grid; gap: 7px; max-height: 520px; overflow: auto; padding-right: 2px; }
+.s3-act .s2-act-btn.is-go {
+  background: var(--brand);
+  color: #fff;
+  border-color: transparent;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 5px 10px;
+}
+.s3-act .s2-act-btn.is-go:hover { background: var(--brand-dark); }
+.s3-act .s2-act-btn:disabled { cursor: not-allowed; }
+.s3-act .s2-act-btn:not(:disabled):not(.is-go) { cursor: pointer; }
+.s3-act-empty {
+  font-size: 12px;
+  color: var(--muted);
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 12px;
+  line-height: 1.7;
+}
+.s3-act-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  flex-wrap: wrap;
+}
+.s3-act-foot .btn { padding: 5px 10px; font-size: 11.5px; }
+.s3-act-foot .hint { flex: 1; min-width: 130px; }
+
+/* ————— 最近结算（周结 / 学期结算摘要） ————— */
+.s3-settle {
+  background: #fbf7ee;
+  border: 1px solid #f0e6d2;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 9px;
+  font-size: 11px;
+  color: #6b5b3e;
+  line-height: 1.6;
+}
+.s3-settle-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  color: #5b4a2e;
+  margin-bottom: 3px;
+  font-size: 11.5px;
+}
+.s3-settle ul { margin: 0; padding-left: 14px; }
+.s3-settle li { margin: 1px 0; }
+.s3-settle-deltas { color: #8a6d3b; font-weight: 600; }
+
+/* ————— 最近动态 ————— */
+.s3-log { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.s3-log-item {
+  display: flex;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #334155;
+}
+.s3-log-item .t { flex: none; color: var(--muted); font-size: 10px; width: 42px; padding-top: 1px; }
+.s3-log-item.is-day { background: #f6f8fb; color: #475569; }
+.s3-log-item.is-week { background: #f3f8ee; color: #3f6212; }
+.s3-log-item.is-term, .s3-log-item.is-grade { background: #eef4ff; color: #1e40af; }
+.s3-log-item.is-late { background: #fdecec; color: #b3261e; }
+.s3-log-empty { font-size: 11.5px; color: var(--muted); padding: 4px 0; }
+
+/* ————— 弹窗：学期结算 / 毕业结局 ————— */
+.s3-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.46);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 60;
+  overflow: auto;
+}
+.s3-modal[hidden] { display: none; }
+.s3-modal-box {
+  background: #fff;
+  border-radius: 16px;
+  max-width: 580px;
+  width: 100%;
+  padding: 22px 24px;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28);
+  max-height: 88vh;
+  overflow: auto;
+}
+.s3m-kicker { font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted); }
+.s3m-title { margin: 4px 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.4px; }
+.s3m-sub { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.s3m-lines { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.s3m-lines li { font-size: 12px; color: #334155; background: #f8fafc; border-radius: 7px; padding: 6px 9px; line-height: 1.55; }
+.s3m-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 14px; }
+.s3m-stat { background: #f8fafc; border-radius: 9px; padding: 8px 9px; }
+.s3m-stat span { display: block; font-size: 10px; color: var(--muted); }
+.s3m-stat b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.s3m-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.s3m-actions .btn { width: auto; flex: 1 1 160px; margin-top: 0; padding: 10px 12px; text-align: center; text-decoration: none; }
+.s3m-ending-name { font-size: 26px; font-weight: 800; margin: 4px 0; }
+.s3m-ending-name.tone-gold { color: #b45309; }
+.s3m-ending-name.tone-blue { color: #1e40af; }
+.s3m-ending-name.tone-gray { color: #475569; }
+.s3m-ending-name.tone-red { color: #b91c1c; }
+.s3m-quote {
+  border-left: 3px solid #cbd5e1;
+  padding: 2px 0 2px 10px;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 8px 0 12px;
+}
+
+/* ————— 响应式 ————— */
+@media (max-width: 1280px) {
+  .s3-layout { grid-template-columns: 270px minmax(0, 1fr); }
+  .s3-panel { grid-column: 1 / -1; }
+  .s3-acts { max-height: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1000px) {
+  .s3-timebar { grid-template-columns: 1fr; gap: 10px; }
+  .s3-time-node { border-left: none; border-top: 1px dashed var(--line); padding-left: 0; padding-top: 8px; }
+}
+
+@media (max-width: 900px) {
+  .s3-layout { grid-template-columns: 1fr; padding: 12px 12px 6px; }
+  .s3-main { order: 1; }
+  .s3-panel { order: 2; }
+  .s3-side { order: 3; }
+  .s3-acts { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+  .s3-timebar { margin: 10px 10px 0; padding: 10px 12px; }
+  .s3m-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s3-modal-box { padding: 18px 16px; }
+}

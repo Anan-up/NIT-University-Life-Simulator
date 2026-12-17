@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南理工四年：大学生活模拟器 · 阶段2 校区地图与通勤（存档页）</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/map.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">南</div>
+        <div class="brand-text">
+          <h1>南理工四年：大学生活模拟器</h1>
+          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 2：校区地图与通勤（存档页）</span></p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn ghost" href="index.html">进入游戏（阶段 3）</a>
+        <a class="btn ghost" href="assign.html">新生报到</a>
+        <a class="btn ghost" href="test.html">流程测试</a>
+        <a class="btn ghost" href="dev.html">阶段 0 调试台</a>
+        <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
+      </div>
+    </header>
+
+    <main class="s2-layout">
+      <!-- —————————— 左：我的档案 / 通勤速查 / 换宿舍 —————————— -->
+      <aside class="s2-side">
+        <section class="card s2-card">
+          <div class="s2-card-head">
+            <h2>我的档案</h2>
+            <span class="s2-tag" id="player-source">默认档案</span>
+          </div>
+          <div class="s2-identity">
+            <div class="s2-avatar is-male" id="player-avatar">男</div>
+            <div>
+              <div class="s2-name" id="player-major">—</div>
+              <div class="s2-sub" id="player-college">—</div>
+            </div>
+          </div>
+          <div class="s2-kv">
+            <div><span>当前宿舍</span><b id="player-dorm">—</b></div>
+            <div><span>宿舍校区</span><b id="player-dorm-campus">—</b></div>
+            <div><span>当前位置</span><b id="player-node">—</b></div>
+            <div><span>当前校区</span><b id="player-campus">—</b></div>
+            <div><span>当前时间</span><b id="player-clock">—</b></div>
+          </div>
+          <div class="s2-actions">
+            <a class="btn" href="assign.html">重新报到</a>
+            <button class="btn" id="btn-back-dorm" type="button">回到宿舍</button>
+          </div>
+        </section>
+
+        <section class="card s2-card">
+          <div class="s2-card-head">
+            <h2>通勤速查</h2>
+            <span class="s2-tag" id="commute-dorm-tag">—</span>
+          </div>
+          <div id="commute-list" class="s2-commute"></div>
+          <div id="late-box" class="s2-late"></div>
+        </section>
+
+        <section class="card s2-card">
+          <div class="s2-card-head">
+            <h2>换宿舍（测试出生点）</h2>
+          </div>
+          <p class="s2-hint">阶段5 会由剧情事件触发换宿舍；这里先验证「换楼 → 出生点 / 通勤 / 早八概率同步更新」，并追加 dormHistory。</p>
+          <div class="s2-form-row">
+            <select id="sel-new-dorm" aria-label="选择新宿舍"></select>
+            <button class="btn" id="btn-change-dorm" type="button">换宿舍</button>
+          </div>
+          <div id="dorm-history" class="s2-history"></div>
+        </section>
+      </aside>
+
+      <!-- —————————— 中：校园地图 + 通勤验收 —————————— -->
+      <section class="s2-main">
+        <section class="card map-panel s2-map-card">
+          <div class="map-head">
+            <div>
+              <h2>校园地图 · 点击地点移动</h2>
+              <p class="hint" id="map-status">正在载入玩家位置…</p>
+            </div>
+            <div class="legend">
+              <span class="lg"><i class="lg-dorm"></i>宿舍</span>
+              <span class="lg"><i class="lg-teach"></i>教学</span>
+              <span class="lg"><i class="lg-lib"></i>图书馆</span>
+              <span class="lg"><i class="lg-life"></i>食堂</span>
+              <span class="lg"><i class="lg-field"></i>操场</span>
+              <span class="lg"><i class="lg-road"></i>跨校区道路（分钟）</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="map" aria-label="南阳理工学院简化校园地图（三校区）"></canvas>
+          </div>
+
+          <div class="s2-route-bar" id="route-bar" data-mode="idle">
+            <div id="route-text">点击地图上的地点，或用右侧下拉选目的地后点「前往」。</div>
+            <div class="s2-route-actions">
+              <select id="sel-goto" aria-label="选择目的地"></select>
+              <button class="btn primary-inline" id="btn-goto" type="button">前往</button>
+              <button class="btn" id="btn-clear-route" type="button">清空路线</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="s2-card-head">
+            <h2>通勤验收 · 关键路线（从宿舍出发，含下楼修正）</h2>
+            <span class="s2-tag">由 MoveSystem 实时计算</span>
+          </div>
+          <div id="acceptance-table" class="s2-table"></div>
+        </section>
+      </section>
+
+      <!-- —————————— 右：到达面板（活动面板） —————————— -->
+      <aside class="s2-panel">
+        <section class="card s2-card" id="arrival-card">
+          <div class="s2-card-head">
+            <h2>到达面板</h2>
+            <span class="s2-tag" id="arrival-campus">—</span>
+          </div>
+          <div id="arrival-empty" class="s2-empty">
+            玩家出生在宿舍节点；点击地图上的任意地点，沿最短路走完后这里会打开到达面板，列出该地点可做的活动。
+          </div>
+          <div id="arrival-body" hidden></div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>阶段 2 存档页：3 校区 46 节点 · 77 条带 cost 的道路 · 点击移动吃时间 · 跨校区高耗时 · 早八迟到率 · 换宿舍更新出生点（正式游戏见 index.html）</span>
+      <span id="build-info"></span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- 1) 命名空间 -->
+  <script src="js/core/ns.js"></script>
+  <!-- 2) 配置（纯数据） -->
+  <script src="js/config/colleges.js"></script>
+  <script src="js/config/dorms.js"></script>
+  <script src="js/config/mapData.js"></script>
+  <script src="js/config/activities.js"></script>
+  <script src="js/config/events.js"></script>
+  <script src="js/config/npcs.js"></script>
+  <script src="js/config/timeline.js"></script>
+  <!-- 3) 系统：宿舍 → 地图 → 通勤 → 分配 → 活动 -->
+  <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/mapSystem.js"></script>
+  <script src="js/systems/moveSystem.js"></script>
+  <script src="js/systems/assignSystem.js"></script>
+  <script src="js/systems/activitySystem.js"></script>
+  <!-- 4) 开发工具 + 阶段2 会话状态与界面 -->
+  <script src="js/dev/validator.js"></script>
+  <script src="js/game/state.js"></script>
+  <script src="js/game/mapUI.js"></script>
+</body>
+</html>

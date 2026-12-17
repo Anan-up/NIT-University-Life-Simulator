@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南理工四年：大学生活模拟器 · 阶段1 新生报到（存档页）</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">南</div>
+        <div class="brand-text">
+          <h1>南理工四年：大学生活模拟器</h1>
+          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 1：专业选择与初始宿舍分配（存档页）</span></p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn ghost" href="index.html">进入校园（阶段 3）</a>
+        <a class="btn ghost" href="dev.html">阶段 0 调试台</a>
+        <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
+      </div>
+    </header>
+
+    <main class="s1-layout">
+      <!-- —————————— 左：新生报到流程 —————————— -->
+      <aside class="s1-side">
+        <section class="card">
+          <div class="s1-flow" aria-hidden="true">
+            <span class="s1-step"><b>1</b>学院</span>
+            <span class="s1-step"><b>2</b>专业</span>
+            <span class="s1-step"><b>3</b>性别</span>
+            <span class="s1-step"><b>4</b>宿舍</span>
+            <span class="s1-step"><b>5</b>校区</span>
+          </div>
+
+          <label class="field" for="sel-college">
+            <span>① 选学院（15 个，按 2026 级分配表顺序）</span>
+            <select id="sel-college"></select>
+          </label>
+          <div id="college-info" class="s1-info"></div>
+
+          <label class="field s1-gap" for="sel-major">
+            <span>② 选专业（专业只影响属性与后续剧情，不影响楼号池）</span>
+            <select id="sel-major"></select>
+          </label>
+          <div id="major-info" class="s1-info"></div>
+
+          <div class="field s1-gap">
+            <span>③ 选性别（决定用男寝池还是女寝池）</span>
+            <div id="gender-group" class="s1-gender" role="radiogroup" aria-label="性别">
+              <button type="button" class="s1-gender-btn" data-gender="男" role="radio" aria-checked="true">
+                <b>男生</b><em>使用男寝池</em>
+              </button>
+              <button type="button" class="s1-gender-btn" data-gender="女" role="radio" aria-checked="false">
+                <b>女生</b><em>使用女寝池</em>
+              </button>
+            </div>
+          </div>
+
+          <div class="field s1-gap">
+            <span>④ 楼号池与分配方式</span>
+            <div class="s1-grid2">
+              <select id="sel-poolmode" aria-label="楼号池模式">
+                <option value="primary">主表池（2026 分配表为准）</option>
+                <option value="union">主池 + 兼容池（合并两图）</option>
+              </select>
+              <select id="sel-fixed" aria-label="随机或固定楼号">
+                <option value="">随机（按 seed 抽取）</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="field s1-gap" for="inp-seed">
+            <span>种子 seed（同学院 + 同性别 + 同 seed → 同一结果）</span>
+            <div class="s1-seed">
+              <input id="inp-seed" type="text" value="2026" maxlength="24" autocomplete="off" spellcheck="false">
+              <button id="btn-random-seed" class="btn" type="button">换一个</button>
+            </div>
+          </label>
+
+          <!-- 当前学院男女楼号池预览（主池 + 兼容池） -->
+          <div id="pool-box" class="s1-pool"></div>
+
+          <button id="btn-assign" class="btn primary" type="button">分配初始宿舍 →</button>
+          <p id="assign-error" class="s1-error" hidden></p>
+        </section>
+
+        <section class="card">
+          <h2>测试样例（固定 seed = 2026）</h2>
+          <div id="sample-btns" class="s1-sample-btns"></div>
+          <div id="sample-list" class="s1-samples"></div>
+        </section>
+      </aside>
+
+      <!-- —————————— 右：分配结果 / 地图 / 数据说明 —————————— -->
+      <section class="s1-main">
+        <section class="card" id="result-card">
+          <div class="s1-card-head">
+            <h2>分配结果</h2>
+            <span class="s1-src"><i class="s1-dot" id="result-dot"></i><span id="result-mode">尚未分配</span></span>
+          </div>
+          <div id="result-empty" class="s1-empty">
+            左侧依次选择学院 → 专业 → 性别，点击「分配初始宿舍」，<br>
+            这里会输出 {college, major, gender, dorm, campus, spawnNode} 与可复制的 JSON。
+          </div>
+          <div id="result-body" hidden></div>
+        </section>
+
+        <section class="card map-panel s1-map-card">
+          <div class="map-head">
+            <div>
+              <h2>出生点 · 校园简化地图</h2>
+              <p class="hint">这里只标出宿舍楼所在的出生节点（红点「你」）；地图移动、上课与四年结算都在主游戏 index.html（阶段 3）里体验。</p>
+            </div>
+            <div class="legend">
+              <span class="lg"><i class="lg-dorm"></i>宿舍</span>
+              <span class="lg"><i class="lg-teach"></i>教学</span>
+              <span class="lg"><i class="lg-lib"></i>图书馆</span>
+              <span class="lg"><i class="lg-life"></i>生活</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="map" aria-label="南阳理工学院简化地图"></canvas>
+          </div>
+        </section>
+
+        <div class="s1-two">
+          <section class="card">
+            <h2>楼号 → 校区映射（1#-10# 西北 / 11#-21# 东南 / 22#-25# 东）</h2>
+            <div id="campus-map" class="s1-campus"></div>
+          </section>
+          <section class="card">
+            <h2>两图差异 · 兼容池（主表为准）</h2>
+            <div id="conflict-list" class="s1-conflicts"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <h2>数据说明（图源、冲突处理与字段预留）</h2>
+          <ul id="data-notes" class="s1-notes"></ul>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>阶段 1 存档页：学院+专业配置 · 男/女楼号池 · 楼号→校区 · seed 随机/固定分配 · dormHistory 预留（主界面见 index.html）</span>
+      <span id="build-info"></span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- 1) 命名空间 -->
+  <script src="js/core/ns.js"></script>
+  <!-- 2) 配置（纯数据；阶段1 只改了 colleges / dorms） -->
+  <script src="js/config/colleges.js"></script>
+  <script src="js/config/dorms.js"></script>
+  <script src="js/config/mapData.js"></script>
+  <script src="js/config/activities.js"></script>
+  <script src="js/config/events.js"></script>
+  <script src="js/config/npcs.js"></script>
+  <script src="js/config/timeline.js"></script>
+  <!-- 3) 系统（阶段1 用到 dorm / map / assign；assignSystem 依赖 dormSystem） -->
+  <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/mapSystem.js"></script>
+  <script src="js/systems/assignSystem.js"></script>
+  <!-- 4) 开发工具 + 阶段1 界面 -->
+  <script src="js/dev/validator.js"></script>
+  <script src="js/game/assignUI.js"></script>
+</body>
+</html>

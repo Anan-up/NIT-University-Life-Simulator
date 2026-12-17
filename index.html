@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南理工四年：大学生活模拟器 · 阶段6 测试与数值平衡</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/stage3.css">
+  <link rel="stylesheet" href="css/stage4.css">
+  <link rel="stylesheet" href="css/stage5.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">南</div>
+        <div class="brand-text">
+          <h1>南理工四年：大学生活模拟器</h1>
+          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 6：测试与数值平衡 · 10 条结局阈值重标定</span></p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-save" class="btn ghost s5-topbtn" type="button">存档 / 读档</button>
+        <button id="btn-restart" class="btn ghost s5-topbtn" type="button">重开</button>
+        <a class="btn ghost" href="assign.html">新生报到</a>
+        <a class="btn ghost" href="test.html">流程测试</a>
+        <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
+      </div>
+    </header>
+
+    <!-- —————————— 时间条：学期 / 周 / 星期 / 时段 + 进度 + 学年节点 —————————— -->
+    <section class="s3-timebar" aria-label="当前时间">
+      <div class="s3-time-main">
+        <div class="s3-term" id="s3-term">大一上</div>
+        <div class="s3-slotline">
+          <b id="s3-slot">第1周 · 周一 · 上午</b>
+          <span id="s3-clock">08:00</span>
+        </div>
+        <div class="s5-chips">
+          <span class="s5-chip s5-campus" id="s3-campus" title="当前所在校区">东南校区</span>
+          <span class="s5-chip s5-plan" id="s3-plan" title="大三上分流后确定">去向 · 未分流</span>
+        </div>
+      </div>
+      <div class="s3-time-mid">
+        <div class="s3-theme">
+          本学期 <span id="s3-term-theme">适应与新鲜</span>
+          <i class="s3-dot"></i>
+          本周 <b id="s3-week-theme">报到与军训</b>
+          <span class="tag" id="s3-week-tag">军训</span>
+        </div>
+        <div class="s3-progress">
+          <div class="s3-bar"><i id="s3-bar-fill"></i></div>
+          <span id="s3-progress-text">1 / 448</span>
+        </div>
+      </div>
+      <div class="s3-time-node">
+        <span class="s3-node-kicker">学年节点</span>
+        <b id="s3-grade-node">大一 · 适应期</b>
+        <p id="s3-grade-desc">军训、早八、社团招新，把课表和作息跑顺。</p>
+      </div>
+    </section>
+
+    <main class="s3-layout">
+      <!-- —————————— 左：档案 + 属性 —————————— -->
+      <aside class="s3-side">
+        <section class="card s3-card">
+          <div class="s2-card-head">
+            <h2>我的档案</h2>
+            <span class="s2-tag" id="player-source">默认档案</span>
+          </div>
+          <div class="s2-identity">
+            <div class="s2-avatar is-male" id="player-avatar">男</div>
+            <div>
+              <div class="s2-name" id="player-major">—</div>
+              <div class="s2-sub" id="player-college">—</div>
+            </div>
+          </div>
+          <div class="s2-kv">
+            <div><span>当前宿舍</span><b id="player-dorm">—</b></div>
+            <div><span>宿舍校区</span><b id="player-dorm-campus">—</b></div>
+            <div><span>当前位置</span><b id="player-node">—</b></div>
+            <div><span>所在校区</span><b id="player-campus">—</b></div>
+            <div><span>毕业去向</span><b id="player-plan">未分流</b></div>
+            <div><span>四年进度</span><b id="player-actions">—</b></div>
+          </div>
+          <div class="s2-actions">
+            <a class="btn" href="assign.html">重新报到</a>
+            <button class="btn" id="btn-back-dorm" type="button">回到宿舍</button>
+          </div>
+          <p class="s5-save-hint" id="save-hint">自动存档：尚未触发</p>
+        </section>
+
+        <section class="card s3-card">
+          <div class="s2-card-head">
+            <h2>属性</h2>
+            <span class="s2-tag" id="s3-bounds-tag">上下限生效中</span>
+          </div>
+          <div id="s3-attrs-main" class="s3-attrs"></div>
+          <div class="s3-sub-title">四年进度</div>
+          <div id="s3-attrs-ext" class="s3-ext"></div>
+          <p class="s2-hint s3-attr-hint" id="s3-attr-hint">精力不足 / 金钱不足 / 时段不对 / 学期未解锁时，对应活动会禁用并写明原因。</p>
+        </section>
+      </aside>
+
+      <!-- —————————— 中：校园地图 + 最近动态 —————————— -->
+      <section class="s3-main">
+        <section class="card map-panel s3-map-card">
+          <div class="map-head">
+            <div>
+              <h2>校园地图 · 点击地点移动</h2>
+              <p class="hint" id="map-status">正在载入玩家位置…</p>
+            </div>
+            <div class="legend">
+              <span class="lg"><i class="lg-dorm"></i>宿舍</span>
+              <span class="lg"><i class="lg-teach"></i>教学</span>
+              <span class="lg"><i class="lg-lib"></i>图书馆</span>
+              <span class="lg"><i class="lg-life"></i>食堂</span>
+              <span class="lg"><i class="lg-field"></i>操场</span>
+              <span class="lg"><i class="lg-road"></i>跨校区道路</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="map" aria-label="南阳理工学院简化校园地图（三校区）"></canvas>
+          </div>
+          <div class="s2-route-bar" id="route-bar" data-mode="idle">
+            <div id="route-text">点击地图上的地点移动（只花分钟，不占时段）；走到哪儿，右侧就列出那儿能做的活动。</div>
+            <div class="s2-route-actions">
+              <select id="sel-goto" aria-label="选择目的地"></select>
+              <button class="btn primary-inline" id="btn-goto" type="button">前往</button>
+              <button class="btn" id="btn-clear-route" type="button">清空</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card s3-card">
+          <div class="s2-card-head">
+            <h2>最近动态</h2>
+            <div class="s4-head-tools">
+              <span class="s2-tag" id="s3-log-count">0 条</span>
+              <button class="s4-linkbtn" id="btn-settle" type="button">结算面板</button>
+            </div>
+          </div>
+          <div id="s3-log" class="s3-log"></div>
+        </section>
+      </section>
+
+      <!-- —————————— 右：人物 + 当前地点活动 —————————— -->
+      <aside class="s3-panel">
+        <section class="card s3-card" id="s3-npc-card">
+          <div class="s2-card-head">
+            <h2>在这个地点遇到</h2>
+            <div class="s4-head-tools">
+              <span class="s2-tag" id="s3-npc-count">0 人</span>
+              <button class="s4-linkbtn" id="btn-npcs" type="button">人物志</button>
+            </div>
+          </div>
+          <div id="s3-npcs" class="s4-npcs"></div>
+        </section>
+
+        <section class="card s3-card" id="s3-acts-card">
+          <div class="s2-card-head">
+            <h2>这里能做什么</h2>
+            <span class="s2-tag" id="s3-node-tag">—</span>
+          </div>
+          <div class="s3-node-line">
+            <b id="s3-node-name">—</b>
+            <span id="s3-node-sub">—</span>
+          </div>
+          <div id="s3-settle" class="s3-settle" hidden></div>
+          <div id="s3-acts" class="s3-acts"></div>
+          <div class="s3-act-foot">
+            <button class="btn" id="btn-wait" type="button">跳过本时段</button>
+            <span class="hint">跳过会消耗 1 个时段，照常触发日结 / 周结。</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>阶段 6 交付：数值平衡重标定（进度/社交边际递减 · 10 条结局阈值 · 回迁换宿舍联动）· 阶段6 审计 15 组 71 条 · 流程测试 6 组 149 条 · 数值平衡 10/10 结局可达成</span>
+      <span id="build-info"></span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- 学期结算 / 毕业结局弹窗 -->
+  <div id="s3-modal" class="s3-modal" hidden>
+    <div class="s3-modal-box" role="dialog" aria-modal="true">
+      <div id="s3-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 1) 命名空间 -->
+  <script src="js/core/ns.js"></script>
+  <!-- 2) 配置（纯数据） -->
+  <script src="js/config/colleges.js"></script>
+  <script src="js/config/dorms.js"></script>
+  <script src="js/config/mapData.js"></script>
+  <script src="js/config/activities.js"></script>
+  <script src="js/config/events.js"></script>
+  <script src="js/config/npcs.js"></script>
+  <script src="js/config/timeline.js"></script>
+  <!-- 3) 系统：宿舍 → 地图 → 通勤 → 结算 → 时间 → 活动 -->
+  <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/mapSystem.js"></script>
+  <script src="js/systems/moveSystem.js"></script>
+  <script src="js/systems/settlementSystem.js"></script>
+  <script src="js/systems/timeSystem.js"></script>
+  <script src="js/systems/activitySystem.js"></script>
+  <script src="js/systems/npcSystem.js"></script>
+  <script src="js/systems/eventSystem.js"></script>
+  <script src="js/systems/saveSystem.js"></script>
+  <script src="js/systems/assignSystem.js"></script>
+  <!-- 4) 开发工具 + 阶段3 档案 / 引擎 / 界面 -->
+  <script src="js/dev/validator.js"></script>
+  <script src="js/game/state.js"></script>
+  <script src="js/game/game.js"></script>
+  <script src="js/game/gameUI.js"></script>
+</body>
+</html>

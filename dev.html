@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南理工四年 · 阶段0 调试台</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">南</div>
+        <div class="brand-text">
+          <h1>南理工四年：大学生活模拟器</h1>
+          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 0：骨架与数据契约（调试台）</span></p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn ghost" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">阶段 1 新生报到</a>
+        <button id="btn-validate" class="btn ghost" type="button">重新自检</button>
+        <button id="btn-save" class="btn ghost" type="button">存档读写测试</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- 左侧：调试面板 -->
+      <aside class="side">
+        <section class="card">
+          <h2>新生档案（分配表验证）</h2>
+          <label class="field">
+            <span>学院</span>
+            <select id="sel-college"></select>
+          </label>
+          <label class="field">
+            <span>专业</span>
+            <select id="sel-major"></select>
+          </label>
+          <label class="field">
+            <span>性别</span>
+            <select id="sel-gender">
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+          </label>
+          <button id="btn-assign" class="btn primary" type="button">按宿舍分配表分配</button>
+          <div id="assign-result" class="result">选择学院后点击分配，查看初始宿舍楼、通勤时间与室友。</div>
+        </section>
+
+        <section class="card">
+          <h2>时间结构</h2>
+          <div id="time-stats" class="kv"></div>
+        </section>
+
+        <section class="card">
+          <h2>数据自检</h2>
+          <div id="check-summary" class="check-summary">等待自检…</div>
+          <div id="check-list" class="check-list"></div>
+        </section>
+      </aside>
+
+      <!-- 右侧：地图 -->
+      <section class="card map-panel">
+        <div class="map-head">
+          <div>
+            <h2>校园地图（简化俯视 · 1000×700 虚拟坐标）</h2>
+            <p class="hint">点击节点查看信息与通勤时间；分配宿舍后地图会标出「你」的位置与到图书馆的路线。</p>
+          </div>
+          <div class="legend">
+            <span class="lg"><i class="lg-dorm"></i>宿舍</span>
+            <span class="lg"><i class="lg-teach"></i>教学</span>
+            <span class="lg"><i class="lg-lib"></i>图书馆</span>
+            <span class="lg"><i class="lg-life"></i>生活</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="map" aria-label="南阳理工学院简化地图"></canvas>
+        </div>
+
+        <div id="node-info" class="node-info">
+          <span class="node-info-empty">尚未选择节点</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>阶段 0 调试台（保留用于回看骨架与数据自检；正式入口请打开 index.html）</span>
+      <span id="build-info"></span>
+    </footer>
+  </div>
+
+  <!-- 1) 命名空间 -->
+  <script src="js/core/ns.js"></script>
+  <!-- 2) 配置（纯数据） -->
+  <script src="js/config/colleges.js"></script>
+  <script src="js/config/dorms.js"></script>
+  <script src="js/config/mapData.js"></script>
+  <script src="js/config/activities.js"></script>
+  <script src="js/config/events.js"></script>
+  <script src="js/config/npcs.js"></script>
+  <script src="js/config/timeline.js"></script>
+  <!-- 3) 系统（逻辑） -->
+  <script src="js/systems/timeSystem.js"></script>
+  <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/mapSystem.js"></script>
+  <script src="js/systems/activitySystem.js"></script>
+  <script src="js/systems/eventSystem.js"></script>
+  <script src="js/systems/saveSystem.js"></script>
+  <!-- 4) 开发工具（阶段0 的调试台与校验器） -->
+  <script src="js/dev/validator.js"></script>
+  <script src="js/dev/console.js"></script>
+</body>
+</html>

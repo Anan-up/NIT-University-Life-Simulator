@@ -1,0 +1,165 @@
+/**
+ * 阶段5 样式：HUD 校区/去向标签、结算面板、存档 / 读档弹窗、重开确认
+ * ------------------------------------------------------------------
+ * 复用 main.css / stage3.css / stage4.css 的变量与弹窗骨架，只补阶段5 新增组件。
+ * 所有新元素都在文档流内或弹窗内，不覆盖地图画布，保证地图可点击。
+ */
+
+/* ————— HUD：时间条里的校区 / 去向标签 ————— */
+.s5-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.s5-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+.s5-campus { color: #0f766e; background: #ecfdf5; border-color: #a7f3d0; }
+.s5-plan[data-plan="kaoyan"] { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+.s5-plan[data-plan="job"] { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+.s5-plan[data-plan="civil"] { color: #0f766e; background: #ecfdf5; border-color: #a7f3d0; }
+.s5-plan[data-plan="startup"] { color: #7c3aed; background: #f5f3ff; border-color: #ddd6fe; }
+.s5-plan[data-plan="undecided"] { color: #64748b; background: #f8fafc; border-color: #e2e8f0; }
+
+.s5-save-hint { margin: 8px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+
+/* 当前去向对应的「去向进度」小格高亮 */
+.s3-ext-item.is-plan { border-color: #c7d2fe; background: #eef2ff; }
+.s3-ext-item.is-plan .s3-ext-top span { color: #4338ca; font-weight: 700; }
+.s3-ext-item.is-plan .s3-ext-top span::after { content: '·当前'; margin-left: 1px; font-size: 9px; font-weight: 600; opacity: 0.85; }
+
+/* ————— 结算面板（周结 / 学期结算 / 毕业结算） ————— */
+.s5-reports { display: grid; gap: 9px; margin-top: 4px; }
+.s5-report {
+  border: 1px solid #eef2f7;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 9px 11px;
+}
+.s5-report.is-term { background: #fff7ed; border-color: #fed7aa; }
+.s5-report.is-final { background: #f0fdf4; border-color: #bbf7d0; }
+.s5-report-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink);
+}
+.s5-report-head b { font-weight: 700; }
+.s5-report-date { font-size: 10.5px; color: var(--muted); }
+.s5-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: #e0ecff;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+.s5-badge.is-term { background: #ffedd5; color: #c2410c; }
+.s5-badge.is-final { background: #dcfce7; color: #15803d; }
+.s5-report ul { margin: 6px 0 0; padding-left: 16px; font-size: 11.5px; color: #334155; line-height: 1.65; }
+.s5-report-deltas { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.s5-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.s5-pill.is-minus { background: #fef2f2; color: #b91c1c; }
+.s5-empty {
+  font-size: 11.5px;
+  color: var(--muted);
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 10px 12px;
+  line-height: 1.65;
+}
+
+/* ————— 存档 / 读档弹窗 ————— */
+.s5-storage-note {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.65;
+  background: #f8fafc;
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.s5-storage-note.is-warn { background: #fff7ed; color: #9a3412; }
+.s5-save-list { display: grid; gap: 8px; margin: 8px 0 4px; }
+.s5-save-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  border: 1px solid #eef2f7;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.s5-save-row.is-auto { background: #f0f9ff; border-color: #bae6fd; }
+.s5-save-row.is-empty { background: #fff; border-style: dashed; }
+.s5-save-name { font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+.s5-save-name small { display: block; font-size: 9.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
+.s5-save-meta { font-size: 11px; color: #334155; line-height: 1.55; min-width: 0; overflow-wrap: anywhere; }
+.s5-save-meta b { color: var(--ink); }
+.s5-save-meta .s5-save-plan { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #eef2ff; color: #4338ca; font-size: 10px; font-weight: 700; }
+.s5-save-meta .s5-save-end { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: 10px; font-weight: 700; }
+.s5-save-time { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); }
+.s5-save-empty { font-size: 11px; color: #94a3b8; }
+.s5-save-ops { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.s5-op {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #334155;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.s5-op:hover { background: #eef4ff; border-color: #bfdbfe; }
+.s5-op.is-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.s5-op.is-primary:hover { background: #1d4ed8; }
+.s5-op.is-danger { color: #b91c1c; }
+.s5-op.is-danger:hover { background: #fef2f2; border-color: #fecaca; }
+.s5-op:disabled { opacity: 0.45; cursor: not-allowed; }
+.s5-save-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+.s5-save-actions .btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ————— 结局弹窗：去向行 ————— */
+.s5-ending-plan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 2px 0 10px;
+  font-size: 12px;
+  color: #334155;
+}
+.s5-ending-plan b { color: var(--ink); }
+
+/* ————— 响应式：窄屏存档行改为上下排列 ————— */
+@media (max-width: 620px) {
+  .s5-save-row { grid-template-columns: 1fr; }
+  .s5-save-ops { justify-content: flex-start; }
+  .s5-save-actions { justify-content: stretch; }
+}

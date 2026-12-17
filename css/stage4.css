@@ -1,0 +1,214 @@
+/**
+ * 阶段4 样式：NPC 人物卡、好感条、事件弹窗、事件结果与人物志
+ * ------------------------------------------------------------------
+ * 复用 main.css / stage3.css 的变量与卡片骨架，只补阶段4 新增组件。
+ */
+
+/* ————— 人物卡 ————— */
+.s4-head-tools { display: flex; align-items: center; gap: 6px; }
+.s4-linkbtn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--brand-dark);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.s4-linkbtn:hover { background: #eef4ff; border-color: #bfdbfe; }
+
+.s4-npcs { display: grid; gap: 7px; }
+.s4-npc-empty {
+  font-size: 11.5px;
+  color: var(--muted);
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 10px 12px;
+  line-height: 1.65;
+}
+.s4-npc {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+.s4-npc-avatar {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  flex: none;
+}
+.s4-npc-main { min-width: 0; }
+.s4-npc-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.s4-npc-top b { font-size: 12.5px; color: var(--ink); }
+.s4-npc-role { font-size: 10.5px; color: var(--muted); }
+.s4-npc-favor { margin-left: auto; font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.s4-npc-favor.tier-low { color: #64748b; }
+.s4-npc-favor.tier-mid { color: #1e4ed8; }
+.s4-npc-favor.tier-high { color: #b45309; }
+.s4-favor-bar { height: 5px; background: #e8edf3; border-radius: 99px; overflow: hidden; margin: 4px 0 3px; }
+.s4-favor-bar i { display: block; height: 100%; width: 0%; border-radius: 99px; background: #94a3b8; transition: width 0.25s; }
+.s4-npc.tier-mid .s4-favor-bar i { background: #3b82f6; }
+.s4-npc.tier-high .s4-favor-bar i { background: #f59e0b; }
+.s4-npc-line {
+  font-size: 10.5px;
+  color: #475569;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.s4-npc-talk {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: var(--brand-dark);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.s4-npc-talk:hover:not(:disabled) { background: #dbeafe; }
+.s4-npc-talk:disabled { cursor: not-allowed; color: #94a3b8; background: #f1f5f9; border-color: #e2e8f0; }
+
+/* ————— 待处理事件提示（防止关掉弹窗后找不到入口） ————— */
+.s4-pending {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin-bottom: 9px;
+  font-size: 11.5px;
+  color: #9a3412;
+  line-height: 1.6;
+}
+.s4-pending b { display: block; font-size: 12.5px; color: #7c2d12; margin-bottom: 2px; }
+.s4-pending .btn {
+  margin-top: 6px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  background: #ea580c;
+  border-color: transparent;
+  color: #fff;
+}
+.s4-pending .btn:hover { background: #c2410c; }
+
+/* ————— 事件弹窗 ————— */
+.s4-ev-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+.s4-ev-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.s4-ev-badge.is-key { background: #fff1e7; color: #c2410c; border-color: #fed7aa; }
+.s4-ev-badge.is-random { background: #eef4ff; color: #1d4ed8; border-color: #bfdbfe; }
+.s4-ev-badge.is-chain { background: #f3e8ff; color: #6d28d9; border-color: #ddd6fe; }
+.s4-ev-badge.is-npc { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.s4-ev-badge.is-forced { background: #f8fafc; color: #64748b; border-color: #e2e8f0; }
+.s4-ev-desc {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.75;
+  background: #f8fafc;
+  border-left: 3px solid #cbd5e1;
+  padding: 8px 10px;
+  border-radius: 0 8px 8px 0;
+}
+.s4-ev-choices { display: grid; gap: 7px; }
+.s4-choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #dbe3ee;
+  background: #fff;
+  border-radius: 10px;
+  padding: 9px 11px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.s4-choice:hover:not(:disabled) { border-color: #93c5fd; background: #f5f9ff; }
+.s4-choice:disabled { cursor: not-allowed; background: #f8fafc; opacity: 0.72; }
+.s4-choice-text { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.5; }
+.s4-choice-meta { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.s4-choice-reason { display: block; margin-top: 3px; font-size: 10.5px; color: #b45309; font-weight: 600; }
+.s4-ev-result {
+  margin: 4px 0 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #166534;
+  line-height: 1.75;
+}
+.s4-ev-result.is-warn { background: #fbf7ee; border-color: #f0e6d2; color: #6b5b3e; }
+.s4-ev-result .s4-ev-choice-line { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.s4-ev-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.s4-ev-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #d1fae5;
+  color: #166534;
+}
+.s4-ev-pill.is-favor { border-color: #fde68a; color: #92400e; }
+.s4-ev-pill.is-flag { border-color: #ddd6fe; color: #6d28d9; }
+.s4-ev-pill.is-minus { border-color: #fecaca; color: #b91c1c; }
+
+/* ————— 日志中的事件 / NPC 记录 ————— */
+.s3-log-item.is-event { background: #f5f3ff; color: #4c1d95; }
+.s3-log-item.is-npc { background: #ecfdf5; color: #065f46; }
+
+/* ————— 人物志弹窗 ————— */
+.s4-roster { display: grid; gap: 7px; margin: 8px 0 12px; }
+.s4-roster-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+.s4-roster-main { min-width: 0; }
+.s4-roster-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.s4-roster-top b { font-size: 12.5px; }
+.s4-roster-top .role { font-size: 10.5px; color: var(--muted); }
+.s4-roster-top .tag { font-size: 10px; }
+.s4-roster-intro { font-size: 10.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.s4-roster-right { text-align: right; font-size: 10.5px; color: var(--muted); }
+.s4-roster-right b { display: block; font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.s4-roster-right .present { color: #047857; font-weight: 700; font-size: 10px; }
+.s4-roster-item.tier-mid .s4-favor-bar i { background: #3b82f6; }
+.s4-roster-item.tier-high .s4-favor-bar i { background: #f59e0b; }
+
+@media (max-width: 1280px) {
+  .s4-npcs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .s4-npcs { grid-template-columns: 1fr; }
+}
