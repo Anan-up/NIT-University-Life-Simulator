@@ -1,3 +1,5 @@
+[English](README.md) | [简体中文](README_Simplified_Chinese.md) | [繁體中文](README_Classical_Chinese.md)
+
 # 南理工四年：大学生活模拟器
 
 南阳理工学院题材的 2D 校园生活模拟网页小游戏。**纯前端**（HTML + CSS + 原生 JavaScript），双击 `index.html` 即可运行，不需要后端、不需要构建、不联网。
@@ -551,3 +553,10 @@ A：`node tests/balance-report.cjs 8`（10 条路线 + 随机对照 × 8 种子�
 
 存档导出 / 导入界面（`SaveSystem.exportText / importText` 已备好接口）、学年节点整屏过渡页、事件立绘或插画、结局图鉴 / 成就系统、移动端抽屉式布局、更多学年事件与 NPC 专属支线。
 详见 `docs/STAGE6.md` §8 与 `docs/DESIGN.md` §4 的 MVP 拆解。
+
+
+---
+
+## 许可证
+
+[MIT](LICENSE)
