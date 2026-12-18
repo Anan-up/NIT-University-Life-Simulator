@@ -73,6 +73,7 @@
     buildGotoSelect();
     bindMapEvents();
     bindDomEvents();
+    NLGG.game.mobilityUI.bind(moveTo, () => busy, toast, previewHover);
 
     const initial = resolveInitialPlayer();
     if (!initial || !initial.state) {
@@ -92,6 +93,8 @@
 
     renderAll();
     showDefaultBar();
+    // 阶段8：游戏内手机（顶栏按钮 + 右下角悬浮按钮 + 右侧抽屉）
+    if (NLGG.game.phoneUI) NLGG.game.phoneUI.init();
 
     // 阶段5：演示模式（#demo）不写自动存档；自动读档 / 挂起事件 / 已毕业的恢复提示
     suppressAutoSave = !!hashParam('demo');
@@ -204,12 +207,14 @@
     renderProfile();
     renderAttrs();
     renderMapStatus();
+    NLGG.game.mobilityUI.render(current);
     renderSettle();
     renderNpcs();
     renderActs();
     renderLog();
     const goto = $('#sel-goto');
     if (goto) goto.value = current.nodeId;
+    if ($('#route-bar').dataset.mode === 'preview') { restoreBar(); restoreRoute(); }
     const back = $('#btn-back-dorm');
     if (back) back.disabled = current.nodeId === current.dorm || current.ended;
     const wait = $('#btn-wait');
@@ -323,13 +328,13 @@
     return null;
   }
 
-  /** 事件 flag → 可读文本：去向标记显示「去向 · 考研」，其余原样 */
+  /** 事件标记使用配置里的中文名称。 */
   function flagLabel(flag) {
     const plans = (NLGG.data.timeline && NLGG.data.timeline.plans) || [];
     for (let i = 0; i < plans.length; i++) {
       if (plans[i].flag === flag) return '去向 · ' + plans[i].label;
     }
-    return String(flag == null ? '' : flag);
+    return NLGG.data.events.flagNames?.[flag] || String(flag == null ? '' : flag);
   }
 
   /** ISO 时间 → 「7月5日 14:20」 */
@@ -390,7 +395,17 @@
     if (suppressAutoSave || !current) return null;
     if (!NLGG.game.engine.isReady()) return null;
     const r = NLGG.game.engine.save('auto');
-    if (r && r.ok) updateSaveHint();
+    if (r && r.ok) {
+      updateSaveHint();
+      // 从报到页进入时，首次成功写盘后移除一次性建档参数，避免刷新覆盖刚才的进度。
+      if (r.persisted && global.location.search) {
+        const url = new URL(global.location.href);
+        if (url.searchParams.has('college') || url.searchParams.has('fresh')) {
+          ['college','major','gender','seed','mode','fixed','fresh'].forEach(k => url.searchParams.delete(k));
+          try { global.history.replaceState(null, '', url.href); } catch (_) { /* 受限的 file 协议 */ }
+        }
+      }
+    }
     return r;
   }
 
@@ -402,7 +417,7 @@
       : '';
     el.innerHTML =
       '当前位置：<b>' + esc(NLGG.game.state.nodeName()) + '</b> · <b>' + esc(NLGG.game.state.currentCampusName()) + '</b>' +
-      ' ｜ 本时段已走 ' + (current.slotMinutes || 0) + ' 分钟' + last;
+      ' ｜ 本时段已用 ' + (current.slotMinutes || 0) + ' 分钟' + last;
   }
 
   function fmtDeltas(deltas) {
@@ -611,6 +626,10 @@
       '<div class="s4-ev-choices">';
 
     ev.choices.forEach(function (ch, i) {
+      if (ev.more && i === ev.more.start) {
+        html += '<details><summary class="s4-choice" style="display:list-item;cursor:pointer">' +
+          esc(ev.more.text) + ' ▾</summary>';
+      }
       const reason = es.choiceReason(ch, current, ctx);
       const meta = choiceMetaText(ch);
       html += '<button class="s4-choice" type="button" data-choice="' + i + '" ' + (reason ? 'disabled' : '') + '>' +
@@ -619,6 +638,7 @@
         (reason ? '<span class="s4-choice-reason">' + esc(reason) + '</span>' : '') +
       '</button>';
     });
+    if (ev.more) html += '</details>';
     html += '</div>';
     showModal(html, { locked: true });
 
@@ -663,7 +683,7 @@
         esc(res.result || '') +
         (pills.length ? '<div class="s4-ev-effects">' + pills.join('') + '</div>' : '') +
       '</div>' +
-      '<p class="s3m-sub">此次事件已写入最近动态与事件历史（state.eventHistory），可在「人物志」查看各位好感变化。</p>' +
+      '<p class="s3m-sub">结果已写入最近动态和手机通知。在「人物志」可查看好感变化。</p>' +
       '<div class="s3m-actions">' +
         ((res.ended || current.ended)
           ? '<button class="btn primary" type="button" data-show-ending>查看毕业结局</button>'
@@ -949,6 +969,7 @@
   function applyLoadedState(res, label) {
     modalLocked = false;
     closeModal();
+    if (NLGG.game.phoneUI && NLGG.game.phoneUI.onStateReplaced) NLGG.game.phoneUI.onStateReplaced();
     current = res.state;
     sourceLabel = label;
     busy = false;
@@ -1079,14 +1100,18 @@
     const crossTxt = plan.crossCampus ? '跨校区' : '同校区';
     const biasTxt = plan.bias ? '（含下楼 ' + plan.bias + ' 分钟）' : '';
     return '<b>' + esc(fromNode ? fromNode.name : plan.from) + '</b> → <b>' + esc(toNode.name) + '</b> · ' +
-      '全程 <b>' + plan.cost + ' 分钟</b>' + biasTxt + ' · ' + crossTxt;
+      plan.label + ' <b>' + plan.cost + ' 分钟</b>' + biasTxt + ' · ' + crossTxt +
+      (plan.departure ? ' · ' + plan.departure + ' 发车，等 ' + plan.wait + ' 分钟' : '') +
+      (plan.fallback ? ' · ' + plan.fallback : '') +
+      (plan.fare ? ' · ¥' + plan.fare : '') + (plan.energy ? ' · 精力 −' + plan.energy : '') +
+      (plan.mood ? ' · 心情 −' + plan.mood : '');
   }
 
   function showDefaultBar() {
     const bar = $('#route-bar');
     const text = $('#route-text');
     if (bar) bar.dataset.mode = 'idle';
-    if (text) text.textContent = '点击地图上的地点移动（只花分钟，不占时段）；走到哪儿，右侧就列出那儿能做的活动。';
+    if (text) text.textContent = '在地图上点击建筑，或选择目的地预览路线。移动不消耗时段。';
   }
 
   function showArrivedBar(move) {
@@ -1096,8 +1121,10 @@
     if (!text || !move) return;
     const cross = move.crossCampus ? '跨校区' : '同校区';
     text.innerHTML = '已到达 <b>' + esc(move.toName) + '</b> · 从 ' + esc(move.fromName) +
-      ' 走了 <b>' + move.cost + ' 分钟</b>' + (move.bias ? '（路径 ' + move.base + ' + 下楼 ' + move.bias + '）' : '') +
-      ' · ' + cross + ' · 时段仍为 ' + esc(current ? (SLOT_LABELS[current.slotKey] || '') : '');
+      ' ' + esc(move.label || '步行') + ' <b>' + move.cost + ' 分钟</b>' +
+      (move.wait ? '（含候车 ' + move.wait + ' 分钟）' : '') +
+      (move.fallback ? ' · ' + esc(move.fallback) : ' · ' + cross) +
+      (fmtDeltas(move.deltas) ? ' · ' + esc(fmtDeltas(move.deltas)) : '');
   }
 
   function restoreRoute() {
@@ -1114,19 +1141,21 @@
   function previewHover(id) {
     if (busy || !current || current.ended) return;
     if (!id || id === current.nodeId) { restoreRoute(); restoreBar(); return; }
-    const plan = NLGG.systems.move.travelCost(current.nodeId, id);
+    const plan = NLGG.systems.move.preview(current, id);
     const target = NLGG.systems.map.getNode(id);
     if (!plan || !target) return;
     NLGG.systems.map.setRoute(current.nodeId, id);
     const bar = $('#route-bar');
     const text = $('#route-text');
     if (bar) bar.dataset.mode = 'preview';
-    if (text) text.innerHTML = '预览 · ' + routeSummaryText(plan, target) + ' · 点击即出发（不占时段）';
+    if (text) text.innerHTML = '预览 · ' + routeSummaryText(plan, target) + (plan.error ? ' · ' + esc(plan.error) : '');
   }
 
   function bindMapEvents() {
     NLGG.systems.map.on('click', function (id) {
       if (busy || !id) return;
+      // 阶段8：手机开着时点地图 → 先自动收起手机（不挡地图点击），再走原有移动逻辑
+      if (NLGG.game.phoneUI && NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
       moveTo(id);
     });
     NLGG.systems.map.on('hover', function (id) {
@@ -1142,6 +1171,7 @@
     if (!toNode) { toast('地点不存在：' + targetId, 'err'); return; }
     if (targetId === current.nodeId) { toast('你已经在这里了'); return; }
 
+    if (NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
     const res = NLGG.game.engine.moveTo(targetId);
     if (!res.ok) { toast(res.error || '移动失败', 'err'); return; }
 
@@ -1288,6 +1318,12 @@
         ' · ' + s.activities + ' 活动 / ' + s.events + ' 事件 / ' + s.npcs + ' NPC / ' + s.plans + ' 去向 / ' + s.timeSlots + ' 时间槽 / ' + s.weeks + ' 周';
     }
   }
+
+  // 阶段8：暴露给手机界面的回调（手机内消费 / 打卡后刷新 HUD 并写自动存档）
+  NLGG.game.ui = {
+    refresh: function () { renderAll(); },
+    autosave: function () { autosave(); }
+  };
 
   document.addEventListener('DOMContentLoaded', function () {
     init();

@@ -1,0 +1,39 @@
+.trip, #run-strip { font-size: 12px; color: #435470; }
+.trip-top, #trip-modes, #run-strip, .trip button, #run-strip button, #trip-weather {
+  display:flex; align-items:center; gap:5px; flex-wrap:wrap;
+}
+.trip-top { justify-content:space-between; gap:6px; }
+.trip button, #run-strip button {
+  font:inherit; font-weight:600; border-radius:8px; padding:7px 9px;
+  cursor:pointer; color:#3b506f; border:1px solid transparent; background:#f1f5f9;
+}
+.trip svg, #run-strip svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.9; }
+.trip button:hover, .trip button:focus-visible { background:#deebff; }
+.trip button[aria-pressed=true] { color:white; background:#235ada; }
+.trip button small { font-size:11px; font-weight:500; color:#586783; }
+#trip-shop { background:white; border-color:#cfd9e6; }
+#trip-weather { font-weight:700; padding:5px 8px; border-radius:20px; }
+#trip-weather.sun { color:#97520c; background:#fff4d8; }
+#trip-weather.rain { color:#2049ac; background:#e7efff; }
+#trip-weather.night { color:#fcfaff; background:#354169; }
+#trip-items:not([hidden]) { margin-top:8px; display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:6px; }
+#trip-items button { align-items:start; flex-direction:column; text-align:left; }
+#trip-items button:focus { outline:2px solid #2563eb; }
+#trip-items button:disabled, #run-do:disabled { background:#f6f6f6; color:#738299; cursor:default; }
+#trip-hint { margin:6px 0 9px; font-size:11.5px; }
+#run-strip { padding:7px 0 0; gap:8px; }
+#run-open { background:none!important; color:#b7470d!important; padding-left:0!important; }
+#run-open:hover { text-decoration:underline; }
+#run-do { margin-left:auto; background:#fff1e6!important; color:#a43e0d!important; }
+#run-do:hover:enabled { background:#ffdfc3!important; }
+#run-do:disabled { background:#f1f5f9!important; color:#51617a!important; }
+#run-status { font-variant-numeric:tabular-nums; }
+.s3-map-card { container-type:inline-size; }
+@container (max-width:580px) {
+  #trip-modes { order:3; width:100%; }
+  #trip-modes button { flex:1 0 auto; justify-content:center; padding:6px; }
+  .s2-route-bar { flex-direction:column; align-items:stretch; }
+  .s2-route-actions { flex-wrap:wrap; }
+  #run-strip { gap:4px; }
+}
+

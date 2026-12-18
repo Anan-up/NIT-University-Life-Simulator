@@ -63,7 +63,7 @@
       <section class="card map-panel">
         <div class="map-head">
           <div>
-            <h2>校园地图（简化俯视 · 1000×700 虚拟坐标）</h2>
+            <h2>手绘校园地图 · 2048×1346 像素</h2>
             <p class="hint">点击节点查看信息与通勤时间；分配宿舍后地图会标出「你」的位置与到图书馆的路线。</p>
           </div>
           <div class="legend">
@@ -75,7 +75,7 @@
         </div>
 
         <div class="canvas-wrap">
-          <canvas id="map" aria-label="南阳理工学院简化地图"></canvas>
+          <canvas id="map" aria-label="南阳理工学院手绘校园地图"></canvas>
         </div>
 
         <div id="node-info" class="node-info">
@@ -96,6 +96,8 @@
   <script src="js/config/colleges.js"></script>
   <script src="js/config/dorms.js"></script>
   <script src="js/config/mapData.js"></script>
+  <script src="js/config/campusMap.js"></script>
+  <script src="js/config/phoneData.js"></script>
   <script src="js/config/activities.js"></script>
   <script src="js/config/events.js"></script>
   <script src="js/config/npcs.js"></script>
@@ -103,10 +105,12 @@
   <!-- 3) 系统（逻辑） -->
   <script src="js/systems/timeSystem.js"></script>
   <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/campusMapSystem.js"></script>
   <script src="js/systems/mapSystem.js"></script>
   <script src="js/systems/activitySystem.js"></script>
   <script src="js/systems/eventSystem.js"></script>
   <script src="js/systems/saveSystem.js"></script>
+  <script src="js/systems/phoneSystem.js"></script>
   <!-- 4) 开发工具（阶段0 的调试台与校验器） -->
   <script src="js/dev/validator.js"></script>
   <script src="js/dev/console.js"></script>

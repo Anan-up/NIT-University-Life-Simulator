@@ -320,7 +320,8 @@
       const far22 = dormCost('d22', 'nw_teach1');
       const cross22 = dormCost('d22', 'se_lib');
       function costText(v) { return v == null ? '不可达' : v + ' 分钟'; }
-      if (near19 == null || near19 > 5) errors.push('验收：19# 宿舍 → 14号教学楼 应较近（≤ 5 分钟），当前 ' + costText(near19));
+      const expected19 = Math.ceil(M.pixelPath('d19','se_teach14').length/M.pixelsPerMinute) + dormIndex.d19.commuteBias;
+      if (near19 !== expected19) errors.push('验收：19# 宿舍 → 14号教学楼 应按路长折算为 ' + costText(expected19) + '，当前 ' + costText(near19));
       if (same22 == null || same22 > 5) errors.push('验收：22# 宿舍 → 东区教学楼 应较近（≤ 5 分钟），当前 ' + costText(same22));
       if (far22 == null || far22 < 25) errors.push('验收：22#（东校区）→ 西北校区 1号教学楼 应明显更远（≥ 25 分钟），当前 ' + costText(far22));
       if (cross22 == null || cross22 < 12) errors.push('验收：22#（东校区）→ 东南校区图书馆 应为跨校区耗时（≥ 12 分钟），当前 ' + costText(cross22));
@@ -406,13 +407,22 @@
       E.list.forEach(function (ev) {
         if (evIds[ev.id]) errors.push('事件 id 重复：' + ev.id);
         evIds[ev.id] = ev;
+      });
+      // 引用完整索引，允许前置事件排在本条配置之后。
+      E.list.forEach(function (ev) {
+        if (!ev.id || !ev.title || !ev.desc || !ev.slots?.length || !ev.locationIds?.length)
+          errors.push('事件 ' + ev.id + ' 缺少标题、正文、时段或地点');
+        if (ev.phone && D.phone && !D.phone.apps.some(a => a.id === ev.phone.app))
+          errors.push('事件 ' + ev.id + ' 通知应用不存在');
         if (ev.grade < 1 || ev.grade > 4) errors.push('事件 ' + ev.id + ' 的 grade 非法：' + ev.grade);
         if (!evTypeNames[ev.type]) errors.push('事件 ' + ev.id + ' 的 type 非法：' + ev.type);
         if (ev.type === 'key') keyByGrade[ev.grade] = (keyByGrade[ev.grade] || 0) + 1;
         if (ev.type === 'random') randByGrade[ev.grade] = (randByGrade[ev.grade] || 0) + 1;
         if (ev.type === 'chain') chainByGrade[ev.grade] = (chainByGrade[ev.grade] || 0) + 1;
         if (!ev.choices || ev.choices.length < 2) errors.push('事件 ' + ev.id + ' 至少需要 2 个选项');
-        (ev.choices || []).forEach(function (ch, i) {
+        if (ev.choices && ev.choices.length > 3) errors.push('事件 ' + ev.id + ' 最多 3 个首层选项');
+        (ev.choices || []).flatMap(ch => ch.options || [ch]).forEach(function (ch, i) {
+          if (!ch.text || !ch.result) errors.push('事件 ' + ev.id + ' 缺少选项或结果文案');
           Object.keys(ch.effects || {}).forEach(function (k) {
             if (ATTRS.indexOf(k) < 0) errors.push('事件 ' + ev.id + ' 选项' + i + ' 的 effects 含未知属性：' + k);
           });
@@ -665,13 +675,54 @@
         errors.push('缺少大三分流事件 ev_g3_branch');
       } else {
         const choiceFlags = {};
-        (branchEv.choices || []).forEach(function (ch) { (ch.flags || []).forEach(function (f) { choiceFlags[f] = true; }); });
+        (branchEv.choices || []).flatMap(ch => ch.options || [ch]).forEach(function (ch) { (ch.flags || []).forEach(function (f) { choiceFlags[f] = true; }); });
         plans.forEach(function (p) {
           if (!choiceFlags[p.flag]) errors.push('分流事件 ev_g3_branch 缺少去向选项：' + p.label + '（' + p.flag + '）');
         });
       }
       summary.plans = plans.length;
       summary.planFlags = Object.keys(planFlagSet).join(',');
+
+      // ————— 阶段8：手机 / 通知配置（可选：未加载 phoneData 的旧页面自动跳过） —————
+      if (D.phone) {
+        const PH = D.phone;
+        const appIds = {};
+        (PH.apps || []).forEach(function (a) {
+          if (!a.id || appIds[a.id]) errors.push('phone.apps 的 id 缺失或重复：' + a.id);
+          appIds[a.id] = a;
+          if (!a.name || !a.icon) errors.push('phone.app 缺少 name / icon：' + a.id);
+        });
+        if ((PH.apps || []).length < 6) errors.push('phone.apps 应至少 6 个（教务 / 微信群 / 表白墙集市 / 校园跑 / 外卖食堂 / 校园卡）');
+        const gids = {};
+        (PH.groups || []).forEach(function (g) {
+          if (!g.id || gids[g.id]) errors.push('phone.groups 的 id 缺失或重复：' + g.id);
+          gids[g.id] = g;
+          if (!PH.groupSeed || !PH.groupSeed[g.id]) errors.push('phone.groupSeed 缺少群 ' + g.id + ' 的初始消息');
+          if ((PH.apps || []).every(function (a) { return a.id !== 'wechat'; })) errors.push('phone.apps 缺少微信群 App');
+        });
+        if ((PH.groups || []).length < 4) errors.push('phone.groups 应至少 4 个群（班级 / 宿舍 / 社团 / 辅导员）');
+        [1, 2, 3, 4].forEach(function (grade) {
+          const grid = PH.timetable && PH.timetable[grade];
+          if (!grid || grid.length !== 5) errors.push('phone.timetable.' + grade + ' 应为 5 天 × 3 时段');
+          else grid.forEach(function (day, i) {
+            if (!Array.isArray(day) || day.length !== 3) errors.push('phone.timetable.' + grade + ' 第 ' + (i + 1) + ' 天应为 3 个时段');
+          });
+        });
+        if ((PH.courses || []).length < 8) warnings.push('phone.courses 选课池偏少（当前 ' + (PH.courses || []).length + ' 门）');
+        const boards = {};
+        (PH.wallBoards || []).forEach(function (b) { boards[b.id] = true; });
+        (PH.wallPosts || []).forEach(function (p) {
+          if (!boards[p.board]) errors.push('phone.wallPosts ' + p.id + ' 引用了不存在的板块：' + p.board);
+          if (p.board === 'market' && !(p.price > 0)) errors.push('phone.wallPosts ' + p.id + ' 二手商品缺少 price');
+        });
+        const f = PH.food || {};
+        if (!(f.canteens || []).length || !(f.deliveries || []).length) errors.push('phone.food 缺少食堂窗口或外卖商家');
+        if (!PH.run || !(PH.run.weekTarget > 0)) errors.push('phone.run 配置缺失');
+        summary.phoneApps = (PH.apps || []).length;
+        summary.phoneGroups = (PH.groups || []).length;
+        summary.phoneCourses = (PH.courses || []).length;
+        summary.phoneWallPosts = (PH.wallPosts || []).length;
+      }
 
       return { ok: errors.length === 0, errors: errors, warnings: warnings, summary: summary };
     }

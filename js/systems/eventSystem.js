@@ -26,7 +26,7 @@
  *   ensureState(state)
  *   firedInfo(state,id) / firedCount(state,id) / hasFired(state,id)
  *   maxTimesOf(ev) / cooldownOf(ev) / chanceOf(ev)
- *   matches(ev, ctx, state, opts)          条件是否满足（opts.ignorePlace 忽略时段/地点）
+ *   matches(ev, ctx, state, opts)          条件是否满足（opts.recap 校验主线补触发窗口）
  *   canFire(ev, ctx, state, opts)          → { ok, reason }
  *   chancePass(ev, state, ctx)             概率判定（确定性，同种子同槽同结果）
  *   candidates(ctx, state)                 所有条件满足且可触发的事件
@@ -77,7 +77,15 @@
 
       get: function (id) {
         if (!cfg || !cfg.list) return null;
-        return cfg.list.find(function (e) { return e.id === id; }) || null;
+        const ev = cfg.list.find(function (e) { return e.id === id; }) || null;
+        if (!ev) return null;
+        // 五种毕业去向保留旧存档的 0~4 索引。界面在第三项展开剩余三个选项。
+        const start = ev.choices.findIndex(ch => ch.options);
+        if (start < 0) return ev;
+        return Object.assign({}, ev, {
+          choices:ev.choices.flatMap(ch => ch.options || [ch]),
+          more:{start, text:ev.choices[start].text}
+        });
       },
 
       types: function () { return (cfg && cfg.types) || {}; },
@@ -135,8 +143,8 @@
       /** 最大触发次数：once=true → 1；否则 maxTimes；随机默认 2，链式默认 1 */
       maxTimesOf: function (ev) {
         if (!ev) return 1;
-        if (typeof ev.maxTimes === 'number') return ev.maxTimes;
         if (ev.once) return 1;
+        if (typeof ev.maxTimes === 'number') return ev.maxTimes;
         const d = defaults();
         if (ev.type === 'random') return d.randomMaxTimes != null ? d.randomMaxTimes : 2;
         if (ev.type === 'chain') return d.chainMaxTimes != null ? d.chainMaxTimes : 1;
@@ -166,38 +174,40 @@
        * @param {object} ev
        * @param {object} ctx  引擎上下文（grade, termIndex, weekIndex, slot, nodeId, dormNodeId, attrs, flags, position, ...）
        * @param {object} state 运行档案（preEvents / 计数需要）
-       * @param {{ignorePlace?:boolean}} opts ignorePlace 用于关键事件周末补触发（只忽略时段/地点）
+       * @param {{recap?:boolean}} opts recap 用于主线补触发
        */
       matches: function (ev, ctx, state, opts) {
         if (!ev || !ctx) return false;
         const c = ctx;
-        const ignorePlace = !!(opts && opts.ignorePlace);
+        const gate = opts && opts.recap ? ev.recap : ev;
+        if (!gate) return false;
 
         // 年级 / 学期 / 周窗口：严格匹配，跨学年不会串
         // 阶段6：ctx 缺 grade / termIndex 时回退到 state 上的当前年级/学期，
         // 避免调试台或旧调用方只传了部分上下文时，低年级把高年级事件抽出来
         const cGrade = c.grade != null ? c.grade : (state && state.grade != null ? state.grade : null);
         const cTerm = c.termIndex != null ? c.termIndex : (state && state.termIndex != null ? state.termIndex : null);
-        if (ev.grade != null && cGrade != null && ev.grade !== cGrade) return false;
-        if (ev.term != null && cTerm != null && ev.term !== cTerm) return false;
-        if (ev.weekRange && c.weekIndex != null && !inRange(c.weekIndex, ev.weekRange)) return false;
-
-        if (!ignorePlace) {
-          if (ev.slots && ev.slots.length && c.slot && ev.slots.indexOf(c.slot) < 0) return false;
-          if (ev.locationIds && ev.locationIds.length && c.nodeId) {
-            const dormNode = c.dormNodeId || (state && state.dorm);
-            const ok = ev.locationIds.some(function (id) {
-              return (id === '@dorm' ? dormNode : id) === c.nodeId;
-            });
-            if (!ok) return false;
-          }
+        if (ev.grade != null && ev.grade !== cGrade) return false;
+        if (ev.term != null && ev.term !== cTerm) return false;
+        const week = c.weekIndex ?? state?.weekIndex;
+        if (ev.weekRange && (!Number.isInteger(week) || !inRange(week, ev.weekRange))) return false;
+        const slot = c.slot ?? state?.slotKey;
+        const node = c.nodeId ?? state?.nodeId;
+        if (gate.slots?.length && !gate.slots.includes(slot)) return false;
+        if (gate.locationIds?.length) {
+          const dormNode = c.dormNodeId || state?.dorm;
+          if (!node || !gate.locationIds.some(id => {
+            if (id === '@campus') return NLGG.data.mapData.nodes.some(n => n.id === node && n.campus);
+            return (id === '@dorm' ? dormNode : id) === node;
+          })) return false;
         }
 
         const req = ev.require || {};
         if (req.colleges && req.colleges.length) {
           if (!c.collegeId || req.colleges.indexOf(c.collegeId) < 0) return false;
         }
-        if (req.gender && c.gender && req.gender !== c.gender) return false;
+        if (req.gender && req.gender !== (c.gender || state?.gender)) return false;
+        if (req.minWork && (state?.termStats?.parttime || 0) < req.minWork) return false;
 
         const attrs = c.attrs || (state && state.attrs) || {};
         const mins = req.minAttrs || {};
@@ -217,7 +227,10 @@
         if (req.preEvents && req.preEvents.length) {
           if (!state) return false;
           for (let i = 0; i < req.preEvents.length; i++) {
-            if (!api.hasFired(state, req.preEvents[i])) return false;
+            const info = api.firedInfo(state, req.preEvents[i]);
+            if (!info || !info.count) return false;
+            if (req.minGap && (info.lastSlot == null ||
+                (c.position ?? state.timeIndex ?? -1) - info.lastSlot < req.minGap)) return false;
           }
         }
         if (req.notEvents && req.notEvents.length) {
@@ -342,7 +355,7 @@
        * 第一步：当前槽应触发哪个关键事件
        * - 严格匹配（时段/地点/属性/flags 全满足）优先触发；
        * - 若本周剩余时间槽放不下所有待触发关键事件（例如同一周有 2 个），
-       *   则提前补触发（忽略时段/地点，但仍校验年级/学期/周/属性/flags），保证主线不卡死。
+       *   则提前补触发（改用 recap 时段和地点，仍校验其他门槛），保证主线不卡死。
        */
       _firstDueKey: function (state, ctx) {
         const tl = NLGG.data.timeline;
@@ -355,8 +368,9 @@
           const ev = this.get(term.keyEventIds[i]);
           if (!ev || ev.type !== 'key') continue;
           if (ev.weekRange && ctx.weekIndex != null && !inRange(ctx.weekIndex, ev.weekRange)) continue;
+          if (!self.chancePass(ev, state, ctx)) continue;
           if (self.canFire(ev, ctx, state).ok) return { event: ev, forced: false };
-          if (self.canFire(ev, ctx, state, { ignorePlace: true }).ok) dueBase.push(ev);
+          if (self.canFire(ev, ctx, state, { recap: true }).ok) dueBase.push(ev);
         }
         if (!dueBase.length) return null;
         const avail = ctx.futureSlotsInWeek != null ? (ctx.futureSlotsInWeek + 1) : (ctx.isWeekEnd || ctx.slot === 'weekend' ? 1 : Infinity);
@@ -388,7 +402,17 @@
       trigger: function (state, ctx) {
         if (!cfg || !state || !ctx) return null;
         this.ensureState(state);
-        if (state.pendingEvent) return null;
+        if (state.pendingEvent || state.ended) return null;
+        // 实际抽取以存档为准，拒绝串用其他学期的上下文。离线预览仍可单独调用 matches。
+        ctx = Object.assign({}, ctx);
+        for (const k of ['grade','termIndex','weekIndex']) {
+          if (ctx[k] == null) ctx[k] = state[k];
+          if (state[k] != null && ctx[k] !== state[k]) return null;
+        }
+        ctx.position = ctx.position ?? state.timeIndex;
+        if (!Number.isInteger(ctx.position) || ctx.position < 0) return null;
+        const last = state.eventHistory[state.eventHistory.length-1];
+        if (last && last.position === ctx.position) return null;
         const d = defaults();
         if ((d.maxEventsPerSlot != null ? d.maxEventsPerSlot : 1) <= 0) return null;
 
@@ -484,6 +508,14 @@
         const infoBefore = this.firedInfo(state, eventId);
         if (infoBefore && (infoBefore.count || 0) >= this.maxTimesOf(ev)) {
           return { ok: false, reason: '事件「' + ev.title + '」已达触发上限' };
+        }
+        const chosenAt = ctx?.position ?? state.timeIndex;
+        if (infoBefore?.lastSlot != null && chosenAt - infoBefore.lastSlot < this.cooldownOf(ev)) {
+          return { ok:false, reason:'事件仍在冷却中' };
+        }
+        // 挂起事件可跨学期读档，按触发时冻结的上下文校验。
+        if (ev.grade !== (ctx?.grade ?? state.grade) || ev.term !== (ctx?.termIndex ?? state.termIndex)) {
+          return { ok:false, reason:'非本学年或学期事件' };
         }
         const ch = ev.choices && ev.choices[index];
         if (!ch) return { ok: false, reason: '选项不存在：' + index };

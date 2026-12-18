@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>南理工四年：大学生活模拟器 · 阶段6 测试与数值平衡</title>
+  <title>南理工四年：大学生活模拟器 · 四年校园故事</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/map.css">
   <link rel="stylesheet" href="css/stage3.css">
   <link rel="stylesheet" href="css/stage4.css">
   <link rel="stylesheet" href="css/stage5.css">
+  <link rel="stylesheet" href="css/stage8.css">
+  <link rel="stylesheet" href="css/stage9.css">
 </head>
 <body>
   <div class="app">
@@ -17,10 +19,11 @@
         <div class="logo">南</div>
         <div class="brand-text">
           <h1>南理工四年：大学生活模拟器</h1>
-          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 6：测试与数值平衡 · 10 条结局阈值重标定</span></p>
+          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">48 个校园故事 · 10 种结局</span></p>
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-phone" class="btn ghost s5-topbtn phone-topbtn" type="button" aria-controls="phone-panel" aria-expanded="false">手机<span id="phone-badge" class="phone-badge" hidden>0</span></button>
         <button id="btn-save" class="btn ghost s5-topbtn" type="button">存档 / 读档</button>
         <button id="btn-restart" class="btn ghost s5-topbtn" type="button">重开</button>
         <a class="btn ghost" href="assign.html">新生报到</a>
@@ -28,6 +31,22 @@
         <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
       </div>
     </header>
+
+    <!-- —————————— 阶段8：手机打开时的暂停提示条 —————————— -->
+
+
+    <aside id="phone-panel" class="phone-panel" hidden aria-label="游戏内手机">
+      <div class="phone-frame">
+        <div class="phone-top">
+          <span class="phone-carrier">校园通 5G</span>
+          <span class="phone-clock" id="phone-clock">08:00</span>
+          <span class="phone-paused-tag" id="phone-paused-tag" hidden>已暂停</span>
+          <button id="phone-close" class="phone-close" type="button" aria-label="收起手机">收起 ✕</button>
+        </div>
+        <div class="phone-screen" id="phone-screen"></div>
+        <div id="phone-toast" class="phone-toast" hidden></div>
+      </div>
+    </aside>
 
     <!-- —————————— 时间条：学期 / 周 / 星期 / 时段 + 进度 + 学年节点 —————————— -->
     <section class="s3-timebar" aria-label="当前时间">
@@ -108,7 +127,7 @@
         <section class="card map-panel s3-map-card">
           <div class="map-head">
             <div>
-              <h2>校园地图 · 点击地点移动</h2>
+              <h2>校园地图 · 点击建筑前往</h2>
               <p class="hint" id="map-status">正在载入玩家位置…</p>
             </div>
             <div class="legend">
@@ -117,14 +136,29 @@
               <span class="lg"><i class="lg-lib"></i>图书馆</span>
               <span class="lg"><i class="lg-life"></i>食堂</span>
               <span class="lg"><i class="lg-field"></i>操场</span>
-              <span class="lg"><i class="lg-road"></i>跨校区道路</span>
+              <span class="lg"><i class="lg-road"></i>跨校区通道</span>
             </div>
           </div>
+          <div class="trip" id="trip">
+            <div class="trip-top">
+              <div id="trip-weather"></div>
+              <div id="trip-modes" role="group" aria-label="出行方式"></div>
+              <button id="trip-shop" type="button" aria-expanded="false" aria-controls="trip-items">装备</button>
+            </div>
+            <div id="trip-items" hidden></div>
+            <div id="trip-hint"></div>
+          </div>
           <div class="canvas-wrap">
-            <canvas id="map" aria-label="南阳理工学院简化校园地图（三校区）"></canvas>
+            <div id="phone-pause-tip" class="phone-pause-tip" hidden>手机打开中 · 时间已暂停（收起手机后继续）</div>
+            <canvas id="map" aria-label="南阳理工学院校园地图（手绘底图，可缩放和拖动）"></canvas>
+          </div>
+          <div id="run-strip">
+            <button type="button" id="run-open">校园跑</button>
+            <span id="run-status"></span>
+            <button type="button" id="run-do"></button>
           </div>
           <div class="s2-route-bar" id="route-bar" data-mode="idle">
-            <div id="route-text">点击地图上的地点移动（只花分钟，不占时段）；走到哪儿，右侧就列出那儿能做的活动。</div>
+            <div id="route-text">点击底图上的建筑热区移动（只花分钟，不占时段）；红点会沿道路路径点走过去，走到哪儿，右侧就列出那儿能做的活动。地址栏加 <code>?calibrate=1</code> 可看校准网格。</div>
             <div class="s2-route-actions">
               <select id="sel-goto" aria-label="选择目的地"></select>
               <button class="btn primary-inline" id="btn-goto" type="button">前往</button>
@@ -178,10 +212,17 @@
     </main>
 
     <footer class="footer">
-      <span>阶段 6 交付：数值平衡重标定（进度/社交边际递减 · 10 条结局阈值 · 回迁换宿舍联动）· 阶段6 审计 15 组 71 条 · 流程测试 6 组 149 条 · 数值平衡 10/10 结局可达成</span>
+      <span>南阳理工学院 · 校园生活模拟器　｜　天气、班次、门禁和消费均为游戏设定</span>
       <span id="build-info"></span>
     </footer>
   </div>
+
+  <!-- —————————— 阶段8：右下角手机悬浮按钮 + 右侧抽屉（无遮罩，不挡地图点击） —————————— -->
+  <button id="phone-fab" class="phone-fab" type="button" aria-label="打开手机" aria-controls="phone-panel" aria-expanded="false">
+    <span class="phone-fab-icon" aria-hidden="true"></span>
+    <span class="phone-fab-label">手机</span>
+    <span id="phone-fab-badge" class="phone-badge" hidden>0</span>
+  </button>
 
   <div id="toast" class="toast"></div>
 
@@ -198,12 +239,16 @@
   <script src="js/config/colleges.js"></script>
   <script src="js/config/dorms.js"></script>
   <script src="js/config/mapData.js"></script>
+  <script src="js/config/campusMap.js"></script>
+  <script src="js/config/phoneData.js"></script>
+  <script src="js/config/mobility.js"></script>
   <script src="js/config/activities.js"></script>
   <script src="js/config/events.js"></script>
   <script src="js/config/npcs.js"></script>
   <script src="js/config/timeline.js"></script>
-  <!-- 3) 系统：宿舍 → 地图 → 通勤 → 结算 → 时间 → 活动 -->
+  <!-- 3) 系统：宿舍 → 地图（真实底图 + 逻辑路网）→ 通勤 → 结算 → 时间 → 活动 -->
   <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/campusMapSystem.js"></script>
   <script src="js/systems/mapSystem.js"></script>
   <script src="js/systems/moveSystem.js"></script>
   <script src="js/systems/settlementSystem.js"></script>
@@ -213,10 +258,14 @@
   <script src="js/systems/eventSystem.js"></script>
   <script src="js/systems/saveSystem.js"></script>
   <script src="js/systems/assignSystem.js"></script>
+  <script src="js/systems/phoneSystem.js"></script>
+  <script src="js/systems/mobilitySystem.js"></script>
   <!-- 4) 开发工具 + 阶段3 档案 / 引擎 / 界面 -->
   <script src="js/dev/validator.js"></script>
   <script src="js/game/state.js"></script>
   <script src="js/game/game.js"></script>
+  <script src="js/game/mobilityUI.js"></script>
   <script src="js/game/gameUI.js"></script>
+  <script src="js/game/phoneUI.js"></script>
 </body>
 </html>

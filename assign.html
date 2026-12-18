@@ -112,8 +112,8 @@
         <section class="card map-panel s1-map-card">
           <div class="map-head">
             <div>
-              <h2>出生点 · 校园简化地图</h2>
-              <p class="hint">这里只标出宿舍楼所在的出生节点（红点「你」）；地图移动、上课与四年结算都在主游戏 index.html（阶段 3）里体验。</p>
+              <h2>出生点 · 手绘校园地图</h2>
+              <p class="hint">报到后点「我的位置」放大宿舍。进入主游戏后可点击建筑移动。</p>
             </div>
             <div class="legend">
               <span class="lg"><i class="lg-dorm"></i>宿舍</span>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="map" aria-label="南阳理工学院简化地图"></canvas>
+            <canvas id="map" aria-label="南阳理工学院手绘地图"></canvas>
           </div>
         </section>
 
@@ -159,12 +159,14 @@
   <script src="js/config/colleges.js"></script>
   <script src="js/config/dorms.js"></script>
   <script src="js/config/mapData.js"></script>
+  <script src="js/config/campusMap.js"></script>
   <script src="js/config/activities.js"></script>
   <script src="js/config/events.js"></script>
   <script src="js/config/npcs.js"></script>
   <script src="js/config/timeline.js"></script>
   <!-- 3) 系统（阶段1 用到 dorm / map / assign；assignSystem 依赖 dormSystem） -->
   <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/campusMapSystem.js"></script>
   <script src="js/systems/mapSystem.js"></script>
   <script src="js/systems/assignSystem.js"></script>
   <!-- 4) 开发工具 + 阶段1 界面 -->

@@ -22,9 +22,9 @@
   // 构建信息：阶段 0 只暴露版本号与加载清单，方便控制台排查
   NLGG.meta = {
     name: '南理工四年：大学生活模拟器',
-    version: '0.7.0',
-    phase: 'phase6',
-    builtAt: '2026-12-17',
+    version: '0.11.1',
+    phase: 'phase10',
+    builtAt: '2026-12-18',
     loaded: []   // 每个配置文件加载后会 push 自己的名字
   };
 

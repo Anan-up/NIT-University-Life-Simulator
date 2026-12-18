@@ -26,6 +26,8 @@
  *   wait()                      跳过本时段
  *   moveTo(nodeId)              移动到某节点（消耗时段内分钟，不占时间槽）
  *   unlockedAt(termIndex)       某学期累计解锁项
+ *   pause(reason) / resume(reason) / isPaused()   阶段8：手机打开时暂停时间推进（act / wait 被拒绝）
+ *   （阶段8 手机状态由 NLGG.systems.phone 维护：事件触发推送 / 槽推进流转 / 存档随 state.phone 保存）
  */
 (function (global) {
   'use strict';
@@ -37,6 +39,7 @@
     let state = null;
     let inited = false;
     let autoEvents = true;   // 自动结算事件（无头测试/自动对局默认开）；界面会切到手动选择
+    let paused = {};         // 阶段8：暂停原因集合（手机打开时由 phoneUI 调 pause('phone')）
     const LOG_MAX = 80;
 
     function time() { return NLGG.systems.time; }
@@ -44,6 +47,7 @@
     function activity() { return NLGG.systems.activity; }
     function event() { return NLGG.systems.event; }
     function npc() { return NLGG.systems.npc; }
+    function phoneSys() { return NLGG.systems && NLGG.systems.phone; }
     function timeline() { return NLGG.data.timeline; }
     function saveSys() { return NLGG.systems.save; }
 
@@ -101,10 +105,38 @@
       // 阶段4：补齐 NPC 好感 / 事件追踪字段；坏掉的挂起事件直接丢弃，避免卡死
       if (npc() && npc().ensure) npc().ensure(s);
       if (event() && event().ensureState) event().ensureState(s);
-      if (s.pendingEvent && !(event() && event().get(s.pendingEvent.eventId))) s.pendingEvent = null;
+      if (s.pendingEvent) {
+        const p = s.pendingEvent, ev = event()?.get(p.eventId);
+        const info = ev && event().firedInfo(s, ev.id);
+        const at = p.ctx?.position ?? p.triggeredAt;
+        // 按触发时的上下文判断，避免误删跨周、跨学期的正常待选事件。
+        if (!ev || !p.ctx || (p.ctx.grade != null && p.ctx.grade !== ev.grade) ||
+            (p.ctx.termIndex != null && p.ctx.termIndex !== ev.term) ||
+            (info && (info.count >= event().maxTimesOf(ev) ||
+              (info.lastSlot != null && at - info.lastSlot < event().cooldownOf(ev))))) {
+          s.pendingEvent = null;
+        }
+      }
       // 阶段5：旧存档 / 缺字段时从 flags 反推毕业去向
       if (s.plan === undefined) s.plan = null;
       if (event() && event().syncPlan) event().syncPlan(s);
+      // 阶段8：手机状态（消息 / 未读 / 已解锁 App / 各 App 互动数据），旧档缺省时补齐
+      if (phoneSys() && phoneSys().ensure) phoneSys().ensure(s);
+      if (NLGG.systems.mobility) NLGG.systems.mobility.ensure(s);
+    }
+
+    /** 阶段8：事件触发 → 推送到手机通知中心（无 phoneSystem 时静默跳过） */
+    function notifyPhoneEvent(s, ev, trig, record) {
+      const ps = phoneSys();
+      if (!ps || !ps.onEventTriggered) return;
+      try { ps.onEventTriggered(s, ev, { record, forced: !!(trig && trig.forced) }); } catch (e) { /* 手机异常不影响主循环 */ }
+    }
+
+    /** 阶段8：时间槽推进后 → 订单流转 / 新学期提醒 / 跨周群消息（无 phoneSystem 时静默跳过） */
+    function notifyPhoneSlot(s, prevSlot) {
+      const ps = phoneSys();
+      if (!ps || !ps.onSlotAdvance) return;
+      try { ps.onSlotAdvance(s, prevSlot); } catch (e) { /* 手机异常不影响主循环 */ }
     }
 
     /** 事件上下文：冻结当前时间槽与地点（事件在槽结束时判定） */
@@ -131,7 +163,8 @@
         flags: s.flags || [],
         collegeId: s.college,
         gender: s.gender,
-        lateCount: s.lateCount || 0,
+        // 早八剧情仅在当天迟到时发生，累计值仍用于四年统计。
+        lateCount: s.dayStats?.lates || 0,
         position: slot.position,
         npcFavor: s.npcFavor || {}
       };
@@ -205,10 +238,12 @@
         out.events.push({ event: ev, choiceIndex: idx, resolved: true, result: rr, forced: !!trig.forced });
         pushEventLog(s, rr, trig.forced);
         applyEventFollowups(s, rr, ctx);
+        notifyPhoneEvent(s, ev, trig, rr.record);
       } else {
         s.pendingEvent = { eventId: ev.id, ctx: ctx, triggeredAt: cur.position, forced: !!trig.forced };
         out.events.push({ event: ev, pending: true, forced: !!trig.forced });
         pushLog(s, { kind: 'event', eventId: ev.id, text: '【事件】' + ev.title + '：等待你的选择…' });
+        notifyPhoneEvent(s, ev, trig);      // 阶段8：挂起事件同样推送（未读 +1）
       }
     }
 
@@ -239,6 +274,12 @@
       s.dayIndex = slot.kind === 'weekend' ? null : slot.dayIndex;
       s.dayLabel = slot.dayLabel;
       s.slotKey = slot.slot;
+      if (NLGG.systems.mobility) {
+        NLGG.systems.mobility.syncWeather(s);
+        // 主循环切学期即清零，无需等待手机界面第一次渲染。
+        const run = s.phone.run;
+        if (run.termKey !== s.termIndex) { run.termKey = s.termIndex; run.km = 0; }
+      }
     }
 
     function gradeNodeOf(grade) {
@@ -274,7 +315,11 @@
       const isLastWeek = cur.kind === 'weekend' && !!term && cur.weekIndex === term.weeks.length;
 
       if (cur.kind === 'weekend') {
+        const run = NLGG.systems.mobility && phoneSys().settleRun(s, isLastWeek);
         const repW = settlement().settleWeek(s, cur);
+        if (run) repW.lines.splice(1, 0, '校园跑 ' + run.weekCount + '/' + run.weekTarget + ' 次' +
+          (run.weekCount >= run.weekTarget ? '（已达标）' : '（未达标）') +
+          ' · 学期 ' + run.km + '/' + run.termTargetKm + ' km');
         out.reports.push(repW);
         addReport(s, repW);
         pushLog(s, {
@@ -302,6 +347,7 @@
       const beforeUnlocked = (s.unlocked || []).slice();
       const beforeGrade = s.grade;
       t.next();
+      notifyPhoneSlot(s, cur);              // 阶段8：订单流转 / 新学期提醒 / 跨周群消息
 
       // 5) 第 8 学期结束 → 毕业结算
       if (isFinal) {
@@ -346,6 +392,8 @@
       });
     }
 
+    function apiPaused() { return Object.keys(paused).length > 0; }
+
     function timeBudget(n) {
       const t = time();
       const cur = t.now();
@@ -374,6 +422,7 @@
         if (npc() && NLGG.data.npcs) npc().init(NLGG.data.npcs);
         if (event() && NLGG.data.events) event().init(NLGG.data.events);
         autoEvents = true;
+        paused = {};                       // 阶段8：重新 init（读档 / 重开）时清空暂停
 
         state.attrs = settlement().normalizeAttrs(state.attrs);
         ensureStats(state);
@@ -459,6 +508,19 @@
 
       isReady: function () { return inited && !!state; },
       state: function () { return state; },
+
+      /** 阶段8：暂停 / 恢复时间推进（手机打开时由界面 pause('phone')，收起后 resume('phone')） */
+      pause: function (reason) {
+        const key = String(reason || 'pause');
+        paused[key] = true;
+        return apiPaused();
+      },
+      resume: function (reason) {
+        delete paused[String(reason || 'pause')];
+        return apiPaused();
+      },
+      isPaused: function () { return apiPaused(); },
+      pauseReason: function () { return Object.keys(paused); },
 
       unlockedAt: unlockedAt,
 
@@ -598,6 +660,7 @@
         if (!res.ok) return res;
         state.pendingEvent = null;
         pushEventLog(state, res, p.forced);
+        phoneSys()?.onEventResolved?.(state, res.record);
         applyEventFollowups(state, res, p.ctx);
 
         const reports = [];
@@ -668,6 +731,7 @@
        */
       act: function (activityId) {
         if (!inited || !state) return { ok: false, reasons: ['游戏尚未初始化'] };
+        if (apiPaused()) return { ok: false, paused: true, reasons: ['手机打开中，时间已暂停（先收起手机）'] };
         if (state.ended) return { ok: false, reasons: ['四年已经结束，点「再来四年」重新开始'] };
         if (state.pendingEvent) return { ok: false, reasons: ['有待处理的事件，请先做出选择'], pendingEvent: state.pendingEvent };
         const t = time();
@@ -691,6 +755,7 @@
         // 早八迟到：上午第一节课，按宿舍→当前教学楼通勤时间掷骰
         if (act.id === 'act_class' && cur.kind === 'action' && cur.slot === 'morning') {
           const roll = NLGG.systems.move.rollLate({
+            state: state,
             dormId: state.dorm,
             teachNodeId: state.nodeId,
             seed: state.seed + '|late|' + cur.termIndex + '-' + cur.weekIndex + '-' + cur.dayIndex
@@ -739,6 +804,7 @@
       /** 跳过本时段（什么都不做，时间照常前进并触发对应结算） */
       wait: function () {
         if (!inited || !state) return { ok: false, reasons: ['游戏尚未初始化'] };
+        if (apiPaused()) return { ok: false, paused: true, reasons: ['手机打开中，时间已暂停（先收起手机）'] };
         if (state.ended) return { ok: false, reasons: ['四年已经结束'] };
         if (state.pendingEvent) return { ok: false, reasons: ['有待处理的事件，请先做出选择'], pendingEvent: state.pendingEvent };
         const cur = time().now();

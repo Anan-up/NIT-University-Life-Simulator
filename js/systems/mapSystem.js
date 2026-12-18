@@ -1,32 +1,4 @@
-/**
- * 系统：地图系统（MapSystem · 阶段2 升级）
- * ------------------------------------------------------------------
- * 负责「在哪儿、怎么走」：
- *   - 一张 Canvas 2D 的简化俯视底图（校区色块 + 道路 + 节点），不做 3D/CAD
- *   - 节点点击/悬停拾取（hitTest）
- *   - 最短路（Dijkstra，按每条边的 cost 计）：返回经过节点、总分钟数、是否跨校区
- *   - 路线与高亮（setRoute / setHighlight）
- *   - 玩家移动动画（movePlayerAlong）：红点「你」沿路径匀速滑动，到达后回调
- *
- * 坐标体系：世界坐标 1000 × 700，画布按容器宽度等比缩放，绘图用 setTransform 统一映射。
- *
- * 对外接口：
- *   init(canvas, mapData)            绑定画布与数据，构图
- *   isReady()
- *   resize()                         容器尺寸变化后重绘
- *   render()                         重绘一帧
- *   getNode(id) / findNode(key) / getNodesByTypes() / neighbors(id)
- *   path(fromId, toId)               最短路 { nodes, minutes, distance, segments, crossCampus }
- *   pathMinutes(fromId, toId)        只要分钟数
- *   streetCost(aId, bId)             单条边的 cost（相邻节点间）
- *   setRoute(fromId, toId) / clearRoute()
- *   setHighlight(ids) / setHover(id) / setPlayerNode(id)
- *   movePlayerAlong(nodeIds, ms, onDone) / stopAnimation()
- *   on('click' | 'hover', handler)
- *   stats()                          节点数 / 边数 / 跨校区边数 / 连通分量
- *
- * 状态：渲染、最短路、移动动画均已实现（阶段2 可演示）
- */
+/** 校园地图 · 同一份像素路网用于显示和通勤。 */
 (function (global) {
   'use strict';
 
@@ -46,26 +18,11 @@
     let playerPos = null;      // 移动动画中的临时坐标 { x, y }；静止时为 null
     let anim = null;           // { raf, cancelled }
     let headless = false;      // 无画布模式（Node 自动测试用）：只构图不渲染
+    let campus = null;         // CampusMapSystem（阶段7；没有 campusMap 数据时为 null）
+    let calibrate = false;     // 校准网格开关（?calibrate=1）
     const handlers = { click: [], hover: [] };
 
-    const W = 1000, H = 700;
-
-    const FALLBACK_CAMPUS = {
-      nw: { color: '#2f6fed', soft: '#e6eefc', name: '西北校区' },
-      se: { color: '#2f9e6e', soft: '#e4f4ec', name: '东南校区' },
-      e: { color: '#d9822b', soft: '#fbeee1', name: '东校区' }
-    };
-
-    const TYPE_GLYPH = {
-      teach: '教', club: '社', canteen: '食', lib: '书', lab: '实',
-      service: '办', gate: '门'
-    };
-
-    function campusMeta(id) {
-      const d = NLGG.data.dorms;
-      if (d && d.campuses && d.campuses[id]) return d.campuses[id];
-      return FALLBACK_CAMPUS[id] || { color: '#64748b', soft: '#eef1f5', name: id };
-    }
+    let W = 2048, H = 1346;
 
     /** 圆角矩形路径（不依赖 roundRect，兼容老浏览器） */
     function rr(x, y, w, h, r) {
@@ -88,16 +45,23 @@
      * 边权优先用数据里的 cost（阶段2 起每条边都显式写了通勤分钟）；
      * 没写 cost 的旧数据回落到「坐标距离 / speed」，保证向后兼容。
      */
+    function resolve(id){return data?.aliases?.[id]||id;}
     function buildGraph() {
       nodeIndex = {};
       adj = {};
       nodes = data.nodes;
+      // 新地图地点接入原有白名单。不复制活动、奖励或事件，体育馆只开放打球。
+      for(const act of NLGG.data.activities?.list||[]){
+        const ids=act.locationIds||[];
+        for(const h of nodes)if(h.activityAt&&ids.includes(h.activityAt)&&!ids.includes(h.id)&&
+           (h.id!=='se_gym'||act.id==='act_ball'))ids.push(h.id);
+      }
       nodes.forEach(function (n) { nodeIndex[n.id] = n; adj[n.id] = []; });
       data.edges.forEach(function (e) {
         const a = nodeIndex[e.a], b = nodeIndex[e.b];
         if (!a || !b) return;
         const type = e.type || 'walk';
-        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const dist = e.distance || Math.hypot(a.x - b.x, a.y - b.y);
         const cost = (typeof e.cost === 'number' && e.cost > 0)
           ? e.cost
           : Math.max(1, Math.round(dist / data.canvas.speed));
@@ -107,42 +71,20 @@
       });
     }
 
-    /** Dijkstra（节点数 < 100，O(n²) 足够，省掉优先队列） */
-    function shortestPath(fromId, toId) {
-      if (!nodeIndex[fromId] || !nodeIndex[toId]) return null;
-      if (fromId === toId) {
-        return { from: fromId, to: toId, nodes: [fromId], minutes: 0, distance: 0, segments: [], crossCampus: false, crossCount: 0 };
-      }
-
-      const dist = {}, prev = {}, done = {};
-      Object.keys(adj).forEach(function (id) { dist[id] = Infinity; prev[id] = null; });
-      dist[fromId] = 0;
-
-      while (true) {
-        let u = null, best = Infinity;
-        for (const id in dist) {
-          if (!done[id] && dist[id] < best) { best = dist[id]; u = id; }
-        }
-        if (u === null || u === toId) break;
-        done[u] = true;
-        adj[u].forEach(function (e) {
-          const nd = dist[u] + e.cost;
-          if (nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = u; }
-        });
-      }
-
-      if (dist[toId] === Infinity) return null;
-      const seq = [];
-      let cur = toId;
-      while (cur) { seq.unshift(cur); cur = prev[cur]; }
-      let distance = 0, crossCount = 0;
+    // 路网数据层已经通过 Dijkstra 求出实际经过的通道。
+    function shortestPath(fromId,toId){
+      fromId=resolve(fromId);toId=resolve(toId);
+      if(!nodeIndex[fromId]||!nodeIndex[toId])return null;
+      if(fromId===toId)return {from:fromId,to:toId,nodes:[fromId],minutes:0,cost:0,distance:0,segments:[],crossCampus:false,crossCount:0};
+      const p=data.pixelPath(fromId,toId),a=nodeIndex[fromId],b=nodeIndex[toId];
+      const seq=[fromId,...(a.campus&&a.campus===b.campus?[]:p.viaLinks),toId];
+      let minutes=0,distance=0,crossCount=0;
       const segments = [];
       for (let i = 1; i < seq.length; i++) {
-        const a = nodeIndex[seq[i - 1]], b = nodeIndex[seq[i]];
-        distance += Math.hypot(a.x - b.x, a.y - b.y);
-        // 从邻接表里取这一步的 cost 与类型（同一条边只建一次，直接找）
-        const step = adj[seq[i - 1]].find(function (x) { return x.to === seq[i]; });
-        const cost = step ? step.cost : 0;
+        const step = adj[seq[i-1]].find(x=>x.to===seq[i]);
+        if(!step)return null;
+        const cost=step.cost;
+        minutes+=cost;distance+=step.distance;
         const type = step ? step.type : 'walk';
         const cross = !!(step && step.crossCampus);
         if (cross) crossCount++;
@@ -150,13 +92,187 @@
       }
       return {
         from: fromId, to: toId, nodes: seq,
-        minutes: dist[toId], cost: dist[toId],
+        minutes, cost: minutes,
         distance: Math.round(distance),
         segments: segments, crossCampus: crossCount > 0, crossCount: crossCount
       };
     }
 
-    // —————————————————— 绘制 ——————————————————
+    // —————————————————— 绘制：阶段7 真实底图表现层 ——————————————————
+
+    const FONT_FAMILY = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+
+    /** 热区路径（poly / ellipse / 圆角矩形） */
+    function hsPath(c2d, h) {
+      if (h.poly && h.poly.length >= 3) {
+        c2d.beginPath();
+        h.poly.forEach(function (p, i) {
+          if (i === 0) c2d.moveTo(p[0], p[1]); else c2d.lineTo(p[0], p[1]);
+        });
+        c2d.closePath();
+        return;
+      }
+      const r = h.rect || [0, 0, 0, 0];
+      if (h.shape === 'ellipse') {
+        c2d.beginPath();
+        c2d.ellipse(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] / 2, r[3] / 2, 0, 0, Math.PI * 2);
+        return;
+      }
+      rr(r[0], r[1], r[2], r[3], h.type === 'dorm' ? 5 : 7);
+    }
+
+    /** 路线：沿道路路径点拼接的像素折线（跨校区必经通道路径点） */
+    function drawRealRoute() {
+      if (!route || !route.path || route.path.nodes.length < 2) return;
+      const pts = campus.routeForNodes(route.path.nodes);
+      if (!pts || pts.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // 白底描边
+      ctx.beginPath();
+      pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      // 蓝色虚线
+      ctx.beginPath();
+      pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      ctx.strokeStyle = 'rgba(37,99,235,0.92)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([2, 10]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 中间经过的路口 / 通道小圆点
+      for (let i = 1; i < pts.length - 1; i++) {
+        ctx.beginPath();
+        ctx.arc(pts[i][0], pts[i][1], 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(37,99,235,0.8)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    const painted=[];
+    function pick(x,y){
+      const hit=campus.hitTest(x,y);
+      if(calibrate||hit)return hit;
+      for(const box of painted){
+        if(Math.abs(x-box.x)<=box.w/2&&Math.abs(y-box.y)<=box.h/2)return box.spot;
+      }
+      return data.nodes.find(h=>{
+        if(!h.callout)return false;
+        const [l,t,w,height]=h.callout;
+        return x>=l&&y>=t&&x<=l+w&&y<=t+height;
+      });
+    }
+    function drawRealHotspots(){
+      painted.length=0;
+      const list=campus.getHotspots(),detailed=view.z>=1.8||!campus.isImageReady();
+      const palette={dorm:'#91400b',teach:'#114f80',lib:'#34429a',canteen:'#8c344c',field:'#006353',gate:'#154838',club:'#714380'};
+      const key=['se_lib','nw_canteen1','se_canteen2','se_gym','se_teach14','d19','d22','nw_gate','e_gate'];
+      for(const h of list){
+        const focus=hoverId===h.id||highlights[h.id]||playerNodeId===h.id;
+        if(!focus&&!calibrate&&campus.isImageReady())continue;
+        ctx.save();hsPath(ctx,h);
+        ctx.strokeStyle=focus?'#064bc2':palette[h.type]||'#263853';ctx.lineWidth=focus?4:1.5;
+        ctx.fillStyle=focus?'rgba(255,244,109,.55)':'rgba(255,255,255,.23)';
+        ctx.fill();ctx.stroke();ctx.restore();
+      }
+      if(calibrate)return;
+      for(const h of list){
+        if(h.id===playerNodeId||h.type==='link'||(!detailed&&!key.includes(h.id)))continue;
+        if(h.note.indexOf('游戏功能点')===0&&view.z<3)continue;
+        const text=h.type==='dorm'?'宿'+h.short.slice(0,-1):h.short;
+        const size=detailed?Math.min(view.z>3?11:15,(h.rect[2]+7)/(text.length*.92)):Math.min(30,Math.max(19,10*W/(canvas.clientWidth*view.z)));
+        ctx.save();ctx.translate(h.x,h.y);
+        ctx.font='bold '+size+'px '+FONT_FAMILY;
+        const w=ctx.measureText(text).width+size*.78;
+        painted.push({x:h.x,y:h.y,w,h:size*1.52,spot:h});
+        rr(-w/2,-size*.76,w,size*1.52,size*.45);
+        ctx.fillStyle=palette[h.type]||'#354b5b';ctx.fill();
+        ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.stroke();
+        ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(text,0,.5);
+        ctx.restore();
+      }
+    }
+    function drawRealPlayer() {
+      if (!playerNodeId && !playerPos) return;
+      let px, py;
+      if (playerPos) { px = playerPos.x; py = playerPos.y; }
+      else { const a = campus.anchorOf(playerNodeId); px = a[0]; py = a[1]; }
+      ctx.save();
+      ctx.beginPath();
+      ctx.translate(px,py);
+      const markerScale=Math.min(1.65,Math.max(.46, W*.64/(canvas.clientWidth*view.z)));
+      ctx.scale(markerScale,markerScale);
+      ctx.arc(0,0,15,0,Math.PI*2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.font='bold 17px '+FONT_FAMILY;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+      ctx.fillText('你',0,1);
+      ctx.restore();
+    }
+
+    function drawWeather(w) {
+      ctx.save();
+      if (w.night) {
+        const h = campus.hotspotOf(playerNodeId);
+        const [x,y] = h ? h.anchor : [W/2,H/2];
+        const shade = ctx.createRadialGradient(x,y,40,x,y,W*0.55);
+        shade.addColorStop(0,'rgba(18,30,74,.16)');
+        shade.addColorStop(1,'rgba(9,19,57,.62)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0,0,W,H);
+      }
+      if (w.rain) {
+        ctx.fillStyle = 'rgba(45,86,136,.26)';
+        ctx.fillRect(0,0,W,H);
+        ctx.strokeStyle = 'rgba(224,244,255,.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for(let i=0; i<380; i++) {
+          const x = (i*389 + (i%7)*23) % W, y = (i*137 + (i%13)*31) % H;
+          ctx.moveTo(x,y);
+          ctx.lineTo(x-5,y+10+(i%7));
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function drawFlags() {
+      ctx.save();
+      NLGG.data.mobility.run.points.forEach(id => {
+        const h = campus.hotspotOf(id);
+        if (!h) return;
+        const x = h.anchor[0]-9, y = h.anchor[1]-17;
+        ctx.beginPath();
+        ctx.moveTo(x,y); ctx.lineTo(x,y-28); ctx.lineTo(x+26,y-20);
+        ctx.lineTo(x,y-12); ctx.closePath();
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'white'; ctx.lineWidth = 6; ctx.stroke();
+        ctx.strokeStyle = '#bf4807'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#ff811c'; ctx.fill();
+      });
+      ctx.restore();
+    }
+    function drawRealMap() {
+      campus.drawBackdrop(ctx,view.bounds||calibrate);
+      const s = NLGG.systems.mobility && NLGG.game.engine.state();
+      if (s) drawWeather(NLGG.systems.mobility.weather(s));
+      drawRealRoute();
+      drawRealHotspots();
+      if (s) drawFlags();
+      if (calibrate) campus.drawCalibration(ctx);
+
+      drawRealPlayer();
+    }
+
+    // 画布适配设备像素比，底图和热区使用同一变换。
 
     function beginFrame() {
       const rect = canvas.getBoundingClientRect();
@@ -171,299 +287,148 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, bw, bh);
       ctx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+      ctx.scale(view.z,view.z);ctx.translate(-view.x,-view.y);
     }
 
-    function drawPaper() {
-      ctx.fillStyle = '#fbf8f0';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#eee7d8';
-      for (let x = 16; x < W; x += 40) {
-        for (let y = 16; y < H; y += 40) {
-          ctx.beginPath();
-          ctx.arc(x, y, 1, 0, Math.PI * 2);
-          ctx.fill();
+    // 视口单位为图 2 原图像素。x/y 表示可见区域左上角。
+    const view={x:0,y:0,z:1,bounds:false};
+    let readout,toolbar;
+    function constrain(){
+      view.x=Math.max(0,Math.min(view.x,W-W/view.z));
+      view.y=Math.max(0,Math.min(view.y,H-H/view.z));
+    }
+    function report(p){
+      if(!readout)return;
+      const h=p?pick(p.x,p.y):campus.hotspotOf(playerNodeId);
+      const xy=calibrate&&p?'X '+Math.round(p.x)+'  Y '+Math.round(p.y)+' px  ·  ':'';
+      let detail=h?[h.name,h.college,h.note,calibrate?h.id:'',calibrate&&h.legend?'图例 '+h.legend:''].filter(Boolean).join(' · '):'';
+      readout.textContent=xy+(detail|| (calibrate?'移动指针查看原图坐标，点击固定读数':'滚轮缩放，拖动平移，点击建筑前往'));
+    }
+    function refreshView(){
+      if(!toolbar)return;
+      toolbar.querySelector('output').textContent=Math.round(view.z*100)+'%';
+      toolbar.querySelector('[data-map-action="debug"]').setAttribute('aria-pressed',String(calibrate));
+      toolbar.querySelector('[data-map-action="bounds"]').setAttribute('aria-pressed',String(view.bounds));
+      canvas.classList.toggle('map-debug',calibrate);
+      toolbar.querySelector('[data-map-action="minus"]').disabled=view.z<=1;
+      toolbar.querySelector('[data-map-action="plus"]').disabled=view.z>=8;
+    }
+    function zoomTo(z,focus,center){
+      const p=focus||{x:view.x+W/(2*view.z),y:view.y+H/(2*view.z)};
+      const prev=view.z;
+      view.z=Math.max(1,Math.min(z,8));
+      view.x=p.x-(center?W/2:(p.x-view.x)*prev)/view.z;
+      view.y=p.y-(center?H/2:(p.y-view.y)*prev)/view.z;
+      constrain();refreshView();report();api.render();
+    }
+    function bindViewport(){
+      if(!campus||!canvas.parentNode)return;
+      toolbar=document.createElement('div');toolbar.className='map-tools';
+      toolbar.innerHTML='<button type="button" data-map-action="minus" aria-label="缩小地图">−</button><output></output>'+
+        '<button type="button" data-map-action="plus" aria-label="放大地图">+</button>'+
+        '<button type="button" data-map-action="reset">全图</button><button type="button" data-map-action="me">我的位置</button>'+
+        '<button type="button" data-map-action="bounds">校区边界</button><button type="button" data-map-action="debug">调试</button>'+
+        '<a href="'+campus.data().base.reference+'" target="_blank" rel="noopener">核对图 1 ↗</a>';
+      readout=document.createElement('div');readout.className='map-readout';
+      canvas.before(toolbar);canvas.after(readout);
+      toolbar.addEventListener('click',ev=>{
+        switch(ev.target.dataset.mapAction){
+          case 'plus':zoomTo(view.z*1.5);break;
+          case 'minus':zoomTo(view.z/1.5);break;
+          case 'reset':zoomTo(1);break;
+          case 'me':{const h=campus.hotspotOf(playerNodeId);if(h)zoomTo(Math.max(view.z,3),h,true);break;}
+          case 'debug':api.setCalibrate(!calibrate);break;
+          case 'bounds':view.bounds=!view.bounds;refreshView();api.render();break;
         }
+      });
+      refreshView();report();
+      let dragged=false,drag=null,pinch=null;
+      const pointers=new Map();
+      function clearHover(){
+        if(hoverId){hoverId=null;handlers.hover.forEach(fn=>fn(null,null));api.render();}
+        canvas.style.cursor='';
       }
-    }
-
-    function drawCampuses() {
-      data.campusRects.forEach(function (r) {
-        const c = campusMeta(r.id);
-        rr(r.x, r.y, r.w, r.h, 18);
-        ctx.fillStyle = c.soft;
-        ctx.fill();
-        ctx.save();
-        ctx.globalAlpha = 0.5;
-        ctx.strokeStyle = c.color;
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([8, 6]);
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'top';
-        ctx.fillStyle = c.color;
-        ctx.font = 'bold 14px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-        ctx.fillText(c.name, r.x + r.w - 14, r.y + 11);
-        ctx.globalAlpha = 0.7;
-        ctx.font = '10px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-        ctx.fillText((c.range || '') + ' 学生公寓', r.x + r.w - 14, r.y + 29);
-        ctx.globalAlpha = 1;
-      });
-    }
-
-    function drawEdges() {
-      data.edges.forEach(function (e) {
-        const a = nodeIndex[e.a], b = nodeIndex[e.b];
-        if (!a || !b) return;
-        const isRoad = (e.type || 'walk') === 'road';
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.lineCap = 'round';
-        if (isRoad) {
-          ctx.setLineDash([7, 7]);
-          ctx.strokeStyle = 'rgba(150,135,112,0.55)';
-          ctx.lineWidth = 4;
-        } else {
-          ctx.setLineDash([]);
-          ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-          ctx.lineWidth = 6;
-        }
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // 跨校区道路标出耗时（分钟），让「跨校区明显更久」在地图上看得见
-        if (isRoad) {
-          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-          const label = e.cost + ' 分';
-          ctx.save();
-          ctx.font = 'bold 9.5px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const w = ctx.measureText(label).width + 9;
-          rr(mx - w / 2, my - 8.5, w, 17, 8);
-          ctx.fillStyle = 'rgba(255,255,255,0.92)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(150,135,112,0.5)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.fillStyle = '#8a6d3b';
-          ctx.fillText(label, mx, my + 0.5);
-          ctx.restore();
-        }
-      });
-      ctx.setLineDash([]);
-    }
-
-    function drawRoute() {
-      if (!route || !route.path || route.path.nodes.length < 2) return;
-      const seq = route.path.nodes;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(37,99,235,0.75)';
-      ctx.lineWidth = 4.5;
-      ctx.setLineDash([2, 9]);
-      ctx.beginPath();
-      seq.forEach(function (id, i) {
-        const n = nodeIndex[id];
-        if (!n) return;
-        if (i === 0) ctx.moveTo(n.x, n.y); else ctx.lineTo(n.x, n.y);
-      });
-      ctx.stroke();
-      // 经过节点的小亮点
-      ctx.setLineDash([]);
-      seq.forEach(function (id) {
-        const n = nodeIndex[id];
-        if (!n) return;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = '#2563eb';
-        ctx.fill();
-      });
-      ctx.restore();
-    }
-
-    function nodeRadius(n) {
-      const t = data.nodeTypes[n.type];
-      return t ? t.radius : 14;
-    }
-
-    function drawNodes() {
-      nodes.forEach(function (n) {
-        const t = data.nodeTypes[n.type] || { radius: 14 };
-        const c = n.campus ? campusMeta(n.campus) : null;
-        const isHover = hoverId === n.id;
-        const isHi = !!highlights[n.id];
-        const r = t.radius + (isHover ? 1.5 : 0);
-
-        ctx.save();
-        if (isHover) {
-          ctx.shadowColor = 'rgba(15,23,42,0.25)';
-          ctx.shadowBlur = 12;
-          ctx.shadowOffsetY = 3;
-        }
-
-        if (n.type === 'dorm') {
-          rr(n.x - r, n.y - r, r * 2, r * 2, 6);
-          ctx.fillStyle = '#ffffff';
-          ctx.fill();
-          ctx.shadowColor = 'transparent';
-          ctx.lineWidth = isHi ? 2.4 : 1.4;
-          ctx.strokeStyle = c ? c.color : '#64748b';
-          ctx.stroke();
-          ctx.fillStyle = '#2b3a4a';
-          ctx.font = 'bold 10px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(n.short, n.x, n.y + 0.5);
-
-        } else if (n.type === 'field') {
-          ctx.beginPath();
-          ctx.ellipse(n.x, n.y, 36, 21, 0, 0, Math.PI * 2);
-          ctx.fillStyle = '#e6f4ea';
-          ctx.fill();
-          ctx.shadowColor = 'transparent';
-          ctx.lineWidth = 1.6;
-          ctx.strokeStyle = '#2f9e6e';
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.ellipse(n.x, n.y, 22, 10.5, 0, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(47,158,110,0.45)';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(n.x - 22, n.y);
-          ctx.lineTo(n.x + 22, n.y);
-          ctx.stroke();
-
-        } else if (n.type === 'canteen') {
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-          ctx.fillStyle = '#fff8ea';
-          ctx.fill();
-          ctx.shadowColor = 'transparent';
-          ctx.lineWidth = 1.6;
-          ctx.strokeStyle = '#d9822b';
-          ctx.stroke();
-          ctx.fillStyle = '#b45309';
-          ctx.font = 'bold 14px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('食', n.x, n.y + 1);
-
-        } else if (n.type === 'lib') {
-          rr(n.x - r, n.y - r, r * 2, r * 2, 10);
-          ctx.fillStyle = '#eaf1ff';
-          ctx.fill();
-          ctx.shadowColor = 'transparent';
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#2f6fed';
-          ctx.stroke();
-          ctx.fillStyle = '#1e4ed8';
-          ctx.font = 'bold 16px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('书', n.x, n.y + 1);
-
-        } else if (n.type === 'link') {
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y - 13);
-          ctx.lineTo(n.x + 13, n.y);
-          ctx.lineTo(n.x, n.y + 13);
-          ctx.lineTo(n.x - 13, n.y);
-          ctx.closePath();
-          ctx.fillStyle = '#ffffff';
-          ctx.fill();
-          ctx.shadowColor = 'transparent';
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = '#94a3b8';
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-        } else {
-          // teach / club / lab / service / gate
-          let stroke = '#8fa3b8';
-          if (n.type === 'club') stroke = '#c2410c';
-          if (n.type === 'lab') stroke = '#7c3aed';
-          if (n.type === 'service') stroke = '#0f766e';
-          if (n.type === 'gate') stroke = '#475569';
-          rr(n.x - r, n.y - r, r * 2, r * 2, 9);
-          ctx.fillStyle = '#ffffff';
-          ctx.fill();
-          ctx.shadowColor = 'transparent';
-          ctx.lineWidth = 1.6;
-          ctx.strokeStyle = stroke;
-          ctx.stroke();
-          ctx.fillStyle = stroke;
-          ctx.font = 'bold 14px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(TYPE_GLYPH[n.type] || '·', n.x, n.y + 1);
-        }
-
-        // 高亮光环
-        if (isHi) {
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, r + 7, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(37,99,235,0.55)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-        ctx.restore();
-      });
-    }
-
-    function drawLabels() {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      nodes.forEach(function (n) {
-        if (n.type === 'dorm') return;         // 宿舍楼号已画在方块内
-        if (n.type === 'link') {
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = '10px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-          ctx.fillText('通道', n.x, n.y + 16);
-          return;
-        }
-        const isLib = n.type === 'lib';
-        const dy = n.type === 'field' ? 26 : (data.nodeTypes[n.type].radius + 6);
-        ctx.font = (isLib ? 'bold ' : '') + '11px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = isLib ? '#1e4ed8' : '#5b6875';
-        ctx.fillText(n.name, n.x, n.y + dy);
-      });
-    }
-
-    function drawPlayer() {
-      if (!playerNodeId && !playerPos) return;
-      let px, py;
-      if (playerPos) {
-        px = playerPos.x;
-        py = playerPos.y;
-      } else {
-        const n = nodeIndex[playerNodeId];
-        if (!n) return;
-        px = n.x + 16;
-        py = n.y - 16;
+      canvas.addEventListener('wheel',e=>{
+        e.preventDefault();clearHover();
+        const p=api.toWorld(e.clientX,e.clientY);
+        zoomTo(view.z*(e.deltaY<0?1.25:.8),p);report(p);
+      },{passive:false});
+      function pair(){
+        const [a,b]=[...pointers.values()];
+        return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
       }
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(px, py, 7, 0, Math.PI * 2);
-      ctx.fillStyle = '#ef4444';
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.font = 'bold 10px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('你', px + 11, py);
-      ctx.restore();
+      canvas.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return;
+        canvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        if(pointers.size===1){dragged=false;drag={x:e.clientX,y:e.clientY,ox:view.x,oy:view.y};}
+        else{dragged=true;pinch=pair();drag=null;clearHover();}
+      });
+      canvas.addEventListener('pointermove',e=>{
+        const p=api.toWorld(e.clientX,e.clientY);report(p);
+        if(!pointers.has(e.pointerId))return;
+        pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        if(pinch&&pointers.size>=2){
+          const next=pair();zoomTo(view.z*next.d/pinch.d,api.toWorld(next.x,next.y));pinch=next;return;
+        }
+        if(!drag)return;
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(!dragged&&Math.hypot(dx,dy)<5)return;
+        dragged=true;clearHover();canvas.style.cursor='grabbing';
+        const r=canvas.getBoundingClientRect();
+        view.x=drag.ox-dx*W/(r.width*view.z);view.y=drag.oy-dy*H/(r.height*view.z);
+        constrain();report(api.toWorld(e.clientX,e.clientY));api.render();
+      });
+      function end(e){
+        pointers.delete(e.pointerId);
+        if(pointers.size<2)pinch=null;
+        if(!pointers.size){drag=null;canvas.style.cursor='';}
+      }
+      canvas.addEventListener('pointerup',end);
+      canvas.addEventListener('pointercancel',end);
+      canvas.addEventListener('click',e=>{
+        if(dragged)return;
+        const p=api.toWorld(e.clientX,e.clientY);
+        report(p);
+        if(calibrate){readout.dataset.pinned=readout.textContent;readout.title=readout.textContent;return;}
+        const id=api.hitTest(e.clientX,e.clientY);
+        handlers.click.forEach(fn=>fn(id,id?nodeIndex[id]:null));
+      });
+      canvas.addEventListener('mousemove',e=>{
+        if(pointers.size||calibrate)return;
+        const id=api.hitTest(e.clientX,e.clientY);
+        if(id!==hoverId){
+          hoverId=id;
+          canvas.style.cursor=id?'pointer':'';
+          handlers.hover.forEach(fn=>fn(id,id?nodeIndex[id]:null));api.render();
+        }
+      });
+      canvas.addEventListener('mouseleave',()=>{
+        clearHover();
+        if(calibrate&&readout.dataset.pinned)readout.textContent=readout.dataset.pinned;
+        else if(!calibrate)report();
+      });
     }
 
-    // —————————————————— 对外接口 ——————————————————
+    function initCampus() {
+      campus = (NLGG.systems && NLGG.systems.campusMap) || null;
+      if (!campus) return;
+      if (!campus.isReady()) {
+        const cm = NLGG.data && NLGG.data.campusMap;
+        if (!cm || !campus.init(cm)) { campus = null; return; }
+      }
+      if (!campus.isReady()) { campus = null; return; }
+      const ws = campus.worldSize();
+      W = ws.width; H = ws.height;
+      if (canvas && canvas.style) canvas.style.aspectRatio = W + ' / ' + H;
+      calibrate = false;
+      if (global.location) {
+        const q = String(global.location.search || '');
+        const h = String(global.location.hash || '');
+        if (/[?&]calibrate=1/.test(q) || /#calibrate/.test(h)) calibrate = true;
+      }
+      if (!headless) campus.loadImage(function () { api.render(); });
+    }
 
     const api = {
       init: function (cv, mapData) {
@@ -472,29 +437,10 @@
         ctx = canvas.getContext('2d');
         data = mapData;
         headless = false;
+        initCampus();
         buildGraph();
 
-        // 交互：点击 / 悬停
-        canvas.addEventListener('click', function (ev) {
-          const id = api.hitTest(ev.clientX, ev.clientY);
-          handlers.click.forEach(function (fn) { fn(id, id ? nodeIndex[id] : null); });
-        });
-        canvas.addEventListener('mousemove', function (ev) {
-          const id = api.hitTest(ev.clientX, ev.clientY);
-          if (id !== hoverId) {
-            hoverId = id;
-            canvas.style.cursor = id ? 'pointer' : 'default';
-            handlers.hover.forEach(function (fn) { fn(id, id ? nodeIndex[id] : null); });
-            api.render();
-          }
-        });
-        canvas.addEventListener('mouseleave', function () {
-          if (hoverId) {
-            hoverId = null;
-            handlers.hover.forEach(function (fn) { fn(null, null); });
-            api.render();
-          }
-        });
+        bindViewport();
         return true;
       },
 
@@ -503,6 +449,7 @@
         if (!mapData) return false;
         data = mapData;
         headless = true;
+        initCampus();
         buildGraph();
         return true;
       },
@@ -512,19 +459,14 @@
       resize: function () { if (this.isReady()) this.render(); },
 
       render: function () {
-        if (!this.isReady()) return;
+        if (!this.isReady() || headless || !ctx) return;
         beginFrame();
-        drawPaper();
-        drawCampuses();
-        drawEdges();
-        drawRoute();
-        drawNodes();
-        drawLabels();
-        drawPlayer();
+        if (campus && campus.isReady()) { drawRealMap(); return; }
+        ctx.fillText('请加载校园地图配置',30,40);
       },
 
       getNodes: function () { return nodes.slice(); },
-      getNode: function (id) { return nodeIndex[id] || null; },
+      getNode: function (id) { return nodeIndex[resolve(id)] || null; },
 
       /**
        * 宽松检索：支持 id / 全名 / 短标签 / 带不带 # 的楼号
@@ -535,7 +477,7 @@
         if (key == null) return null;
         const k = String(key).trim();
         if (!k) return null;
-        if (nodeIndex[k]) return nodeIndex[k];
+        if (nodeIndex[resolve(k)]) return nodeIndex[resolve(k)];
         const bare = k.replace(/#$/, '');
         return nodes.find(function (n) {
           if (n.name === k || n.short === k) return true;
@@ -549,7 +491,7 @@
         (types || []).forEach(function (t) { set[t] = true; });
         return nodes.filter(function (n) { return set[n.type]; });
       },
-      neighbors: function (id) { return (adj[id] || []).slice(); },
+      neighbors: function (id) { return (adj[resolve(id)] || []).slice(); },
 
       path: function (fromId, toId) { return shortestPath(fromId, toId); },
       pathMinutes: function (fromId, toId) {
@@ -559,6 +501,7 @@
 
       /** 相邻节点的单条边 cost（不是最短路）；不相邻返回 null */
       streetCost: function (aId, bId) {
+        aId=resolve(aId); bId=resolve(bId);
         const hit = (adj[aId] || []).find(function (e) { return e.to === bId; });
         return hit ? hit.cost : null;
       },
@@ -573,19 +516,42 @@
 
       setHighlight: function (ids) {
         highlights = {};
-        (ids || []).forEach(function (id) { highlights[id] = true; });
+        (ids || []).forEach(function (id) { highlights[resolve(id)] = true; });
         this.render();
       },
 
-      setHover: function (id) { hoverId = id; this.render(); },
+      setHover: function (id) { hoverId = resolve(id); this.render(); },
       setPlayerNode: function (id) {
-        playerNodeId = id;
+        playerNodeId = resolve(id);
+        report();
+        const spot=nodeIndex[playerNodeId];
+        if(spot&&view.z>1&&(spot.x<view.x||spot.y<view.y||spot.x>view.x+W/view.z||spot.y>view.y+H/view.z))zoomTo(view.z,spot,true);
         playerPos = null;
         if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
         this.render();
       },
       getPlayerNode: function () { return playerNodeId; },
       getRoute: function () { return route; },
+
+      /** 阶段7：校准网格开关（?calibrate=1 自动打开） */
+      setCalibrate: function (on) {
+        calibrate=!!on;hoverId=null;
+        if(readout){delete readout.dataset.pinned;readout.title='';}
+        refreshView();report();this.render();
+      },
+      viewport: function(){return {...view};},
+      isCalibrating: function () { return calibrate; },
+
+      /** 阶段7：显示名（热区名 + 学院），没有热区时退回节点名 */
+      displayName: function (id) {
+        const h = campus && campus.isReady() ? campus.hotspotOf(id) : null;
+        if (h) return h.name + (h.college ? ' · ' + h.college : '');
+        const n = nodeIndex[id];
+        return n ? n.name : '';
+      },
+
+      /** 阶段7：取 CampusMapSystem（测试 / UI 用） */
+      campus: function () { return campus; },
 
       /**
        * 玩家沿路径移动动画
@@ -595,7 +561,7 @@
        */
       movePlayerAlong: function (nodeIds, durationMs, onDone) {
         if (!this.isReady()) return false;
-        const ids = (nodeIds || []).slice();
+        const ids = (nodeIds || []).map(resolve);
         if (ids.length < 2) {
           playerNodeId = ids[0] || playerNodeId;
           playerPos = null;
@@ -603,8 +569,14 @@
           if (typeof onDone === 'function') onDone();
           return true;
         }
-        const pts = ids.map(function (id) { return nodeIndex[id]; });
-        if (pts.some(function (p) { return !p; })) return false;
+        // 阶段7：真实底图下红点沿「像素路网路径点」走（跨校区必经通道路径点）；无底图时退回节点直线
+        let pts;
+        if (campus && campus.isReady()) {
+          pts = campus.routeForNodes(ids).map(function (p) { return { x: p[0], y: p[1] }; });
+        } else {
+          pts = ids.map(function (id) { return nodeIndex[id]; });
+        }
+        if (!pts || !pts.length || pts.some(function (p) { return !p; })) return false;
 
         // 预计算每段长度，按「走过的总长度」匀速插值（避免长边走得快）
         const lens = [];
@@ -674,14 +646,18 @@
       toWorld: function (clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         return {
-          x: (clientX - rect.left) / rect.width * W,
-          y: (clientY - rect.top) / rect.height * H
+          x: view.x+(clientX-rect.left)/rect.width*W/view.z,
+          y: view.y+(clientY-rect.top)/rect.height*H/view.z
         };
       },
 
       hitTest: function (clientX, clientY) {
-        if (!this.isReady()) return null;
+        if (!this.isReady() || headless || !canvas) return null;
         const p = this.toWorld(clientX, clientY);
+        if (campus && campus.isReady()) {
+          const hs = pick(p.x, p.y);
+          return hs ? hs.nodeId || hs.buildingId : null;
+        }
         let best = null, bestD = Infinity;
         nodes.forEach(function (n) {
           const d = Math.hypot(n.x - p.x, n.y - p.y);

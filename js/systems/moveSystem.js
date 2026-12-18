@@ -233,6 +233,7 @@
         const o = opts || {};
         const detail = api.lateRiskDetail(o.dormId, o.teachNodeId);
         if (!detail) return null;
+        if (o.state && NLGG.systems.mobility) Object.assign(detail, NLGG.systems.mobility.risk(o.state, detail));
         const seed = o.seed == null ? '0' : String(o.seed);
         const rng = NLGG.util.mulberry32(seed + '|late|' + o.dormId + '|' + detail.teachId);
         const roll = Math.round(rng() * 1000) / 1000;
@@ -253,6 +254,11 @@
        * 成功后直接修改 state：clock / nodeId / travelMinutes / steps / lastMove
        * @returns {{ok:boolean, code?:string, error?:string, ...}}
        */
+      preview: function (state, toNodeId) {
+        const route = api.travelCost(state.nodeId, toNodeId);
+        return route && NLGG.systems.mobility ? NLGG.systems.mobility.quote(state, route) : route;
+      },
+
       move: function (state, toNodeId) {
         ensure();
         if (!state) return { ok: false, code: 'no_state', error: '没有玩家状态，请先完成报到' };
@@ -265,9 +271,11 @@
           return { ok: false, code: 'same', error: '你已经在这里了' };
         }
 
-        const tc = api.travelCost(state.nodeId, toNodeId);
+        const tc = api.preview(state, toNodeId);
         if (!tc) return { ok: false, code: 'no_path', error: '走不到那里' };
 
+        if (!tc.ok) return tc;
+        const deltas = tc.mode ? NLGG.systems.mobility.payTravel(state, tc) : {};
         const fromNode = nodeOf(state.nodeId);
         const cost = tc.cost;
         state.clock = (state.clock || 0) + cost;
@@ -296,6 +304,10 @@
           clockLabel: clock.label
         };
 
+        if (tc.mode) Object.assign(state.lastMove, {
+          mode:tc.mode, label:tc.label, fare:tc.fare, ride:tc.ride, wait:tc.wait, departure:tc.departure,
+          weather:tc.weather, lateBonus:tc.lateBonus, slot:tc.slot, fallback:tc.fallback, deltas
+        });
         return {
           ok: true,
           from: tc.from,

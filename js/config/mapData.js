@@ -1,60 +1,228 @@
-/**
- * 配置：地图数据（mapData.js · 阶段2）
- * ------------------------------------------------------------------
- * 数据来源与抽象方式：
- *   依据《南阳理工学院校园平面示意图》（图2，手绘鸟瞰图）抽象成网页 2D 俯视图：
- *     - 图2 从左到右三个片区 → 西北校区 / 东南校区 / 东校区，保留「左西右东」的相对方位；
- *     - 宿舍组团放在片区南侧，教学 / 图书馆 / 实验楼放在片区北侧，食堂贴近生活区；
- *     - 操场画成椭圆色块；跨校区只通过两个「校区通道」节点相连；
- *     - 只保留「楼号 + 功能区名 + 相对位置」，不做等比例测绘，也不代表实测距离。
- *
- * 脱敏：不出现个人姓名、门牌号、监控/门禁/岗亭等安防点位。
- *
- * 图2 编号与宿舍楼号不是同一套编号（图2 的 1-50 是示意图建筑编号，宿舍只用 1#-25#）。
- * 地图里的「14号教学楼」是东南校区的教学节点 se_teach14，与宿舍 14#（d14）不是同一个对象；
- * 代码里请用 id 检索（MapSystem.getNode('se_teach14') / findNode('14号教学楼')）。
- *
- * 路网模型（阶段2 升级）：
- *   nodes  → 点（id / 名称 / 类型 / 校区 / 坐标 / 说明 / 标签）
- *   edges  → 无向边，每条边都显式写 cost（通勤耗时，单位：分钟）
- *              type: 'walk' 校内步道（默认，可省略）
- *                    'road' 跨校区道路（含绕行、等红绿灯、人流拥堵，cost 明显更高）
- *   cost 规则（validator 会强校验）：
- *     同校区步道 cost 2~4 分钟（相邻宿舍 2；跨组团 3~4）
- *     跨校区道路 cost 10~12 分钟（同校区短途的 3~5 倍）
- *     校区通道换乘 3~5 分钟（从通道节点走到校区内的节点）
- *   宿舍自身的 commuteBias（下楼、绕路、等电梯）由 DormSystem 在通勤计算时另加 0~1 分钟，
- *   不写进边里，避免「同一段路对不同楼栋不公平」。
- */
-(function (global) {
+/* 南阳理工学院手绘图原图坐标。legend 是图例序号，与宿舍号、教学楼号分开。
+ * spot 的后四项为中心 x/y、热区宽/高。楼群按图上的透视方向倾斜，连体楼单独画轮廓。
+ * 校准只改这里的坐标和道路，存档仍使用 id。 */
+(function(global) {
   'use strict';
-
   const NLGG = global.NLGG;
-
-  const MAP = {
-    version: 2,
-
-    canvas: {
-      width: 1000,
-      height: 700,
-      padding: 12,
-      speed: 50           // 兜底换算：仅当某条边漏写 cost 时，按坐标距离 / speed 估算
-    },
-
-    /** 边 cost 的上下限（validator 用；也方便后续调数值） */
-    costRules: {
-      walkMin: 2,
-      walkMax: 6,
-      roadMin: 10,
-      roadMax: 16
-    },
-
-    /**
-     * 阶段2 的极简时钟配置：
-     *   startMinute  开局时刻（分钟）：480 = 08:00
-     *   weekdayNames 星期名，dayOffset 0 表示周一
-     * 阶段3 接入 TimeSystem 的 448 个时间槽后，这里只作为「每天从几点开始」的参考。
-     */
+  const nodes = [], aliases = Object.create(null);
+  const campusBounds = [
+    {id:'nw',name:'西北校区',color:'#155da2',label:[175,710],poly:[[34,497],[530,177],[664,321],[679,414],[809,357],[931,616],[755,670],[830,842],[818,883],[683,929],[543,984],[438,955],[334,901],[233,751],[64,663]]},
+    {id:'se',name:'东南校区',color:'#086c57',label:[1080,518],poly:[[755,670],[931,616],[986,708],[1111,564],[1275,617],[1303,427],[1456,405],[1566,565],[1680,817],[1723,831],[1765,974],[1189,1143],[1030,1221],[923,1001],[818,883],[830,842]]},
+    {id:'e',name:'东校区',color:'#a64915',label:[1682,316],poly:[[1456,405],[1565,415],[1746,307],[1840,291],[1907,325],[1897,466],[2022,535],[2047,620],[2047,888],[1765,974],[1723,831],[1680,817],[1566,565]]}
+  ];
+  function spot(legend,id,name,type,campus,x,y,w,h,opts={}) {
+    const slant=opts.slant ?? (type==='dorm'||type==='teach'?Math.min(11,w*.14):0);
+    const l=x-w/2,r=x+w/2,t=y-h/2,b=y+h/2;
+    const poly=opts.poly || (slant?[[l,t+slant],[r,t-slant],[r,b-slant],[l,b+slant]]:null);
+    let rect=[l,t,w,h];
+    if(poly){
+      const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);
+      rect=[Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)];
+    }
+    const s={id,buildingId:id,nodeId:id,name,type,campus,legend,x,y,anchor:[x,y],
+      rect,poly,shape:poly?'poly':type==='field'?'ellipse':'rect',
+      short:opts.short||name,aliases:opts.aliases||[],college:opts.college||'',note:opts.note||'',
+      open:opts.open||['morning','afternoon','evening'],tags:opts.tags||[],
+      desc:[opts.college,opts.note,legend?'手绘图 '+legend+' 号':name].filter(Boolean).join(' · '),
+      via:opts.via,activityAt:opts.activityAt,callout:opts.callout};
+    nodes.push(s);
+    for(const k of [id,name,...s.aliases]) aliases[k]=id;
+    return s;
+  }
+  const cn=n=>n<10?'一二三四五六七八九'[n-1]:(n>=20?'二十':'十')+(n%10?cn(n%10):'');
+  // 楼号、图例、中心、宽高、可选轮廓
+  [
+    [1,10,425,565,52,33],[2,9,393,531,52,38],[3,11,459,603,53,36],
+    [4,12,509,633,54,38],[5,8,361,494,53,37],[6,7,327,455,53,40],
+    [7,18,491,754,71,44],[8,17,457,707,49,41],[9,19,425,777,47,39],[10,16,404,723,48,42],
+    [11,46,1615,837,65,36],[12,44,1597,794,65,38],[13,43,1576,747,65,41],
+    [14,42,1500,774,66,42],[15,40,1481,728,66,41],[16,41,1558,704,67,39],
+    [17,39,1539,663,67,42],[18,47,1632,880,66,39],
+    [19,50,1669,942,38,55,[[1651,897],[1671,890],[1689,932],[1689,963],[1654,976],[1654,935],[1660,932],[1651,924]]],
+    [20,49,1634,962,40,41,[[1592,919],[1607,913],[1620,944],[1654,935],[1654,976],[1618,988],[1617,954],[1593,957]]],
+    [21,48,1589,979,48,43,[[1549,940],[1561,935],[1574,967],[1617,954],[1618,990],[1566,1004],[1551,977]]],
+    [22,61,1884,571,86,39],[23,62,1907,621,86,40],[24,65,1926,667,85,41],[25,67,1947,728,86,40]
+  ].forEach(([n,k,x,y,w,h,poly])=>{
+    const d=spot(k,'d'+n,n+'#学生公寓','dorm',n<=10?'nw':n<=21?'se':'e',x,y,w,h,
+      {short:n+'#',aliases:['dorm_'+n,n+'号学生公寓',n+'#宿舍',cn(n)+'号公寓'],poly,
+       note:n>=19&&n<=21?'连体公寓按图例分翼，分界待校准':n===22?'图例 61，紧邻学生餐厅前排':'',
+       via:({1:[461,514],7:[536,742],8:[458,675],9:[448,790],10:[425,747],11:[1661,821],12:[1642,778],13:[1625,739],
+       14:[1452,793],15:[1435,748],16:[1607,697],17:[1588,655],18:[1641,914],19:[1641,914],20:[1600,922],21:[1560,931],
+       22:[1846,599],23:[1865,647],24:[1883,691],25:[1904,743]})[n]});
+    d.dormId=d.id;
+  });
+  const colleges={
+    1:'继续教育学院、范蠡商学院',2:'生化学院综合实验教学中心',4:'招生服务大厅',
+    5:'土木工程学院',6:'智能制造学院',7:'建筑学院',8:'数字媒体与艺术设计学院',
+    9:'生物与化学工程学院',10:'马克思主义学院',11:'张仲景国医国药学院',12:'信息工程学院',
+    13:'信息化建设与管理中心',14:'计算机与软件学院',17:'数理学院',19:'外国语学院',20:'传媒学院',22:'教师教育学院'
+  };
+  const oldTeach={1:'nw_teach1',10:'se_teach3',12:'se_teach4',14:'se_teach14',22:'e_teach5'};
+  [
+    [1,4,331,390,80,40],[2,5,433,357,75,38],[3,6,273,442,33,67],[4,3,528,309,101,48],
+    [5,20,508,801,78,44],[6,23,538,870,76,44],[7,24,634,841,78,45],[8,21,594,784,73,48],
+    [9,28,909,802,82,45],[10,31,935,854,80,45],[11,34,958,906,82,44],
+    [12,29,1091,750,65,43],[13,32,1112,801,68,43],[14,30,1197,714,71,44],[15,33,1221,767,70,43],
+    [16,66,1745,792,40,53],[17,63,1719,717,62,40],[18,55,1659,674,28,49],
+    [19,57,1723,666,65,35],[20,59,1809,630,70,36],[21,58,1806,570,37,52],
+    [22,56,1715,586,112,36],[23,54,1629,627,29,43]
+  ].forEach(([n,k,x,y,w,h])=>{
+    const id=oldTeach[n]||'teach_'+n;
+    spot(k,id,n+'#教学楼','teach',n<=8?'nw':n<=15?'se':'e',x,y,w,h,{
+      aliases:['teach_'+n,n+'号教学楼',...({1:['第一教学楼'],10:['第十教学楼'],12:['第十二教学楼'],22:['第二十二教学楼']})[n]||[]],
+      short:n+'教',college:colleges[n],activityAt:n<=8?'nw_teach1':n<=15?'se_teach14':'e_teach5',
+      slant:[3,16,18,21,23].includes(n)?-6:undefined,
+      via:({1:[375,376],2:[396,368],3:[248,451],4:[474,348],5:[552,788],6:[556,834],7:[627,815],8:[572,810],
+        9:[850,821],10:[873,873],11:[897,925],12:[1135,740],13:[1157,794],14:[1135,740],15:[1165,816],
+        16:[1703,797],17:[1670,747],18:[1637,708],19:[1682,620],20:[1865,647],21:[1819,546],22:[1757,621],23:[1604,639]})[n]
+    });
+  });
+  const proxy='游戏功能点，图中未单列';
+  spot(1,'nw_admin','行政楼','service','nw',414,285,45,37,{activityAt:'se_center'});
+  spot(2,'nw_hall','中込会馆','service','nw',524,257,59,45,{college:'国际交流合作中心'});
+  spot(13,'nw_lib','领创空间','lib','nw',451,465,82,51,{note:'兼容原西北自习点',aliases:['西北图书馆'],slant:10});
+  spot(14,'nw_club','毕业大厅','club','nw',518,542,61,97,{note:'兼容原西北社团点',open:['afternoon','evening']});
+  spot(15,'nw_canteen1','学苑餐厅','canteen','nw',394,668,79,44,{slant:18,aliases:['西北食堂']});
+  spot(22,'nw_workshop','实习车间','lab','nw',457,844,32,89,{poly:[[430,809],[448,796],[483,872],[463,889]],activityAt:'se_lab'});
+  spot(25,'nw_industry','国家产教融合大楼','lab','nw',725,815,66,77,{short:'产教融合',activityAt:'se_lab'});
+  spot(26,'nw_experts','专家公寓','service','nw',662,700,116,31,{slant:8});
+  spot(27,'nw_hospital','学术交流中心（校医院）','service','nw',661,644,86,60,{short:'校医院',aliases:['校医院','学术交流中心']});
+  spot(69,'nw_staff','教工三村','service','nw',793,527,180,202,{poly:[[680,428],[803,365],[902,593],[760,641]],via:[754,668]});
+  spot(35,'se_lab','汇森实验大楼','lab','se',1021,1046,81,75,{short:'汇森实验楼',aliases:['计算中心'],slant:10});
+  spot(36,'se_lib','图书馆','lib','se',1265,1012,78,81,{aliases:['图书馆·中心馆'],slant:9,via:[1314,988]});
+  spot(37,'se_gym','体育馆','field','se',1443,998,163,86,{slant:22,activityAt:'se_stadium'});
+  spot(38,'se_staff','教工四村','service','se',1460,561,98,158,{poly:[[1419,484],[1505,484],[1518,586],[1490,598],[1496,691],[1463,696],[1451,615],[1420,619]],via:[1419,584]});
+  spot(45,'se_canteen2','南苑餐厅','canteen','se',1528,863,69,81,{slant:-10,aliases:['东南食堂'],via:[1488,871]});
+  spot(51,'talent_1','1#人才公寓','service','e',1633,493,111,132,{slant:21});
+  spot(52,'talent_2','2#人才公寓','service','e',1747,459,109,132,{slant:21});
+  spot(53,'talent_3','3#人才公寓','service','e',1844,429,60,142,{slant:11});
+  spot(60,'e_canteen3','学生餐厅','canteen','e',1864,540,83,33,{poly:[[1826,529],[1887,511],[1904,536],[1835,562]],aliases:['东区食堂'],via:[1819,546]});
+  spot(64,'e_club','大学生活动中心','club','e',1842,727,44,67,{short:'活动中心',slant:-8,activityAt:'nw_club'});
+  spot(68,'e_logistics','后勤附属用房','service','e',1836,808,63,37,{short:'后勤',slant:10});
+  spot(null,'nw_gate','北大门','gate','nw',375,324,46,37,{activityAt:'se_gate',via:[375,324],callout:[245,242,116,56]});
+  spot(null,'se_gate','东门','gate','se',1703,928,26,41,{note:'东门指示处，入口待校准',aliases:['南门'],via:[1703,928],callout:[1691,948,78,52]});
+  spot(null,'e_gate','东校区大门','gate','e',1733,831,46,18,{note:'16 教旁，按气泡尖端估位',activityAt:'se_gate',via:[1733,831],callout:[1680,853,187,48]});
+  spot(null,'nw_field','西北校区操场','field','nw',615,508,109,142,{short:'西北操场',aliases:['西北运动场']});
+  spot(null,'se_stadium','东南校区操场','field','se',1406,841,125,146,{short:'东南操场',aliases:['东运动场'],via:[1375,754]});
+  spot(null,'e_field','东校区操场','field','e',1972,811,78,95,{short:'东区操场',aliases:['东区运动场']});
+  spot(null,'se_auditorium','第三报告厅','service','se',1203,1052,40,51,{note:'图 1 标注图书馆西侧楼梯，待校准',activityAt:'se_teach14'});
+  spot(null,'se_center','13教旁事务点（游戏）','service','se',1063,824,20,21,{short:'事务',note:proxy,aliases:['学生事务大厅'],open:['morning','afternoon']});
+  spot(null,'e_lib','东区自习点（游戏）','lib','e',1772,678,27,25,{short:'自习',note:proxy,aliases:['东区图书馆']});
+  spot(null,'e_lab','东区实训点（游戏）','lab','e',1714,753,20,20,{short:'实训',note:proxy,aliases:['东区实训楼']});
+  spot(null,'link_nw_se','西北–东南通道','link',null,754,668,32,32,{short:'通道',via:[754,668]});
+  spot(null,'link_se_e','东南–东区通道','link',null,1681,804,28,28,{short:'通道',via:[1681,804]});
+  // 每行一条连续道路。共用顶点即路口，桥仅在显式连接处通行。
+  const roadPaths=[];
+  function road(id,name,campus,...points){roadPaths.push({id,name,type:'road',campus,points});}
+  road('north','北大门内路','nw',[375,324],[375,350],[375,376],[396,368],[406,425],[411,473],[422,489],[461,514],[494,558],[531,603],[552,601],[577,652]);
+  road('west','西侧步道','nw',[375,324],[281,383],[228,409],[248,451],[281,512],[314,571],[347,633]);
+  road('dormNorth','西北公寓北侧','nw',[281,512],[298,431],[355,422],[406,425]);
+  road('north2','教学区路','nw',[375,324],[437,277],[474,348],[510,445],[560,549],[588,616],[577,652]);
+  road('track','操场北侧','nw',[411,473],[510,445],[630,411],[670,499],[707,575],[754,668]);
+  road('northPath','西北公寓西侧','nw',[298,431],[312,503],[348,547],[383,580],[415,593],[469,629],[531,603]);
+  road('westBridge','学术交流中心桥','nw',[707,575],[648,594],[588,616],[577,652],[603,684],[683,683],[727,674],[754,668]);
+  road('dormLane','学苑餐厅侧路','nw',[347,633],[384,613],[415,593],[458,675],[505,706],[536,742],[552,788],[572,810],[627,815],[694,789],[722,768]);
+  road('bend','临河弯道','nw',[577,652],[550,699],[536,742]);
+  road('workshop','实习车间侧路','nw',[384,613],[354,661],[368,699],[377,740],[403,758],[425,747],[465,735],[505,706]);
+  road('southWalk','公寓间步道','nw',[425,747],[448,790],[472,842],[556,834],[572,810]);
+  road('bridge','西北校区出口','se',[807,772],[781,715],[754,668]);
+  road('campusWalk','产教融合楼侧路','nw',[722,768],[735,729],[727,674]);
+  road('main','教工三村南侧','se',[754,668],[838,642],[931,616],[975,720]);
+  road('middle','教学区主路','se',[807,772],[909,740],[975,720],[1009,709],[1113,677],[1199,650],[1283,625],[1360,601],[1419,584]);
+  road('hslab','实验楼西路','se',[807,772],[850,821],[873,873],[897,925],[946,1021],[1033,1211]);
+  road('lake','湖西路','se',[1009,709],[1040,778],[1067,839],[1104,918],[1158,1033],[1207,1137]);
+  road('linkSouth','教学楼南侧步道','se',[1067,839],[1114,839],[1165,816]);
+  road('teaching','14教西路','se',[1113,677],[1135,740],[1157,794],[1165,816],[1206,910]);
+  road('sport','操场北侧路','se',[1165,816],[1243,793],[1278,782],[1329,765],[1375,754],[1428,738]);
+  road('dormSouth','南苑餐厅西路','se',[1419,584],[1404,654],[1428,738],[1435,748],[1452,793],[1488,871],[1519,941],[1566,1032]);
+  road('lib','图书馆与体育馆连桥','se',[1158,1033],[1190,1023],[1203,996],[1279,949],[1314,988],[1350,978],[1410,962],[1519,941],[1560,931],[1600,922],[1641,914],[1681,904],[1703,928]);
+  road('ring','南侧沿河路','se',[1033,1211],[1207,1137],[1368,1092],[1566,1032],[1703,991],[1703,928]);
+  road('seDorm','东南公寓步道','se',[1588,655],[1607,697],[1625,739],[1642,778],[1661,821],[1681,904]);
+  road('village','教工四村支路','se',[1588,655],[1565,607],[1537,547],[1518,551],[1465,567],[1419,584]);
+  road('access','东南校区出口','se',[1661,821],[1681,804]);
+  road('gate','东校区入口','e',[1681,804],[1703,797],[1733,831],[1795,840],[1877,814],[1910,779]);
+  road('classEast','东校区教学区西路','e',[1703,797],[1670,747],[1637,708],[1604,639],[1584,607],[1565,565],[1528,503]);
+  road('talent','人才公寓南路','e',[1584,607],[1640,588],[1705,551],[1760,533],[1819,518],[1880,510]);
+  road('eastCanteen','学生餐厅西路','e',[1819,518],[1819,546],[1846,599],[1865,647],[1883,691],[1904,743],[1910,779],[1951,866],[1965,906]);
+  road('northTeach','22 教东侧','e',[1760,533],[1784,593],[1769,609]);
+  road('eastOuter','东区公寓环路','e',[1880,510],[1918,532],[1947,587],[1972,640],[2005,719],[1997,744],[1946,759],[1910,779]);
+  road('eastLane','活动中心步道','e',[1703,797],[1711,774],[1740,752],[1779,763],[1824,762],[1904,743]);
+  road('eastWalk','东区教学楼间步道','e',[1670,747],[1682,620],[1757,621],[1769,609],[1832,600],[1846,599]);
+  road('eastWalk2','东区楼间支路','e',[1769,609],[1760,644],[1762,658],[1776,700],[1779,763]);
+  // 出入口与路网。固定入口优先，其余限本校区就近连接，不允许自动跨河、跨区吸附。
+  const waypoints=[],roadEdges=[],index=new Map(),adj=new Map();
+  function vertex(p,campus){
+    const id='p'+p.join('_');
+    if(!index.has(id)){
+      const v={id,x:p[0],y:p[1],campus};
+      index.set(id,v); waypoints.push(v);adj.set(id,[]);
+    }
+    return id;
+  }
+  for(const r of roadPaths){
+    const ids=r.points.map(p=>vertex(p,r.campus));
+    ids.slice(1).forEach((b,i)=>{
+      const a=ids[i],v=index.get(a),w=index.get(b),len=Math.hypot(v.x-w.x,v.y-w.y);
+      roadEdges.push([a,b]); adj.get(a).push([b,len]); adj.get(b).push([a,len]);
+    });
+  }
+  const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  for(const h of nodes){
+    const dist=w=>Math.hypot(h.x-w.x,h.y-w.y);
+    const w=h.via?index.get('p'+h.via.join('_')):waypoints.filter(w=>w.campus===h.campus).sort((a,b)=>dist(a)-dist(b))[0];
+    if(!w) throw Error('地图缺少入口 '+h.id);
+    h.waypoint=w.id;
+  }
+  const links={link_nw_se:byId.link_nw_se.waypoint,link_se_e:byId.link_se_e.waypoint};
+  const trees=new Map();
+  function from(start){
+    if(trees.has(start))return trees.get(start);
+    const prev={},d={[start]:0},q=new Set([start]);
+    while(q.size){
+      let a;
+      for(const v of q)if(!a||d[v]<d[a])a=v;
+      q.delete(a);
+      for(const [b,len] of adj.get(a)){
+        if(d[b]===undefined||d[a]+len<d[b]){
+          d[b]=d[a]+len; prev[b]=a; q.add(b);
+        }
+      }
+    }
+    trees.set(start,prev);return prev;
+  }
+  function pixelPath(a,b){
+    const u=byId[aliases[a]],v=byId[aliases[b]];
+    if(!u||!v)return null;
+    if(u===v)return {points:[u.anchor],wpIds:[],length:0,crossCampus:false,viaLinks:[]};
+    const prev=from(u.waypoint),wpIds=[v.waypoint];
+    while(wpIds[0]!==u.waypoint){
+      const p=prev[wpIds[0]];
+      if(!p)throw Error('道路不连通 '+a+' → '+b);
+      wpIds.unshift(p);
+    }
+    const points=[u.anchor];let length=0;
+    function append(p){
+      const q=points[points.length-1],len=Math.hypot(p[0]-q[0],p[1]-q[1]);
+      if(len){points.push(p);length+=len;}
+    }
+    wpIds.forEach(id=>{const w=index.get(id);append([w.x,w.y]);}); append(v.anchor);
+    const viaLinks=wpIds.flatMap(id=>Object.keys(links).filter(k=>links[k]===id && k!==u.id && k!==v.id));
+    return {points,wpIds,length,viaLinks,crossCampus:!!(u.campus&&v.campus&&u.campus!==v.campus)};
+  }
+  // 按路网折线长度折算。使用旧版 22# 到 1 教的步行时间确定比例，非实测米数。
+  const pixelsPerMinute=54.5;
+  const edges=[];
+  for(let i=0;i<nodes.length;i++)for(const b of nodes.slice(i+1)){
+    const a=nodes[i],link=a.type==='link'?a:b.type==='link'?b:null;
+    const other=link===a?b:a;
+    if(!link && a.campus!==b.campus)continue;
+    if(link && other.campus && !link.id.split('_').slice(1).includes(other.campus))continue;
+    const distance=pixelPath(a.id,b.id).length;
+    const type=link && other.campus && other.campus!=='se'?'road':'walk';
+    edges.push({a:a.id,b:b.id,distance,type,cost:Math.max(1,Math.ceil(distance/pixelsPerMinute))});
+  }
+  const MAP={version:3,canvas:{width:2048,height:1346,padding:12,speed:pixelsPerMinute},
+    costRules:{walkMin:1,walkMax:45,roadMin:1,roadMax:45},
     clock: {
       startMinute: 8 * 60,
       weekdayNames: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
@@ -62,22 +230,11 @@
       slotStarts: { morning: 8 * 60, afternoon: 14 * 60, evening: 19 * 60, weekend: 9 * 60 },
       slotSpan: 240
     },
-
-    /** 校区底图区块（对应 dorms.campuses 的 id；左西北 / 中东南 / 右东区） */
-    campusRects: [
-      { id: 'nw', x: 30,  y: 70, w: 350, h: 590 },
-      { id: 'se', x: 400, y: 70, w: 380, h: 590 },
-      { id: 'e',  x: 800, y: 70, w: 170, h: 590 }
-    ],
-
-    /** 出生点兜底：没有宿舍时（调试用）默认落在南门 */
-    spawn: { defaultNode: 'se_gate' },
-
-    /**
-     * 节点类型字典：绘图与交互按 type 走不同样式
-     *   dorm 宿舍 ｜ teach 教学楼 ｜ lib 图书馆 ｜ canteen 食堂 ｜ field 操场
-     *   club 社团/活动中心 ｜ lab 实验/实训 ｜ service 事务大厅 ｜ gate 校门 ｜ link 校区通道
-     */
+    campusBounds, campusRects:campusBounds.map(({id,poly})=>{
+      const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
+      return {id,x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};
+    }),
+    spawn:{defaultNode:'se_gate'},
     nodeTypes: {
       dorm:    { glyph: 'dorm',    label: '宿舍楼',   radius: 15 },
       teach:   { glyph: 'teach',   label: '教学楼',   radius: 17 },
@@ -86,181 +243,15 @@
       field:   { glyph: 'field',   label: '运动场',   radius: 30 },
       club:    { glyph: 'club',    label: '活动中心', radius: 17 },
       lab:     { glyph: 'lab',     label: '实验中心', radius: 17 },
-      service: { glyph: 'service', label: '事务大厅', radius: 16 },
+      service: { glyph: 'service', label: '校园地标', radius: 16 },
       gate:    { glyph: 'gate',    label: '校门',     radius: 16 },
       link:    { glyph: 'link',    label: '校区通道', radius: 13 }
     },
-
-    /**
-     * 每个校区必须齐备的核心地点类型（validator 会检查）
-     * 阶段2 新增：nw_lib / se_teach14 / e_lib / e_field，补齐三个校区的「五件套」
-     */
-    coreTypes: ['dorm', 'teach', 'lib', 'canteen', 'field'],
-
-    /**
-     * 节点字段：
-     *   id      唯一标识（宿舍节点 = 宿舍 id，'d1' ↔ 1#）
-     *   name    显示名
-     *   short   地图上的短标签（宿舍用楼号，如 '1#'；教学楼用 '三教'）
-     *   type    → nodeTypes
-     *   campus  'nw' | 'se' | 'e' | null（校区通道无校区）
-     *   x, y    虚拟坐标（1000 × 700）
-     *   open    开放时段 ['morning','afternoon','evening']，阶段3 活动可用性用
-     *   desc    一句话描述（脱敏）
-     *   tags    玩法标签，供活动/事件匹配
-     */
-    nodes: [
-      // —————————— 西北校区（1#-10#）——————————
-      { id: 'nw_teach1',   name: '第一教学楼', short: '一教',   type: 'teach',   campus: 'nw', x: 110, y: 150, open: ['morning', 'afternoon', 'evening'], desc: '公共课与早八的主战场，走廊里永远有人背单词。', tags: ['早八', '公共课'] },
-      { id: 'nw_club',     name: '大学生活动中心', short: '活动中心', type: 'club', campus: 'nw', x: 235, y: 150, open: ['afternoon', 'evening'], desc: '社团招新、排练、晚会都在这儿，晚上比白天热闹。', tags: ['社团', '晚会'] },
-      { id: 'nw_lib',      name: '西北图书馆', short: '西北图书馆', type: 'lib', campus: 'nw', x: 345, y: 150, open: ['morning', 'afternoon', 'evening'], desc: '西北校区的自习据点，座位比中心馆好抢一些。', tags: ['自习', '借书'] },
-      { id: 'nw_canteen1', name: '西北食堂',   short: '西北食堂', type: 'canteen', campus: 'nw', x: 325, y: 250, open: ['morning', 'afternoon', 'evening'], desc: '两层档口，早上的胡辣汤和豆腐脑排队最长。', tags: ['吃饭', '早饭'] },
-      { id: 'nw_field',    name: '西北运动场', short: '运动场', type: 'field',   campus: 'nw', x: 310, y: 420, open: ['morning', 'afternoon', 'evening'], desc: '塑胶跑道加两块球场，晚上九点还有人在跑圈。', tags: ['运动', '夜跑'] },
-      { id: 'd1',  name: '1号学生公寓',  short: '1#',  type: 'dorm', campus: 'nw', x: 95,  y: 240, open: ['morning', 'afternoon', 'evening'], desc: '四人间、上床下桌，离教学楼最近的一栋。', tags: ['四人间'] },
-      { id: 'd2',  name: '2号学生公寓',  short: '2#',  type: 'dorm', campus: 'nw', x: 210, y: 240, open: ['morning', 'afternoon', 'evening'], desc: '四人间、上床下桌，楼下就是主路。', tags: ['四人间'] },
-      { id: 'd3',  name: '3号学生公寓',  short: '3#',  type: 'dorm', campus: 'nw', x: 95,  y: 330, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，公共洗漱间在楼层两端。', tags: ['六人间'] },
-      { id: 'd4',  name: '4号学生公寓',  short: '4#',  type: 'dorm', campus: 'nw', x: 210, y: 330, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，走廊里常有人开黑到深夜。', tags: ['六人间'] },
-      { id: 'd5',  name: '5号学生公寓',  short: '5#',  type: 'dorm', campus: 'nw', x: 95,  y: 420, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，出门左转就是运动场方向。', tags: ['六人间'] },
-      { id: 'd6',  name: '6号学生公寓',  short: '6#',  type: 'dorm', campus: 'nw', x: 210, y: 420, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，阳台朝南，晒被子很抢手。', tags: ['六人间'] },
-      { id: 'd7',  name: '7号学生公寓',  short: '7#',  type: 'dorm', campus: 'nw', x: 95,  y: 510, open: ['morning', 'afternoon', 'evening'], desc: '六人间、独立卫浴，二楼有公共自习区。', tags: ['六人间', '自习区'] },
-      { id: 'd8',  name: '8号学生公寓',  short: '8#',  type: 'dorm', campus: 'nw', x: 210, y: 510, open: ['morning', 'afternoon', 'evening'], desc: '六人间、独立卫浴，一楼有自助打印机。', tags: ['六人间', '自习区'] },
-      { id: 'd9',  name: '9号学生公寓',  short: '9#',  type: 'dorm', campus: 'nw', x: 95,  y: 590, open: ['morning', 'afternoon', 'evening'], desc: '六人间、独立卫浴，走到教学楼要穿过整个西北校区。', tags: ['六人间'] },
-      { id: 'd10', name: '10号学生公寓', short: '10#', type: 'dorm', campus: 'nw', x: 210, y: 590, open: ['morning', 'afternoon', 'evening'], desc: '六人间、独立卫浴，最靠南的一栋。', tags: ['六人间'] },
-
-      // —————————— 东南校区（11#-21#）——————————
-      { id: 'se_teach3',  name: '第三教学楼', short: '三教', type: 'teach',   campus: 'se', x: 460, y: 150, open: ['morning', 'afternoon', 'evening'], desc: '小教室居多，专业课常排在这里。', tags: ['专业课', '早八'] },
-      { id: 'se_lib',     name: '图书馆·中心馆', short: '图书馆', type: 'lib', campus: 'se', x: 570, y: 150, open: ['morning', 'afternoon', 'evening'], desc: '四楼靠窗的位置最难抢，期末一座难求。', tags: ['自习', '考研'] },
-      { id: 'se_teach4',  name: '第四教学楼', short: '四教', type: 'teach',   campus: 'se', x: 685, y: 150, open: ['morning', 'afternoon', 'evening'], desc: '大阶梯教室，公共大课和讲座都在这里。', tags: ['公共课', '讲座'] },
-      { id: 'se_stadium', name: '东运动场',   short: '运动场', type: 'field', campus: 'se', x: 455, y: 230, open: ['morning', 'afternoon', 'evening'], desc: '带看台的标准场地，运动会和夜间跑圈主场。', tags: ['运动', '运动会'] },
-      { id: 'se_lab',     name: '计算中心',   short: '机房',   type: 'lab',   campus: 'se', x: 570, y: 230, open: ['morning', 'afternoon', 'evening'], desc: '公共机房与开放实验室，上机课在这里打卡。', tags: ['上机', '实验'] },
-      { id: 'se_center',  name: '学生事务大厅', short: '事务大厅', type: 'service', campus: 'se', x: 685, y: 230, open: ['morning', 'afternoon'], desc: '打印证明、盖章、咨询资助政策的地方。', tags: ['办事', '证书'] },
-      { id: 'd11', name: '11号学生公寓', short: '11#', type: 'dorm', campus: 'se', x: 455, y: 330, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，楼下就是通往教学区的路。', tags: ['六人间'] },
-      { id: 'd12', name: '12号学生公寓', short: '12#', type: 'dorm', campus: 'se', x: 565, y: 330, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，二楼连着公共自习室。', tags: ['六人间'] },
-      { id: 'd13', name: '13号学生公寓', short: '13#', type: 'dorm', campus: 'se', x: 675, y: 330, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，离食堂和事务大厅都近。', tags: ['六人间'] },
-      { id: 'd14', name: '14号学生公寓', short: '14#', type: 'dorm', campus: 'se', x: 455, y: 420, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，去运动场最近的一栋。', tags: ['六人间'] },
-      { id: 'd15', name: '15号学生公寓', short: '15#', type: 'dorm', campus: 'se', x: 565, y: 420, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，楼下很安静。', tags: ['六人间'] },
-      { id: 'd16', name: '16号学生公寓', short: '16#', type: 'dorm', campus: 'se', x: 675, y: 420, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，去食堂两分钟。', tags: ['六人间'] },
-      { id: 'd17', name: '17号学生公寓', short: '17#', type: 'dorm', campus: 'se', x: 455, y: 510, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，走廊尽头有洗衣机。', tags: ['六人间'] },
-      { id: 'd18', name: '18号学生公寓', short: '18#', type: 'dorm', campus: 'se', x: 565, y: 510, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上下铺，一层有几间四人间。', tags: ['六人间'] },
-      { id: 'd19', name: '19号学生公寓', short: '19#', type: 'dorm', campus: 'se', x: 675, y: 510, open: ['morning', 'afternoon', 'evening'], desc: '六人间、带落地窗，窗台可以坐人。', tags: ['六人间', '落地窗'] },
-      { id: 'd20', name: '20号学生公寓', short: '20#', type: 'dorm', campus: 'se', x: 455, y: 590, open: ['morning', 'afternoon', 'evening'], desc: '六人间、带落地窗，最靠南门的一排。', tags: ['六人间', '落地窗'] },
-      { id: 'd21', name: '21号学生公寓', short: '21#', type: 'dorm', campus: 'se', x: 565, y: 590, open: ['morning', 'afternoon', 'evening'], desc: '六人间、带落地窗，晚上很安静。', tags: ['六人间', '落地窗'] },
-      { id: 'se_canteen2', name: '东南食堂', short: '东南食堂', type: 'canteen', campus: 'se', x: 745, y: 420, open: ['morning', 'afternoon', 'evening'], desc: '三层档口，三楼的小炒窗口口碑最好。', tags: ['吃饭', '夜宵'] },
-      { id: 'se_teach14', name: '14号教学楼', short: '14教', type: 'teach', campus: 'se', x: 735, y: 500, open: ['morning', 'afternoon', 'evening'], desc: '东南校区靠宿舍区的教学楼，离 19# 只有一条路的距离。', tags: ['早八', '专业课', '近宿舍'] },
-      { id: 'se_gate',   name: '南门（主校门）', short: '南门', type: 'gate', campus: 'se', x: 745, y: 590, open: ['morning', 'afternoon', 'evening'], desc: '出门就是公交站和小吃街，周末人流最密。', tags: ['出门', '小吃街'] },
-
-      // —————————— 东校区（22#-25#，新公寓区）——————————
-      { id: 'e_lib',    name: '东区图书馆', short: '东区图书馆', type: 'lib',   campus: 'e', x: 835, y: 140, open: ['morning', 'afternoon', 'evening'], desc: '东校区的小图书馆，人少、插座多。', tags: ['自习', '借书'] },
-      { id: 'e_teach5', name: '东区教学楼', short: '东教', type: 'teach', campus: 'e', x: 925, y: 140, open: ['morning', 'afternoon', 'evening'], desc: '东校区小教学楼，课不多但离宿舍近。', tags: ['早八', '公共课'] },
-      { id: 'e_lab',    name: '东区实训楼', short: '实训楼', type: 'lab',   campus: 'e', x: 885, y: 235, open: ['morning', 'afternoon', 'evening'], desc: '工作室和实训教室，晚上经常亮着灯。', tags: ['实训', '工作室'] },
-      { id: 'd22', name: '22号学生公寓', short: '22#', type: 'dorm', campus: 'e', x: 855, y: 330, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上床下桌、可洗澡，带电梯的新公寓。', tags: ['上床下桌', '电梯'] },
-      { id: 'd23', name: '23号学生公寓', short: '23#', type: 'dorm', campus: 'e', x: 935, y: 330, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上床下桌、可洗澡，带电梯的新公寓。', tags: ['上床下桌', '电梯'] },
-      { id: 'd24', name: '24号学生公寓', short: '24#', type: 'dorm', campus: 'e', x: 855, y: 440, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上床下桌、可洗澡，带电梯的新公寓。', tags: ['上床下桌', '电梯'] },
-      { id: 'd25', name: '25号学生公寓', short: '25#', type: 'dorm', campus: 'e', x: 935, y: 440, open: ['morning', 'afternoon', 'evening'], desc: '六人间、上床下桌、可洗澡，带电梯的新公寓。', tags: ['上床下桌', '电梯'] },
-      { id: 'e_canteen3', name: '东区食堂', short: '东区食堂', type: 'canteen', campus: 'e', x: 895, y: 545, open: ['morning', 'afternoon', 'evening'], desc: '档口不多但味道稳定，早餐窗口最受欢迎。', tags: ['吃饭', '早饭'] },
-      { id: 'e_field',  name: '东区运动场', short: '东区运动场', type: 'field', campus: 'e', x: 840, y: 620, open: ['morning', 'afternoon', 'evening'], desc: '新修的跑道，晚上灯亮到十点。', tags: ['运动', '夜跑'] },
-
-      // —————————— 校区通道（跨校区节点，无校区归属）——————————
-      { id: 'link_nw_se', name: '西北–东南通道', short: '通道', type: 'link', campus: null, x: 390, y: 250, open: ['morning', 'afternoon', 'evening'], desc: '两个老校区之间的一条近路，下课时间人来人往。', tags: ['跨校区'] },
-      { id: 'link_se_e',  name: '东南–东区通道', short: '通道', type: 'link', campus: null, x: 790, y: 250, open: ['morning', 'afternoon', 'evening'], desc: '去东校区新公寓的必经之路，晚上有路灯。', tags: ['跨校区'] }
-    ],
-
-    /**
-     * 道路（无向边）：每条边都有 cost（通勤分钟）与 type（walk 步道 / road 跨校区道路）
-     * cost 的设定原则：
-     *   - 相邻宿舍 / 同组团：2 分钟
-     *   - 同校区跨组团（宿舍→教学、宿舍→食堂、食堂→操场）：3~4 分钟
-     *   - 跨校区道路（type: 'road'）：10~12 分钟，是校内短途的 3~5 倍
-     * 校验器会检查：walk ≤ 6、road ≥ 10，且地图必须存在跨校区道路。
-     */
-    edges: [
-      // ——— 西北校区：宿舍网格（横 5 + 竖 8）———
-      { a: 'd1', b: 'd2', cost: 2 }, { a: 'd3', b: 'd4', cost: 2 }, { a: 'd5', b: 'd6', cost: 2 },
-      { a: 'd7', b: 'd8', cost: 2 }, { a: 'd9', b: 'd10', cost: 2 },
-      { a: 'd1', b: 'd3', cost: 2 }, { a: 'd3', b: 'd5', cost: 2 }, { a: 'd5', b: 'd7', cost: 2 }, { a: 'd7', b: 'd9', cost: 2 },
-      { a: 'd2', b: 'd4', cost: 2 }, { a: 'd4', b: 'd6', cost: 2 }, { a: 'd6', b: 'd8', cost: 2 }, { a: 'd8', b: 'd10', cost: 2 },
-
-      // ——— 西北校区：教学与生活区 ———
-      { a: 'nw_teach1', b: 'nw_club', cost: 3 },
-      { a: 'nw_teach1', b: 'd1', cost: 3 },
-      { a: 'nw_club', b: 'd2', cost: 3 },
-      { a: 'nw_club', b: 'nw_lib', cost: 3 },
-      { a: 'nw_lib', b: 'nw_canteen1', cost: 3 },
-      { a: 'nw_canteen1', b: 'nw_club', cost: 4 },
-      { a: 'nw_canteen1', b: 'd2', cost: 3 },
-      { a: 'nw_canteen1', b: 'd4', cost: 4 },
-      { a: 'nw_canteen1', b: 'nw_field', cost: 4 },
-      { a: 'nw_field', b: 'd6', cost: 3 },
-      { a: 'nw_field', b: 'd8', cost: 4 },
-      { a: 'nw_field', b: 'd10', cost: 4 },
-
-      // ——— 东南校区：宿舍网格 ———
-      { a: 'd11', b: 'd12', cost: 2 }, { a: 'd12', b: 'd13', cost: 2 },
-      { a: 'd14', b: 'd15', cost: 2 }, { a: 'd15', b: 'd16', cost: 2 },
-      { a: 'd17', b: 'd18', cost: 2 }, { a: 'd18', b: 'd19', cost: 2 },
-      { a: 'd20', b: 'd21', cost: 2 },
-      { a: 'd11', b: 'd14', cost: 2 }, { a: 'd14', b: 'd17', cost: 2 }, { a: 'd17', b: 'd20', cost: 2 },
-      { a: 'd12', b: 'd15', cost: 2 }, { a: 'd15', b: 'd18', cost: 2 }, { a: 'd18', b: 'd21', cost: 2 },
-      { a: 'd13', b: 'd16', cost: 2 }, { a: 'd16', b: 'd19', cost: 2 },
-
-      // ——— 东南校区：教学与生活区 ———
-      { a: 'se_teach3', b: 'se_lib', cost: 2 },
-      { a: 'se_lib', b: 'se_teach4', cost: 2 },
-      { a: 'se_teach3', b: 'se_stadium', cost: 2 },
-      { a: 'se_lib', b: 'se_lab', cost: 2 },
-      { a: 'se_teach4', b: 'se_center', cost: 2 },
-      { a: 'se_stadium', b: 'd11', cost: 3 },
-      { a: 'se_stadium', b: 'd14', cost: 4 },
-      { a: 'se_lab', b: 'd12', cost: 3 },
-      { a: 'se_center', b: 'd13', cost: 3 },
-      { a: 'd13', b: 'se_canteen2', cost: 3 },
-      { a: 'se_center', b: 'se_canteen2', cost: 4 },
-      { a: 'se_canteen2', b: 'd16', cost: 2 },
-      { a: 'se_canteen2', b: 'se_gate', cost: 4 },
-      { a: 'se_gate', b: 'd21', cost: 4 },
-
-      // ——— 东南校区：14号教学楼（阶段2 新增，紧邻 19# 宿舍）———
-      { a: 'd19', b: 'se_teach14', cost: 3 },
-      { a: 'se_teach14', b: 'se_canteen2', cost: 2 },
-      { a: 'se_teach14', b: 'se_gate', cost: 3 },
-      { a: 'se_teach14', b: 'd16', cost: 3 },
-
-      // ——— 东校区（22#-25#）———
-      { a: 'e_lib', b: 'e_teach5', cost: 3 },
-      { a: 'e_lib', b: 'e_lab', cost: 3 },
-      { a: 'e_teach5', b: 'e_lab', cost: 2 },
-      { a: 'e_teach5', b: 'd22', cost: 4 },
-      { a: 'e_lab', b: 'd22', cost: 3 },
-      { a: 'e_lab', b: 'd23', cost: 3 },
-      { a: 'd22', b: 'd23', cost: 2 },
-      { a: 'd22', b: 'd24', cost: 2 },
-      { a: 'd23', b: 'd25', cost: 2 },
-      { a: 'd24', b: 'd25', cost: 2 },
-      { a: 'd24', b: 'e_canteen3', cost: 3 },
-      { a: 'd25', b: 'e_canteen3', cost: 3 },
-      { a: 'e_field', b: 'e_canteen3', cost: 3 },
-
-      // ——— 跨校区道路（type: 'road'，cost 10~12 分钟，明显高于同校区）———
-      // 西北 ↔ 东南：西北侧走 3 分钟到通道，过境 12 分钟到第三教学楼（避免穿过操场/图书馆）
-      { a: 'nw_canteen1', b: 'link_nw_se', cost: 3 },
-      { a: 'link_nw_se',  b: 'se_teach3',  cost: 12, type: 'road' },
-      // 东南 ↔ 东校区：东南侧过境 10 分钟（走第四教学楼 / 东南食堂两个口），东区内走 4~5 分钟
-      { a: 'se_teach4',   b: 'link_se_e',  cost: 10, type: 'road' },
-      { a: 'se_canteen2', b: 'link_se_e',  cost: 10, type: 'road' },
-      { a: 'link_se_e',   b: 'e_teach5',   cost: 5 },
-      { a: 'link_se_e',   b: 'e_lab',      cost: 4 }
-    ],
-
-    /** 阶段2 数据说明（文档与页面「数据说明」区可直接引用） */
-    sourceNotes: [
-      '抽象自《南阳理工学院校园平面示意图》（图2）：左西北、中东南、右东区，保留相对方位，不做等比例测绘。',
-      '图2 的建筑编号（1-50）与宿舍楼号（1#-25#）不是同一套编号；地图中的「14号教学楼」是东南校区教学节点 se_teach14，与宿舍 14#（d14）不是同一个对象。',
-      '核心地点五件套（宿舍 / 教学楼 / 图书馆 / 食堂 / 操场）在三个校区各有一组，阶段2 新增 nw_lib、se_teach14、e_lib、e_field 补齐。',
-      '每条道路都显式写 cost（分钟）：同校区步道 2~4 分钟，跨校区道路 10~12 分钟；宿舍的下楼/等电梯损耗由 DormSystem 另加 0~1 分钟。',
-      '地图 46 个节点、77 条道路，全部为虚拟坐标与玩法数值，不代表真实测绘距离。'
-    ]
+    coreTypes:['dorm','teach','lib','canteen','field'],
+    nodes,edges,buildingSpots:nodes,dormSpots:nodes.filter(h=>h.type==='dorm'),
+    roadPaths,waypoints,roadEdges,links,aliases,pixelPath,pixelsPerMinute,
+    sourceNotes:['按两张校图核对。手绘图的图例编号与楼号分开。校区分界、楼间支路和出入口为示意。','距离使用原图像素，按路网比例折算游戏分钟。']
   };
-
-  NLGG.data.mapData = MAP;
+  NLGG.data.mapData=MAP;
   NLGG.meta.loaded.push('mapData');
 })(window);

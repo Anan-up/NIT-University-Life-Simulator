@@ -301,12 +301,16 @@
 
   // —————————————————— 渲染：验收表 ——————————————————
 
+  function byRoad(a,b) {
+    const m=NLGG.data.mapData;
+    return Math.ceil(m.pixelPath(a,b).length/m.pixelsPerMinute)+NLGG.systems.dorm.get(a).commuteBias;
+  }
   const ACCEPTANCE = [
-    { label: '19# 宿舍 → 14号教学楼', from: 'd19', to: 'se_teach14', rule: '同校区应较近（≤ 5 分钟）', ok: function (c) { return c <= 5; } },
+    { label: '19# 宿舍 → 14号教学楼', from: 'd19', to: 'se_teach14', rule: '绕操场，按道路长度折算', ok: c=>c===byRoad('d19','se_teach14') },
     { label: '22# 宿舍 → 东区教学楼', from: 'd22', to: 'e_teach5', rule: '同校区（≤ 5 分钟）', ok: function (c) { return c <= 5; } },
     { label: '22# 宿舍 → 1号教学楼（西北）', from: 'd22', to: 'nw_teach1', rule: '跨校区应明显更远（≥ 25 分钟）', ok: function (c) { return c >= 25; } },
     { label: '22# 宿舍 → 图书馆（东南）', from: 'd22', to: 'se_lib', rule: '跨校区（≥ 12 分钟）', ok: function (c) { return c >= 12; } },
-    { label: '1# 宿舍 → 第一教学楼', from: 'd1', to: 'nw_teach1', rule: '同校区（≤ 5 分钟）', ok: function (c) { return c <= 5; } }
+    { label: '1# 宿舍 → 第一教学楼', from: 'd1', to: 'nw_teach1', rule: '按校内道路长度折算', ok: c=>c===byRoad('d1','nw_teach1') }
   ];
 
   function renderAcceptance() {

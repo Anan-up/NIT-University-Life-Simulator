@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>南理工四年：大学生活模拟器 · 阶段2 校区地图与通勤（存档页）</title>
+  <title>南理工四年：大学生活模拟器 · 校区地图与通勤（手绘校园图）</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/map.css">
 </head>
@@ -14,7 +14,7 @@
         <div class="logo">南</div>
         <div class="brand-text">
           <h1>南理工四年：大学生活模拟器</h1>
-          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 2：校区地图与通勤（存档页）</span></p>
+          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">手绘校图 · 通勤验收</span></p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -81,7 +81,7 @@
         <section class="card map-panel s2-map-card">
           <div class="map-head">
             <div>
-              <h2>校园地图 · 点击地点移动</h2>
+              <h2>校园地图 · 点击建筑前往</h2>
               <p class="hint" id="map-status">正在载入玩家位置…</p>
             </div>
             <div class="legend">
@@ -90,11 +90,11 @@
               <span class="lg"><i class="lg-lib"></i>图书馆</span>
               <span class="lg"><i class="lg-life"></i>食堂</span>
               <span class="lg"><i class="lg-field"></i>操场</span>
-              <span class="lg"><i class="lg-road"></i>跨校区道路（分钟）</span>
+              <span class="lg"><i class="lg-road"></i>跨校区通道（分钟）</span>
             </div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="map" aria-label="南阳理工学院简化校园地图（三校区）"></canvas>
+            <canvas id="map" aria-label="南阳理工学院校园地图（手绘底图，可缩放和拖动）"></canvas>
           </div>
 
           <div class="s2-route-bar" id="route-bar" data-mode="idle">
@@ -132,7 +132,7 @@
     </main>
 
     <footer class="footer">
-      <span>阶段 2 存档页：3 校区 46 节点 · 77 条带 cost 的道路 · 点击移动吃时间 · 跨校区高耗时 · 早八迟到率 · 换宿舍更新出生点（正式游戏见 index.html）</span>
+      <span>通勤按手绘图道路长度折算。校区边界为示意，打开调试查看原图像素。</span>
       <span id="build-info"></span>
     </footer>
   </div>
@@ -145,12 +145,14 @@
   <script src="js/config/colleges.js"></script>
   <script src="js/config/dorms.js"></script>
   <script src="js/config/mapData.js"></script>
+  <script src="js/config/campusMap.js"></script>
   <script src="js/config/activities.js"></script>
   <script src="js/config/events.js"></script>
   <script src="js/config/npcs.js"></script>
   <script src="js/config/timeline.js"></script>
   <!-- 3) 系统：宿舍 → 地图 → 通勤 → 分配 → 活动 -->
   <script src="js/systems/dormSystem.js"></script>
+  <script src="js/systems/campusMapSystem.js"></script>
   <script src="js/systems/mapSystem.js"></script>
   <script src="js/systems/moveSystem.js"></script>
   <script src="js/systems/assignSystem.js"></script>

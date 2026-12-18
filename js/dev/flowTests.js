@@ -384,12 +384,12 @@
     // 移动到教学楼
     const mv = en.moveTo('se_teach3');
     check(checks, mv.ok && mv.cost > 0 && st.slotMinutes === mv.cost && en.status().slotKey === 'morning',
-      '移动到第三教学楼：通勤 ' + mv.cost + ' 分钟，钟点变为 ' + mv.clock.hhmm + '，仍是上午');
+      '移动到 10# 教学楼：通勤 ' + mv.cost + ' 分钟，钟点变为 ' + mv.clock.hhmm + '，仍是上午');
 
     // 上课（含早八判定）
     const cls = en.act('act_class');
-    check(checks, cls.ok && cls.deltas.gpa > 0 && cls.deltas.energy === -12,
-      '上午上课：绩点 +' + cls.deltas.gpa + '、精力 -12' + (cls.late ? '（早八判定：' + (cls.late.late ? '迟到' : '赶上') + '，概率 ' + pctText(cls.late.risk) + '）' : ''));
+    check(checks, cls.ok && cls.deltas.gpa === (cls.late?.late ? -0.008 : 0.022) && cls.deltas.energy === -12,
+      '上午上课：绩点变化 ' + cls.deltas.gpa + '、精力 -12' + (cls.late ? '（早八判定：' + (cls.late.late ? '迟到' : '赶上') + '，概率 ' + pctText(cls.late.risk) + '）' : ''));
     check(checks, en.status().slotKey === 'afternoon', '上课后时间推进到下午（' + en.status().slotName + '）');
 
     // 吃饭

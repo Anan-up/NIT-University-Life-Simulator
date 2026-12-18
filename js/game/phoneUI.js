@@ -1,0 +1,806 @@
+/**
+ * 阶段8 界面：游戏内手机 / 通知（game/phoneUI.js）
+ * ------------------------------------------------------------------
+ * 只负责「把 state.phone 画成一台手机 + 把点击交给 PhoneSystem」，不碰时间 / 属性 / 事件规则。
+ *   - 右侧抽屉（fixed，不锁页面、无遮罩）：打开时调 engine.pause('phone') 暂停时间推进，收起后恢复
+ *   - 6 个 App：教务系统 / 微信群 / 表白墙·集市 / 校园跑 / 外卖·食堂 / 校园卡
+ *   - 通知中心：消息倒序、未读高亮、单条点击已读、全部已读
+ *   - 入口：顶栏「手机」按钮（带未读徽标）+ 右下角悬浮按钮
+ *   - 地图点击时若手机开着，先自动收起手机再移动（不挡地图点击）
+ *
+ * 视图状态（不写入存档）：view='home'|'messages'|'app'、appId、openGroup、sub（App 内 tab）
+ * 存档状态全部在 state.phone（PhoneSystem.ensure 维护）。
+ */
+(function (global) {
+  'use strict';
+
+  const NLGG = global.NLGG;
+
+  const PhoneUI = (function () {
+    let inited = false;
+    let isOpen = false;
+    let view = 'home';
+    let appId = '';
+    let openGroup = '';
+    let crash = null;            // 抢课崩溃提示 { courseId, name }
+    let draft = '';              // 群聊输入框草稿
+    let pendingRender = false;
+    let toastTimer = null;
+    const sub = { edu: 'timetable', eduDay: -1, wall: 'love', food: 'canteen' };
+
+    function $(sel) { return document.querySelector(sel); }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      });
+    }
+
+    function money(n) { return '¥' + Math.round(Number(n) || 0); }
+
+    function P() { return NLGG.systems && NLGG.systems.phone; }
+
+    function S() {
+      const e = NLGG.game && NLGG.game.engine;
+      return (e && e.isReady && e.isReady()) ? e.state() : null;
+    }
+
+    function cfg() { return (NLGG.data && NLGG.data.phone) || { apps: [], groups: [], appsMap: {} }; }
+
+    function appOf(id) {
+      return (cfg().apps || []).find(function (a) { return a.id === id; }) ||
+        { id: id, name: id, icon: '?', color: '#64748b', soft: '#f8fafc', sub: '' };
+    }
+
+    function groupUnread(s) {
+      const ph = s && s.phone;
+      if (!ph || !ph.groups) return 0;
+      let n = 0;
+      Object.keys(ph.groups).forEach(function (k) { n += (ph.groups[k].unread || 0); });
+      return n;
+    }
+
+    /** 顶栏 / 桌面「未读」只统计通知中心（state.phone.unread）；微信群图标另叠加各群未读 */
+    function totalUnread(s) {
+      if (!s) return 0;
+      const p = P();
+      if (!p) return 0;
+      return p.unreadOf(s);
+    }
+
+    function statusNow() {
+      const e = NLGG.game && NLGG.game.engine;
+      return (e && e.status) ? (e.status() || {}) : {};
+    }
+
+    function curSlot() {
+      const t = NLGG.systems.time;
+      return (t && t.isReady && t.isReady()) ? t.now() : null;
+    }
+
+    /* —————————————————— 手机提示条 —————————————————— */
+
+    function phToast(msg, type) {
+      const el = document.getElementById('phone-toast');
+      if (!el) return;
+      el.className = 'phone-toast ' + (type || '');
+      el.textContent = msg;
+      el.hidden = false;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); el.hidden = true; }, 2200);
+    }
+
+    /* —————————————————— 开关 —————————————————— */
+
+    function renderBadges() {
+      const s = S();
+      const total = totalUnread(s);
+      const txt = total > 99 ? '99+' : String(total);
+      ['#phone-badge', '#phone-fab-badge'].forEach(function (sel) {
+        const el = $(sel);
+        if (!el) return;
+        if (total > 0) { el.hidden = false; el.textContent = txt; }
+        else { el.hidden = true; el.textContent = '0'; }
+      });
+      const btn = $('#btn-phone');
+      if (btn) {
+        btn.classList.toggle('is-on', isOpen);
+        btn.setAttribute('aria-expanded', String(isOpen));
+      }
+      const fab = $('#phone-fab');
+      if (fab) {
+        fab.classList.toggle('is-on', isOpen);
+        fab.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+      const tip = $('#phone-pause-tip');
+      if (tip) tip.hidden = !isOpen;
+      const tag = $('#phone-paused-tag');
+      if (tag) tag.hidden = !isOpen;
+      const panel = $('#phone-panel');
+      if (panel) panel.classList.toggle('is-open', isOpen);
+    }
+
+    function openPhone() {
+      const s = S();
+      if (!s || isOpen) return;
+      isOpen = true;
+      view = 'home';
+      appId = '';
+      openGroup = '';
+      crash = null;
+      draft = '';
+      const panel = $('#phone-panel');
+      if (panel) panel.hidden = false;
+      if (global.document && document.body) document.body.classList.add('phone-open');
+      if (NLGG.game.engine && NLGG.game.engine.pause) NLGG.game.engine.pause('phone');
+      renderBadges();
+      renderScreen();
+      const close = $('#phone-close');
+      if (close && close.focus) close.focus({preventScroll:true});
+      if (panel && global.matchMedia('(max-width:760px)').matches) panel.scrollIntoView({block:'nearest'});
+      NLGG.systems.map.resize();
+    }
+
+    function closePhone() {
+      if (!isOpen) return;
+      isOpen = false;
+      const panel = $('#phone-panel');
+      if (panel) panel.hidden = true;
+      if (global.document && document.body) document.body.classList.remove('phone-open');
+      if (NLGG.game.engine && NLGG.game.engine.resume) NLGG.game.engine.resume('phone');
+      renderBadges();
+      NLGG.systems.map.resize();
+    }
+
+    function toggle() { if (isOpen) closePhone(); else openPhone(); }
+
+    /** 读档 / 重开：收起手机、重置视图、刷新徽标 */
+    function onStateReplaced() {
+      isOpen = false;
+      const panel = $('#phone-panel');
+      if (panel) panel.hidden = true;
+      if (global.document && document.body) document.body.classList.remove('phone-open');
+      if (NLGG.game.engine && NLGG.game.engine.resume) NLGG.game.engine.resume('phone');
+      view = 'home';
+      appId = '';
+      openGroup = '';
+      crash = null;
+      draft = '';
+      sub.edu = 'timetable';
+      sub.eduDay = -1;
+      sub.wall = 'love';
+      sub.food = 'canteen';
+      renderBadges();
+    }
+
+    /* —————————————————— 通用小组件 —————————————————— */
+
+    function head(title, right) {
+      return '<div class="ph-head">' +
+        '<button class="ph-back" type="button" data-back>← 桌面</button>' +
+        '<b class="ph-head-title">' + esc(title) + '</b>' +
+        (right || '<span class="ph-head-pad"></span>') +
+      '</div>';
+    }
+
+    function tabs(items, cur, attr) {
+      return '<div class="ph-tabs">' + items.map(function (it) {
+        return '<button class="ph-tab' + (it.id === cur ? ' is-on' : '') + '" type="button" ' + attr + '="' + it.id + '">' +
+          esc(it.name) + '</button>';
+      }).join('') + '</div>';
+    }
+
+    function miniMsg(m) {
+      const a = appOf(m.app);
+      return '<button class="ph-mini' + (m.read ? '' : ' is-unread') + '" type="button" data-msg-id="' + esc(m.id) + '">' +
+        '<span class="ph-mini-app" style="color:' + a.color + ';background:' + a.soft + '">' + esc(a.name) + '</span>' +
+        '<span class="ph-mini-main"><b>' + esc(m.title) + '</b><small>' + esc(m.text) + '</small></span>' +
+        '<span class="ph-mini-time">' + esc(m.atLabel) + '</span>' +
+      '</button>';
+    }
+
+    /* —————————————————— 视图：桌面 —————————————————— */
+
+    function renderHome(s) {
+      const p = P();
+      const st = statusNow();
+      const total = totalUnread(s);
+      const apps = (cfg().apps || []).map(function (a) {
+        if (p.isUnlocked && !p.isUnlocked(s, a.id)) return '';
+        let un = p.unreadOf(s, a.id);
+        if (a.id === 'wechat') un += groupUnread(s);
+        return '<button class="ph-app" type="button" data-open-app="' + a.id + '" style="--c:' + a.color + ';--soft:' + a.soft + '">' +
+          '<span class="ph-app-icon">' + esc(a.icon) + '</span>' +
+          '<span class="ph-app-name">' + esc(a.name) + '</span>' +
+          '<span class="ph-app-sub">' + esc(a.sub) + '</span>' +
+          (un > 0 ? '<span class="ph-dot">' + (un > 99 ? '99+' : un) + '</span>' : '') +
+        '</button>';
+      }).join('');
+      const all = p.list(s);
+      const recent = all.slice(0, 3).map(miniMsg).join('');
+      const when = (st.termLabel || s.termLabel || '') + ' · 第' + (st.weekIndex || 1) + '周 ' +
+        (st.isWeekend ? '周末' : ((st.dayLabel || '') + ' · ' + (st.slotName || '')));
+      return '<div class="ph-scroll">' +
+        '<div class="ph-home-top">' +
+          '<div>' +
+            '<div class="ph-hello">' + esc(when) + '</div>' +
+            '<div class="ph-sub">' + esc((s.collegeName || '') + ' · ' + (s.majorName || '')) + '</div>' +
+          '</div>' +
+          '<button class="ph-pill' + (total ? ' is-alert' : '') + '" type="button" data-view="messages">未读 ' + total + '</button>' +
+        '</div>' +
+        '<div class="ph-apps">' + apps + '</div>' +
+        '<div class="ph-section"><span>通知中心</span><button class="ph-link" type="button" data-view="messages">共 ' + all.length + ' 条 →</button></div>' +
+        '<div class="ph-minis">' + (recent || '<div class="ph-empty">还没有通知。</div>') + '</div>' +
+        '<p class="ph-home-tip">手机打开时时间已暂停，收起手机后继续游戏。</p>' +
+      '</div>';
+    }
+
+    /* —————————————————— 视图：通知中心 —————————————————— */
+
+    function renderMessages(s) {
+      const p = P();
+      const list = p.list(s);
+      const rows = list.length ? list.map(function (m) {
+        const a = appOf(m.app);
+        return '<button class="ph-msg' + (m.read ? '' : ' is-unread') + '" type="button" data-msg-id="' + esc(m.id) + '">' +
+          '<span class="ph-msg-top">' +
+            '<span class="ph-mini-app" style="color:' + a.color + ';background:' + a.soft + '">' + esc(a.name) + '</span>' +
+            '<b>' + esc(m.title) + '</b>' +
+            (m.read ? '' : '<i class="ph-unread-dot"></i>') +
+          '</span>' +
+          '<span class="ph-msg-text">' + esc(m.text) + '</span>' +
+          '<span class="ph-msg-time">' + esc(m.atLabel) + (m.goto ? ' · 点击查看' : '') + '</span>' +
+        '</button>';
+      }).join('') : '<div class="ph-empty">还没有通知。<br>游戏内的关键事件、选课、外卖都会推送到这里。</div>';
+      return head('通知中心', '<button class="ph-link" type="button" data-mark-all>全部已读</button>') +
+        '<div class="ph-scroll"><div class="ph-msgs">' + rows + '</div></div>';
+    }
+
+    /* —————————————————— 视图：教务系统 —————————————————— */
+
+    function eduTimetable(s) {
+      const tt = P().timetableOf(s);
+      const st = statusNow();
+      let day = sub.eduDay;
+      if (day == null || day < 0) day = tt.now ? tt.now.d : 0;
+      if (day > 4) day = 0;
+      const chips = tt.days.map(function (name, i) {
+        const isToday = tt.now && tt.now.d === i;
+        return '<button class="ph-day' + (i === day ? ' is-on' : '') + '" type="button" data-act="edu-day" data-day="' + i + '">' +
+          esc(name) + (isToday ? ' · 今' : '') + '</button>';
+      }).join('');
+      const row = tt.grid[day] || [];
+      const cards = tt.slots.map(function (sn, si) {
+        const cell = row[si];
+        const isNow = tt.now && tt.now.d === day && tt.now.s === si;
+        return '<div class="ph-course' + (isNow ? ' is-now' : '') + '">' +
+          '<span class="ph-course-slot">' + esc(sn) + (isNow ? ' · 正在上' : '') + '</span>' +
+          (cell
+            ? '<b>' + esc(cell.name) + '</b><span>' + esc(cell.place) + ' · ' + esc(cell.teacher) + '</span>'
+            : '<span class="ph-course-empty">没课，可以自习或休息</span>') +
+        '</div>';
+      }).join('');
+      return '<div class="ph-card"><div class="ph-sub">第 ' + (s.termIndex || 1) + ' 学期 · 大' + (s.grade || 1) + '课表</div>' +
+        '<div class="ph-day-row">' + chips + '</div>' +
+        (st.isWeekend ? '<p class="ph-hint">今天是周末，没有排课。工作日再来看看当天课表吧。</p>' : '') +
+        '<div class="ph-courses">' + cards + '</div></div>';
+    }
+
+    function eduGrades(s) {
+      const g = P().gradesOf(s);
+      let html = '<div class="ph-card ph-gpa-card"><span>当前绩点</span><b>' + Number(g.gpa || 0).toFixed(2) + '</b>' +
+        '<small>已结束 ' + (s.termsFinished || 0) + ' 个学期</small></div>';
+      if (!g.list.length) {
+        html += '<div class="ph-empty">' + esc(g.note || '暂无成绩') + '</div>';
+      } else {
+        html += g.list.map(function (t) {
+          return '<div class="ph-grade-card"><div class="ph-grade-head"><b>' + esc(t.termLabel) + '</b><span>均分 ' + t.avg + '</span></div>' +
+            t.courses.map(function (c) {
+              return '<div class="ph-grade-row"><span>' + esc(c.name) + '</span><b class="' + (c.score < 65 ? 'is-low' : '') + '">' + c.score + '</b></div>';
+            }).join('') + '</div>';
+        }).join('');
+      }
+      return html;
+    }
+
+    function eduCourses(s) {
+      const p = P();
+      const list = p.coursesOf(s);
+      const credits = list.filter(function (c) { return c.selected; }).reduce(function (a, c) { return a + c.credit; }, 0);
+      let html = '';
+      if (crash) {
+        html += '<div class="ph-crash"><div class="ph-crash-code">502 Bad Gateway</div>' +
+          '<b>教务系统崩溃了</b>' +
+          '<p>抢「' + esc(crash.name) + '」的时候页面白屏了，选课没提交上。别急，刷新重试一次。</p>' +
+          '<div class="ph-crash-ops">' +
+            '<button class="ph-btn ph-btn-light" type="button" data-act="retry-pick">刷新重试</button>' +
+            '<button class="ph-btn ph-btn-ghost" type="button" data-act="dismiss-crash">算了</button>' +
+          '</div></div>';
+      }
+      html += '<div class="ph-card ph-sub-line"><span>本学期已选 <b>' + list.filter(function (c) { return c.selected; }).length + '</b> 门 / <b>' + credits + '</b> 学分</span>' +
+        '<small>抢课可能挤崩教务处，崩溃后可以重试</small></div>';
+      html += list.map(function (c) {
+        return '<div class="ph-course-card">' +
+          '<div class="ph-course-card-top"><b>' + esc(c.name) + '</b>' +
+            '<span class="ph-tag">' + esc(c.kind) + '</span>' +
+            (c.hot ? '<span class="ph-tag is-hot">热门</span>' : '') +
+          '</div>' +
+          '<div class="ph-sub">' + esc(c.teacher) + ' · ' + c.credit + ' 学分 · 已选 ' + c.taken + '/' + c.cap + '</div>' +
+          '<div class="ph-progress"><i style="width:' + Math.round(c.taken / c.cap * 100) + '%"></i></div>' +
+          '<button class="ph-btn' + (c.selected ? ' is-done' : ' ph-btn-main') + '" type="button" data-act="pick-course" data-id="' + c.id + '"' +
+            (c.selected ? ' disabled' : '') + '>' + (c.selected ? '已选上' : '抢课') + '</button>' +
+        '</div>';
+      }).join('');
+      return html;
+    }
+
+    function renderEdu(s) {
+      const tab = sub.edu || 'timetable';
+      const html = head('教务系统') +
+        tabs([{ id: 'timetable', name: '课表' }, { id: 'grades', name: '成绩' }, { id: 'courses', name: '选课' }], tab, 'data-tab') +
+        '<div class="ph-scroll">' +
+          (tab === 'timetable' ? eduTimetable(s) : (tab === 'grades' ? eduGrades(s) : eduCourses(s))) +
+        '</div>';
+      return html;
+    }
+
+    /* —————————————————— 视图：微信群 —————————————————— */
+
+    function renderWechat(s) {
+      const list = P().groupList(s);
+      const rows = list.map(function (g) {
+        return '<button class="ph-chat-row" type="button" data-group="' + g.id + '">' +
+          '<span class="ph-avatar">' + esc(g.icon) + '</span>' +
+          '<span class="ph-chat-main">' +
+            '<b>' + esc(g.name) + '</b>' +
+            '<small>' + esc(g.last ? (g.last.from + '：' + g.last.text) : g.desc) + '</small>' +
+          '</span>' +
+          '<span class="ph-chat-side">' +
+            (g.unread ? '<i class="ph-unread-num">' + g.unread + '</i>' : '') +
+            '<small>' + esc(g.last ? g.last.atLabel : '') + '</small>' +
+          '</span>' +
+        '</button>';
+      }).join('');
+      return head('微信群') + '<div class="ph-scroll"><div class="ph-chat-list">' + rows + '</div></div>';
+    }
+
+    function renderChat(s) {
+      const p = P();
+      const meta = p.groupMeta(openGroup) || { icon: '群', replies: [] };
+      const info = p.groupList(s).find(function (g) { return g.id === openGroup; });
+      const msgs = p.groupMessages(s, openGroup);
+      const bubbles = msgs.map(function (m) {
+        return '<div class="ph-bubble-wrap' + (m.mine ? ' is-mine' : '') + '">' +
+          (!m.mine ? '<span class="ph-bubble-from">' + esc(m.from) + '</span>' : '') +
+          '<div class="ph-bubble">' + esc(m.text) + '</div>' +
+          '<span class="ph-bubble-time">' + esc(m.atLabel || '') + '</span>' +
+        '</div>';
+      }).join('');
+      const quicks = (meta.replies || []).map(function (t) {
+        return '<button class="ph-quick" type="button" data-quick="' + esc(t) + '">' + esc(t) + '</button>';
+      }).join('');
+      return '<div class="ph-head">' +
+          '<button class="ph-back" type="button" data-act="leave-group">← 群列表</button>' +
+          '<b class="ph-head-title">' + esc(info ? info.name : '群聊') + '</b>' +
+          '<span class="ph-head-pad"></span>' +
+        '</div>' +
+        '<div class="ph-scroll ph-chat-scroll"><div class="ph-bubbles">' + bubbles + '</div></div>' +
+        '<div class="ph-composer">' +
+          '<div class="ph-quicks">' + quicks + '</div>' +
+          '<div class="ph-send-row">' +
+            '<input id="phone-chat-input" type="text" maxlength="60" placeholder="说点什么…" value="' + esc(draft) + '" autocomplete="off">' +
+            '<button class="ph-btn ph-send" type="button" data-send-chat>发送</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /* —————————————————— 视图：表白墙 / 集市 —————————————————— */
+
+    function renderWall(s) {
+      const p = P();
+      const tab = sub.wall || 'love';
+      const posts = p.wallPosts(s, tab);
+      const boards = (cfg().wallBoards || []).map(function (b) { return { id: b.id, name: b.name }; });
+      const cards = posts.map(function (post) {
+        let action = '';
+        if (post.board === 'love') {
+          action = '<button class="ph-btn' + (post.liked ? ' is-liked' : '') + '" type="button" data-act="like" data-id="' + post.id + '">' +
+            (post.liked ? '♥ 已赞' : '♡ 点赞') + '</button>';
+        } else if (post.board === 'market') {
+          action = '<button class="ph-btn' + (post.bought ? ' is-done' : ' ph-btn-main') + '" type="button" data-act="buy" data-id="' + post.id + '"' +
+            (post.bought ? ' disabled' : '') + '>' + (post.bought ? '已买下' : '买下 ¥' + post.price) + '</button>';
+        } else {
+          action = '<button class="ph-btn' + (post.claimed ? ' is-done' : '') + '" type="button" data-act="claim" data-id="' + post.id + '"' +
+            (post.claimed ? ' disabled' : '') + '>' + (post.claimed ? '已登记' : '我捡到了 / 认领') + '</button>';
+        }
+        return '<div class="ph-post">' +
+          '<div class="ph-post-head">' +
+            '<span class="ph-avatar is-small">' + esc((post.author || '匿').slice(0, 1)) + '</span>' +
+            '<b>' + esc(post.author) + '</b>' +
+            '<small>' + esc(post.meta) + '</small>' +
+          '</div>' +
+          '<p>' + esc(post.text) + '</p>' +
+          (post.price ? '<div class="ph-price">¥' + post.price + '</div>' : '') +
+          '<div class="ph-post-foot">' + action + '<span class="ph-likes">♡ ' + post.likes + '</span></div>' +
+        '</div>';
+      }).join('');
+      return head('表白墙 · 集市') + tabs(boards, tab, 'data-tab') +
+        '<div class="ph-scroll"><div class="ph-posts">' + cards + '</div></div>';
+    }
+
+    /* —————————————————— 视图：校园跑 —————————————————— */
+
+    function renderRun(s) {
+      const r = P().runStatus(s);
+      const pct = Math.max(0, Math.min(100, r.pct));
+      const logs = r.log.length
+        ? r.log.map(function (x) {
+            return '<li><span>' + esc(x.t) + '</span><b>+' + x.km + ' km</b></li>';
+          }).join('')
+        : '<li class="ph-empty">还没有打卡记录，去操场跑两圈吧。</li>';
+      return head('校园跑') + '<div class="ph-scroll">' +
+        '<div class="ph-card ph-run-card">' +
+          '<div class="ph-run-km"><b>' + r.km + '</b><span>/ ' + r.termTargetKm + ' km</span></div>' +
+          '<div class="ph-sub">本学期阳光长跑进度</div>' +
+          '<div class="ph-progress"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="ph-run-stats">' +
+            '<div><b>' + r.weekCount + ' / ' + r.weekTarget + '</b><span>本周打卡</span></div>' +
+            '<div><b>' + r.runs + '</b><span>累计次数</span></div>' +
+            '<div><b>' + r.kmPerRun + ' km</b><span>每次里程</span></div>' +
+          '</div>' +
+          '<button class="ph-btn ph-btn-main" type="button" data-act="run"' + (r.reason || r.ranThisSlot ? ' disabled' : '') + '>' +
+            (r.reason || '打卡 +' + r.kmPerRun + ' km') +
+          '</button>' +
+          '<p class="ph-hint">在地图上任选一处橙旗操场，每次用时 ' + r.rules.minutes + ' 分钟，精力 −' + r.rules.energy + '。每天限 ' + r.rules.dailyLimit + ' 次，每周限 ' + r.rules.weeklyLimit + ' 次。周达标体质 +' + r.rules.weekFitness + '，学期达标体质 +' + r.rules.termFitness + '。</p>' +
+        '</div>' +
+        '<div class="ph-section"><span>最近打卡</span></div>' +
+        '<ul class="ph-list">' + logs + '</ul>' +
+      '</div>';
+    }
+
+    /* —————————————————— 视图：外卖 / 食堂 —————————————————— */
+
+    function renderFood(s) {
+      const p = P();
+      const tab = sub.food || 'canteen';
+      const menu = p.foodMenu(s);
+      const orders = p.ordersOf(s);
+      const slot = curSlot();
+      const pos = slot ? slot.position : 0;
+
+      const ordersHtml = orders.length ? orders.slice(0, 5).map(function (o) {
+        let stateText = '', cls = '', extra = '';
+        if (o.state === 'preparing') {
+          const left = Math.max(0, o.readyAt - pos);
+          stateText = left > 0 ? ('还需 ' + left + ' 个时段') : '马上到';
+          cls = ' is-preparing';
+        } else if (o.state === 'done') {
+          stateText = o.kind === 'delivery' ? '已送达' : '可取餐';
+          cls = ' is-done';
+        } else if (o.state === 'stolen') {
+          stateText = '被偷了！';
+          cls = ' is-stolen';
+          extra = '<div class="ph-order-ops">' +
+            '<button class="ph-btn ph-btn-light" type="button" data-act="appeal" data-id="' + o.id + '">申请赔付</button>' +
+            '<button class="ph-btn ph-btn-ghost" type="button" data-act="giveup" data-id="' + o.id + '">认栽</button>' +
+          '</div>';
+        } else if (o.state === 'refunded') {
+          stateText = '已赔付';
+          cls = ' is-done';
+        } else {
+          stateText = '已认栽';
+          cls = ' is-lost';
+        }
+        return '<div class="ph-order' + cls + '">' +
+          '<div class="ph-order-top"><b>' + esc(o.name) + '</b><span class="ph-order-state">' + stateText + '</span></div>' +
+          '<div class="ph-sub">' + esc(o.shop) + ' · ' + money(o.price) +
+            (o.queue ? ' · 排队 ' + o.queue + ' 人' : '') + ' · ' + esc(o.atLabel) + '</div>' +
+          extra +
+        '</div>';
+      }).join('') : '';
+
+      const menuHtml = tab === 'canteen'
+        ? menu.canteens.map(function (c) {
+            return '<div class="ph-shop"><div class="ph-shop-head"><b>' + esc(c.name) + '</b><span class="ph-queue">排队 ' + c.queue + ' 人</span></div>' +
+              c.dishes.map(function (d) {
+                return '<div class="ph-dish"><span>' + esc(d.name) + '</span><b>' + money(d.price) + '</b>' +
+                  '<button class="ph-btn" type="button" data-act="order-canteen" data-shop="' + c.id + '" data-dish="' + d.id + '">点餐</button></div>';
+              }).join('') +
+            '</div>';
+          }).join('')
+        : menu.deliveries.map(function (d) {
+            return '<div class="ph-shop"><div class="ph-shop-head"><b>' + esc(d.name) + '</b><span class="ph-queue">约 ' + d.etaSlots + ' 个时段</span></div>' +
+              '<div class="ph-sub">' + esc(d.note || '') + '</div>' +
+              '<div class="ph-dish"><span>配送到宿舍楼下</span><b>' + money(d.price) + '</b>' +
+                '<button class="ph-btn" type="button" data-act="order-delivery" data-shop="' + d.id + '">下单</button></div>' +
+            '</div>';
+          }).join('');
+
+      return head('外卖 · 食堂') + tabs([{ id: 'canteen', name: '食堂点餐' }, { id: 'delivery', name: '外卖' }], tab, 'data-tab') +
+        '<div class="ph-scroll">' +
+          (ordersHtml ? '<div class="ph-section"><span>我的订单</span></div>' + ordersHtml : '') +
+          '<div class="ph-section"><span>' + (tab === 'canteen' ? '食堂窗口' : '外卖商家') + '</span></div>' +
+          '<div class="ph-shops">' + menuHtml + '</div>' +
+          '<p class="ph-hint">每时段限 1 单；收起手机推进 1~2 个时段后送达。外卖有概率在楼下被偷，可在订单里申诉。</p>' +
+        '</div>';
+    }
+
+    /* —————————————————— 视图：校园卡 —————————————————— */
+
+    function tailNo(s) {
+      const digits = String(s.seed || '2026').replace(/\D/g, '');
+      return String(1000 + (parseInt(digits.slice(-4) || '2026', 10) % 9000));
+    }
+
+    function renderCard(s) {
+      const c = P().cardInfo(s);
+      const rows = c.entries.length ? c.entries.map(function (e) {
+        return '<li class="' + (e.delta < 0 ? 'is-out' : 'is-in') + '">' +
+          '<span class="ph-card-text">' + esc(e.text) + '<small>' + esc(e.t) + '</small></span>' +
+          '<b>' + (e.delta > 0 ? '+' : '') + e.delta + '</b>' +
+          '<span class="ph-card-bal">余 ' + e.balance + '</span>' +
+        '</li>';
+      }).join('') : '<li class="ph-empty">暂无消费记录</li>';
+      return head('校园卡') + '<div class="ph-scroll">' +
+        '<div class="ph-bank-card' + (c.lost ? ' is-lost' : '') + '">' +
+          '<span class="ph-bank-tag">' + (c.lost ? '已挂失' : '正常') + '</span>' +
+          '<div class="ph-bank-label">校园卡余额</div>' +
+          '<div class="ph-bank-num">' + money(c.balance) + '</div>' +
+          '<div class="ph-bank-sub">' + esc(s.majorName || '') + ' · 尾号 ' + tailNo(s) + '</div>' +
+        '</div>' +
+        '<div class="ph-run-stats">' +
+          '<div><b>' + money(c.spent) + '</b><span>累计支出</span></div>' +
+          '<div><b>' + money(c.income) + '</b><span>累计入账</span></div>' +
+          '<div><b>' + c.entries.length + '</b><span>流水条数</span></div>' +
+        '</div>' +
+        '<button class="ph-btn" type="button" data-act="card-lost">' + (c.lost ? '解挂校园卡' : '挂失校园卡') + '</button>' +
+        '<div class="ph-section"><span>消费记录</span></div>' +
+        '<ul class="ph-card-log">' + rows + '</ul>' +
+      '</div>';
+    }
+
+    /* —————————————————— 渲染入口 —————————————————— */
+
+    function renderScreen() {
+      const s = S();
+      const scr = $('#phone-screen');
+      if (!scr || !s) return;
+      const p = P();
+      if (p && p.ensure) p.ensure(s);
+
+      const clockEl = $('#phone-clock');
+      if (clockEl) {
+        const sl = curSlot();
+        if (sl && NLGG.systems.move && NLGG.systems.move.slotClock) {
+          clockEl.textContent = NLGG.systems.move.slotClock(sl, s.slotMinutes || 0).hhmm;
+        } else {
+          clockEl.textContent = '--:--';
+        }
+      }
+
+      let html = '';
+      if (view === 'app') {
+        if (appId === 'edu') html = renderEdu(s);
+        else if (appId === 'wechat') html = openGroup ? renderChat(s) : renderWechat(s);
+        else if (appId === 'wall') html = renderWall(s);
+        else if (appId === 'run') html = renderRun(s);
+        else if (appId === 'food') html = renderFood(s);
+        else if (appId === 'card') html = renderCard(s);
+        else html = renderHome(s);
+      } else if (view === 'messages') {
+        html = renderMessages(s);
+      } else {
+        html = renderHome(s);
+      }
+      scr.innerHTML = html;
+
+      const scrollEl = scr.querySelector('.ph-scroll');
+      if (scrollEl) {
+        if (view === 'app' && appId === 'wechat' && openGroup) scrollEl.scrollTop = scrollEl.scrollHeight;
+        else scrollEl.scrollTop = 0;
+      }
+      renderBadges();
+    }
+
+    function scheduleRender() {
+      renderBadges();
+      if (!isOpen || pendingRender) return;
+      pendingRender = true;
+      const run = function () {
+        pendingRender = false;
+        if (isOpen) renderScreen();
+      };
+      if (global.requestAnimationFrame) global.requestAnimationFrame(run);
+      else setTimeout(run, 16);
+    }
+
+    /* —————————————————— 交互 —————————————————— */
+
+    function openApp(id, groupId) {
+      const s = S();
+      if (!s || !id) return;
+      const p = P();
+      if (p.isUnlocked && !p.isUnlocked(s, id)) { phToast('这个 App 还没解锁', 'err'); return; }
+      view = 'app';
+      appId = id;
+      openGroup = groupId || '';
+      crash = null;
+      draft = '';
+      if (id === 'edu') crash = null;
+      p.markAppRead(s, id);
+      if (openGroup) p.groupMessages(s, openGroup);
+      saveSoon();
+      renderScreen();
+    }
+
+    function sendChat(text) {
+      const s = S();
+      const p = P();
+      if (!s || !p || !openGroup) return;
+      const value = text != null ? text : draft;
+      if (!String(value || '').trim()) { phToast('说点什么吧', 'err'); return; }
+      const res = p.sendGroup(s, openGroup, value);
+      if (!res.ok) { phToast(res.msg || '发送失败', 'err'); return; }
+      draft = '';
+      if (res.msg) phToast(res.msg, 'ok');
+      saveSoon();
+      renderScreen();
+    }
+
+    function handleAct(name, el) {
+      const s = S();
+      const p = P();
+      if (!s || !p) return;
+      const id = el.getAttribute('data-id') || '';
+      const ok = function (res, afterRefresh) {
+        phToast((res && res.msg) || '', res && res.ok ? 'ok' : 'err');
+        if (res && res.ok) {
+          if (afterRefresh && NLGG.game.ui && NLGG.game.ui.refresh) NLGG.game.ui.refresh();
+          saveSoon();
+        }
+        renderScreen();
+      };
+
+      if (name === 'edu-day') {
+        sub.eduDay = parseInt(el.getAttribute('data-day'), 10) || 0;
+        renderScreen();
+        return;
+      }
+      if (name === 'pick-course' || name === 'retry-pick') {
+        const cid = name === 'retry-pick' ? (crash && crash.courseId) : id;
+        if (!cid) return;
+        const res = p.pickCourse(s, cid);
+        if (res.crash) {
+          const c = p.coursesOf(s).find(function (x) { return x.id === cid; });
+          crash = { courseId: cid, name: c ? c.name : cid };
+        } else {
+          crash = null;
+        }
+        phToast(res.msg || '', res.ok ? 'ok' : 'err');
+        if (res.ok) saveSoon();
+        renderScreen();
+        return;
+      }
+      if (name === 'dismiss-crash') { crash = null; renderScreen(); return; }
+      if (name === 'leave-group') { openGroup = ''; draft = ''; renderScreen(); return; }
+      if (name === 'like') {
+        const res = p.likePost(s, id);
+        if (!res.ok) phToast(res.msg || '操作失败', 'err');
+        renderScreen();
+        return;
+      }
+      if (name === 'buy') { ok(p.buyPost(s, id), true); return; }
+      if (name === 'claim') { ok(p.claimPost(s, id), true); return; }
+      if (name === 'run') { ok(p.runCheckin(s), true); return; }
+      if (name === 'order-canteen') {
+        ok(p.orderFood(s, { kind: 'canteen', shopId: el.getAttribute('data-shop'), dishId: el.getAttribute('data-dish') }), true);
+        return;
+      }
+      if (name === 'order-delivery') {
+        ok(p.orderFood(s, { kind: 'delivery', shopId: el.getAttribute('data-shop') }), true);
+        return;
+      }
+      if (name === 'appeal') { ok(p.appealOrder(s, id, 'appeal'), true); return; }
+      if (name === 'giveup') { ok(p.appealOrder(s, id, 'giveup'), true); return; }
+      if (name === 'card-lost') { ok(p.toggleCardLost(s), false); return; }
+    }
+
+    function saveSoon() {
+      if (NLGG.game.ui && NLGG.game.ui.autosave) NLGG.game.ui.autosave();
+    }
+
+    function onClick(ev) {
+      const t = ev.target;
+      if (!t || !t.closest) return;
+      const el = t.closest('[data-open-app],[data-back],[data-view],[data-mark-all],[data-msg-id],[data-tab],[data-group],[data-send-chat],[data-quick],[data-act]');
+      if (!el) return;
+
+      const s = S();
+      const p = P();
+      if (!s || !p) return;
+
+      if (el.hasAttribute('data-open-app')) { openApp(el.getAttribute('data-open-app')); return; }
+      if (el.hasAttribute('data-back')) { view = 'home'; appId = ''; openGroup = ''; crash = null; draft = ''; renderScreen(); return; }
+      if (el.hasAttribute('data-view')) { view = el.getAttribute('data-view'); appId = ''; openGroup = ''; crash = null; renderScreen(); return; }
+      if (el.hasAttribute('data-mark-all')) {
+        const n = p.markAllRead(s);
+        phToast(n ? '已把 ' + n + ' 条消息标为已读' : '没有未读消息', n ? 'ok' : '');
+        saveSoon();
+        renderScreen();
+        return;
+      }
+      if (el.hasAttribute('data-msg-id')) {
+        const mid = el.getAttribute('data-msg-id');
+        const m = p.list(s).find(function (x) { return x.id === mid; });
+        p.markRead(s, mid);
+        saveSoon();
+        if (m && m.goto) openApp(m.goto, m.group || '');
+        else renderScreen();
+        return;
+      }
+      if (el.hasAttribute('data-tab')) {
+        sub[appId] = el.getAttribute('data-tab');
+        renderScreen();
+        return;
+      }
+      if (el.hasAttribute('data-group')) {
+        openGroup = el.getAttribute('data-group');
+        draft = '';
+        p.groupMessages(s, openGroup);
+        saveSoon();
+        renderScreen();
+        return;
+      }
+      if (el.hasAttribute('data-send-chat')) { sendChat(); return; }
+      if (el.hasAttribute('data-quick')) { sendChat(el.getAttribute('data-quick')); return; }
+      if (el.hasAttribute('data-act')) { handleAct(el.getAttribute('data-act'), el); return; }
+    }
+
+    function init() {
+      if (inited) return;
+      inited = true;
+      const btn = $('#btn-phone');
+      if (btn) btn.addEventListener('click', toggle);
+      const fab = $('#phone-fab');
+      if (fab) fab.addEventListener('click', toggle);
+      const close = $('#phone-close');
+      if (close) close.addEventListener('click', closePhone);
+
+      const scr = $('#phone-screen');
+      if (scr) {
+        scr.addEventListener('click', onClick);
+        scr.addEventListener('input', function (ev) {
+          if (ev.target && ev.target.id === 'phone-chat-input') draft = ev.target.value;
+        });
+        scr.addEventListener('keydown', function (ev) {
+          if (ev.target && ev.target.id === 'phone-chat-input' && ev.key === 'Enter') {
+            ev.preventDefault();
+            sendChat();
+          }
+        });
+      }
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && isOpen) closePhone();
+      });
+
+      const p = P();
+      if (p && p.on) p.on(scheduleRender);
+      renderBadges();
+    }
+
+    return {
+      init: init,
+      open: openPhone,
+      openRun: function () { if (!isOpen) openPhone(); openApp('run'); },
+      close: closePhone,
+      toggle: toggle,
+      isOpen: function () { return isOpen; },
+      refresh: scheduleRender,
+      onStateReplaced: onStateReplaced
+    };
+  })();
+
+  NLGG.game = NLGG.game || {};
+  NLGG.game.phoneUI = PhoneUI;
+})(window);

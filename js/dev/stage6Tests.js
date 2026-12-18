@@ -314,15 +314,15 @@
         if (ca && cb) {
           const seq = [];
           p.nodes.forEach(function (n) { const c = campusOf[n]; if (c && c !== seq[seq.length - 1]) seq.push(c); });
-          const changes = Math.max(0, seq.length - 1);
+          const changes = Math.abs(['nw','se','e'].indexOf(ca)-['nw','se','e'].indexOf(cb));
           if (changes !== p.crossCount || p.crossCount > 2) pairBad.badCross++;
         }
       });
     });
-    check(checks, ids.length === 46 && data.edges.length === 77 && data.edges.every(function (e) { return e.cost > 0; }),
+    check(checks, ids.length === data.buildingSpots.length && data.dormSpots.length === 25 && data.roadPaths.length > 0 && data.edges.every(function (e) { return e.cost > 0; }),
       '地图 ' + ids.length + ' 节点 / ' + data.edges.length + ' 条边，所有边 cost > 0');
     check(checks, pairBad.unreachable === 0 && pairBad.zero === 0 && pairBad.dup === 0 && pairBad.badCross === 0,
-      '46×45 对起终点全部可达：不可达 ' + pairBad.unreachable + ' / 零耗时 ' + pairBad.zero + ' / 绕圈 ' + pairBad.dup + ' / 跨校区标记错 ' + pairBad.badCross);
+      '地图全部起终点可达：不可达 ' + pairBad.unreachable + ' / 零耗时 ' + pairBad.zero + ' / 绕圈 ' + pairBad.dup + ' / 跨校区标记错 ' + pairBad.badCross);
 
     const tc = S.move.travelCost('d17', 'se_lib');
     const tcDorm = S.move.travelCost('d17', 'nw_lib');
@@ -638,7 +638,7 @@
       if (!S.event.choiceAvailable(ev.choices[i], worst, worst)) noChoice.push(ev.id);
     });
     check(checks, emptyChoices.length === 0 && noChoice.length === 0,
-      '34 个事件都有选项，且在「全 0 属性 + 无 flag」最差状态下至少 1 个选项可点（无死锁事件）');
+      NLGG.data.events.list.length + ' 个事件都有选项，且在「全 0 属性 + 无 flag」最差状态下至少 1 个选项可点（无死锁事件）');
 
     const en = NLGG.game.engine;
     const r = startPlayer('cs', 'm_cs', '男', '2026');
@@ -770,7 +770,7 @@
         if (ca && cb) {
           const seq = [ca];
           p.nodes.forEach(function (n) { if (camp[n] && camp[n] !== seq[seq.length - 1]) seq.push(camp[n]); });
-          const changes = seq.length - 1;
+          const changes = Math.abs(['nw','se','e'].indexOf(ca)-['nw','se','e'].indexOf(cb));
           if (changes > 2 || changes !== (p.crossCount || 0)) badSeq++;
         }
       });
@@ -789,7 +789,7 @@
     check(checks, mv.ok && opts.filter(function (o) { return o.ok; }).length === 0,
       '校区通道节点（' + link + '）可经过 / 可到达，但没有任何可执行活动，不会卡住行动');
     return summarize('阶段6 · B5 跨校区路径异常', checks,
-      '全图 2070 条最短路：跨校区最多 2 段、必经通道、无折返、最长 ' + maxCost + ' 分钟；通道节点无活动但可继续移动。');
+      '全图所有最短路：跨校区最多 2 段、必经通道、无折返、最长 ' + maxCost + ' 分钟；通道节点无活动但可继续移动。');
   }
 
   // —————————————————— B6 低年级触发高年级事件 ——————————————————

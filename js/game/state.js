@@ -115,6 +115,8 @@
         termsFinished: 0,
         log: [],                       // 最近动态（最多保留 80 条）
         recentReports: [],             // 最近的日/周/学期结算报告
+        // —— 阶段8：游戏内手机（由 PhoneSystem.ensure 补齐结构：消息 / 未读 / 已解锁 App / 各 App 互动数据）——
+        phone: null,
         ended: false,
         ending: null
       };

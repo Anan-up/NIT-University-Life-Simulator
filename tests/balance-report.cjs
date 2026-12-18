@@ -36,7 +36,10 @@ if (!global.localStorage) {
   'js/systems/dormSystem.js', 'js/systems/mapSystem.js', 'js/systems/moveSystem.js',
   'js/systems/settlementSystem.js', 'js/systems/timeSystem.js', 'js/systems/activitySystem.js',
   'js/systems/npcSystem.js', 'js/systems/eventSystem.js', 'js/systems/saveSystem.js',
-  'js/systems/assignSystem.js', 'js/game/state.js', 'js/game/game.js'
+  'js/systems/assignSystem.js', 'js/game/state.js', 'js/game/game.js',
+  'js/config/campusMap.js', 'js/systems/campusMapSystem.js',
+  'js/config/phoneData.js', 'js/systems/phoneSystem.js',
+  'js/config/mobility.js', 'js/systems/mobilitySystem.js'
 ].forEach(function (f) { require(path.join(ROOT, f)); });
 
 const NLGG = global.NLGG;
@@ -49,6 +52,7 @@ function setup() {
   S.dorm.init(NLGG.data.dorms);
   S.map.initData(NLGG.data.mapData);
   S.move.init();
+  S.phone.init(NLGG.data.phone);
   S.assign.init();
   S.activity.init(NLGG.data.activities);
   S.settlement.init(NLGG.data.timeline, NLGG.data.colleges);
@@ -88,6 +92,17 @@ function scoreAct(profile, act, st, ctx) {
   return score;
 }
 
+// 只缓存策略选址的静态路网距离，真实移动仍逐次计算天气、耗时、消耗。
+const distances = new Map();
+function distance(from, to) {
+  const key = from + '>' + to;
+  if (!distances.has(key)) {
+    const tc = S.move.travelCost(from, to);
+    distances.set(key, tc ? tc.cost : 999);
+  }
+  return distances.get(key);
+}
+
 /** 选一个当前可执行的最高分活动；先挑离得最近的可执行地点 */
 function chooseAct(profile, en) {
   const st = en.state(), ctx = en.context();
@@ -100,8 +115,7 @@ function chooseAct(profile, en) {
     locs.forEach(function (id) {
       let c = 0;
       if (id !== st.nodeId) {
-        const tc = S.move.travelCost(st.nodeId, id);
-        c = tc ? tc.cost : 999;
+        c = distance(st.nodeId, id);
       }
       if (c < best) { best = c; target = id; }
     });
