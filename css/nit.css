@@ -195,21 +195,48 @@ body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
   body.play.phone-open .phone-panel {top:174px;height:min(630px,calc(100dvh - 185px))}
 }
 
-/* 奶蛙，原仓库 normal_select 为普通指针。系统指针保底。 */
-:root {--na-normal:url("../assets/cursors/pointer.cur") 7 7, auto;
- --na-link:url("../assets/cursors/link_select.cur") 7 7, pointer;
- --na-text:url("../assets/cursors/handwriting.cur") 7 7, text;
- --na-help:url("../assets/cursors/help_select.cur") 7 7, help;
- --na-wait:url("../assets/cursors/busy.cur") 28 52, wait}
+/* 奶蛙 96px。各帧的热点来自 CUR，保留系统光标回退。 */
+:root {
+  --na-normal:url("../assets/cursors/pointer.cur") 7 7, auto;
+  --na-link:url("../assets/cursors/link_select.cur") 7 7, pointer;
+  --na-write:url("../assets/cursors/handwriting.cur") 7 7, text;
+  --na-text:url("../assets/cursors/text_select.cur") 48 48, text;
+  --na-help:url("../assets/cursors/help_select.cur") 7 7, help;
+  --na-wait:url("../assets/cursors/busy.cur") 28 52, wait;
+  --na-progress:url("../assets/cursors/working_in_background.cur") 29 49, progress;
+  --na-disabled:url("../assets/cursors/unavailable.cur") 47 46, not-allowed;
+  --na-alt:url("../assets/cursors/alternate_select.cur") 48 7, pointer;
+  --na-person:url("../assets/cursors/person_select.cur") 48 48, pointer;
+  --na-location:url("../assets/cursors/location_select.cur") 47 89, pointer;
+  --na-precise:url("../assets/cursors/precision_select.cur") 48 48, crosshair;
+  --na-move:url("../assets/cursors/move.cur") 48 48;
+  --na-ew:url("../assets/cursors/horizontal_resize.cur") 48 48, ew-resize;
+  --na-ns:url("../assets/cursors/vertical_resize.cur") 48 48, ns-resize;
+  --na-nesw:url("../assets/cursors/diagonal_resize_nesw.cur") 48 48, nesw-resize;
+  --na-nwse:url("../assets/cursors/diagonal_resize_nwse.cur") 48 48, nwse-resize;
+}
 html,body,dialog {cursor:var(--na-normal)}
-body :is(button:enabled,a[href],summary,select,label[for],input[type=radio],input[type=checkbox],input[type=range],[role=button]) {cursor:var(--na-link)!important}
-body :is(textarea,input:not([type]),input[type=text],input[type=number],input[type=search],[contenteditable=true]) {cursor:var(--na-text)!important}
+body :where(button:enabled,a[href],summary,select,label[for],input[type=radio],input[type=checkbox],[role=button],.cal-layers label) {cursor:var(--na-link)!important}
+body :where(textarea,input:not([type]),input[type=text],input[type=number],input[type=search],[contenteditable=true]) {cursor:var(--na-write)!important}
+body :is(input[readonly],textarea[readonly],.s3-log-item,.s4-npc-line,.map-readout) {cursor:var(--na-text)!important}
 body :is(abbr[title],[data-help],.hint[title],.s2-tag[title],#s3-plan,#s3-campus,[data-map-action=debug]) {cursor:var(--na-help)!important}
-body #map {cursor:url("../assets/cursors/move.cur") 48 48, grab}
-body #map.map-debug {cursor:crosshair}
-body #map[style*="pointer"] {cursor:var(--na-link)!important}
-body #map[style*="grab"] {cursor:url("../assets/cursors/move.cur") 48 48, grabbing!important}
-body :is([aria-busy=true],.is-loading),body #map[aria-busy=true],body #map.is-moving {cursor:var(--na-wait)!important}
+body :where(summary,select,[data-layer],.cal-tabs button) {cursor:var(--na-alt)!important}
+body :where([data-talk],#btn-npcs,[data-gender],[data-layer=npc]) {cursor:var(--na-person)!important}
+body :where(#btn-goto,#btn-back-dorm,#sel-goto,[data-map-action=me],[data-cal=locate]) {cursor:var(--na-location)!important}
+body :is([data-cal=left],[data-cal=right],input[type=range]) {cursor:var(--na-ew)!important}
+body :is([data-cal=up],[data-cal=down]) {cursor:var(--na-ns)!important}
+body #map {cursor:var(--na-move), grab}
+body #map[style*="pointer"] {cursor:var(--na-location)!important}
+body #map.map-debug {cursor:var(--na-precise)!important}
+body #map[style*="grab"] {cursor:var(--na-move), grab!important}
+body #map[style*="grabbing"] {cursor:var(--na-move), grabbing!important}
+body #map[style*="ew-resize"] {cursor:var(--na-ew)!important}
+body #map[style*="ns-resize"] {cursor:var(--na-ns)!important}
+body #map[style*="nesw-resize"] {cursor:var(--na-nesw)!important}
+body #map[style*="nwse-resize"] {cursor:var(--na-nwse)!important}
+body #map.is-moving {cursor:var(--na-progress)!important}
+body :is([aria-busy=true],.is-loading),body #map[aria-busy=true] {cursor:var(--na-wait)!important}
+body :is(button,input,select,textarea,[role=button]):is(:disabled,[aria-disabled=true]) {cursor:var(--na-disabled)!important}
 
 .play .map-controls {background:#f3f8f9}
 .play .map-controls #campus-key {padding:4px 6px}

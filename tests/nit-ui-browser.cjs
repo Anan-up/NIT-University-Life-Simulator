@@ -48,7 +48,10 @@ const start=file('index.html')+'?college=cs&major=m_cs&seed=2026';
     await p.goto(start+'&gender=女');
     assert.match(await p.locator('#player-avatar img').getAttribute('src'),/female/);
     const shapes=await p.evaluate(async()=>{
-      const names=['pointer','link_select','handwriting','move','busy','help_select'];
+      const names=['pointer','link_select','handwriting','move','busy','help_select',
+        'person_select','location_select','alternate_select','precision_select','unavailable',
+        'text_select','working_in_background','horizontal_resize','vertical_resize',
+        'diagonal_resize_nesw','diagonal_resize_nwse'];
       const results=[];
       for(const n of names){
         const img=new Image();
@@ -60,9 +63,39 @@ const start=file('index.html')+'?college=cs&major=m_cs&seed=2026';
     });
     assert(shapes.every(([w,h])=>w===96&&h===96));
     const cursor=q=>p.locator(q).first().evaluate(el=>getComputedStyle(el).cursor);
-    for(const [q,n,sys] of [['body','pointer','auto'],['#btn-save','link_select','pointer'],['#game-seed','handwriting','text'],['#map','move','grab'],['#s3-campus','help_select','help']]){
+    for(const [q,n,sys] of [['body','pointer','auto'],['#btn-save','link_select','pointer'],['#game-seed','text_select','text'],
+      ['#btn-npcs','person_select','pointer'],['#btn-back-dorm','unavailable','not-allowed'],
+      ['#sel-goto','location_select','pointer'],['.study-details summary','alternate_select','pointer'],
+      ['#vol-master','horizontal_resize','ew-resize'],['#map','move','grab'],['#s3-campus','help_select','help']]){
       const style=await cursor(q);assert(style.includes(n+'.cur')&&style.endsWith(sys),q+' '+style);
     }
+    await p.locator('#map').evaluate(el=>el.classList.add('is-moving'));
+    assert.match(await cursor('#map'),/working_in_background[.]cur.*progress/);
+    await p.locator('#map').evaluate(el=>el.classList.remove('is-moving'));
+    await p.click('[data-map-action=debug]');
+    assert.match(await cursor('[data-cal=up]'),/vertical_resize[.]cur.*ns-resize/);
+    assert.match(await cursor('[data-cal=x]'),/handwriting[.]cur.*text/);
+    await p.mouse.move(...await p.evaluate(()=>{
+      const r=document.querySelector('#map').getBoundingClientRect();
+      return [r.left+20,r.top+20];
+    }));
+    assert.match(await cursor('#map'),/precision_select[.]cur.*crosshair/);
+    await p.selectOption('[data-cal=target]','d19');
+    await p.click('[data-cal=locate]');
+    const corners=await p.evaluate(()=>{
+      const M=NLGG.systems.map,v=M.viewport(),r=document.querySelector('#map').getBoundingClientRect();
+      const h=M.exportCalibration().buildingSpots.find(h=>h.id==='d19');
+      return h.poly.map(([x,y])=>[r.left+(x-v.x)*v.z*r.width/2048,r.top+(y-v.y)*v.z*r.height/1346]);
+    });
+    const directions=new Set();
+    for(const [x,y] of corners){
+      await p.mouse.move(x,y);
+      const style=await cursor('#map');
+      for(const axis of ['nesw','nwse'])if(style.includes('diagonal_resize_'+axis+'.cur')&&style.endsWith(axis+'-resize'))directions.add(axis);
+    }
+    assert.equal(directions.size,2);
+    await p.click('[data-cal=exit]');
+    await p.click('[data-map-action=reset]');
     await p.click('[data-map-action=plus]');
     const r=await p.locator('#map').boundingBox();
     await p.mouse.move(r.x+220,r.y+220);await p.mouse.down();
@@ -71,7 +104,7 @@ const start=file('index.html')+'?college=cs&major=m_cs&seed=2026';
     await p.mouse.up();
     await p.locator('#map').evaluate(el=>el.setAttribute('aria-busy','true'));
     assert.match(await cursor('#map'),/busy\.cur.*wait/);
-    console.log('PASS 档案和活动详情、人物志 13 人、男女头像、6 种光标解码及拖拽样式');
+    console.log('PASS 档案和活动详情、人物志 13 人、男女头像、17 种光标解码、校准顶点及拖拽样式');
     await p.route('**/assets/avatars/**',route=>route.abort());
     await p.route('**/assets/cursors/**',route=>route.abort());
     await p.goto(start+'&seed=2027');

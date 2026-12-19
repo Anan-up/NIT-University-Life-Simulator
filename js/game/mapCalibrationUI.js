@@ -241,9 +241,19 @@
       }
       return best;
     }
+    // 只改变指针形状。中心和路点仍可平移，轮廓顶点仍可自由调整。
+    function handleCursor(i,active=false){
+      if(i<0)return 'crosshair';
+      if(mode!=='spots'||i===0)return active?'grabbing':'grab';
+      const [center,...points]=handles(),[x,y]=points[i-1];
+      const dx=x-center[0],dy=y-center[1];
+      if(Math.abs(dx)<Math.abs(dy)*0.41)return 'ns-resize';
+      if(Math.abs(dy)<Math.abs(dx)*0.41)return 'ew-resize';
+      return dx*dy<0?'nesw-resize':'nwse-resize';
+    }
     function report(p){
       lastPoint=p;
-      if(!drag)canvas.style.cursor=closest(p)>=0?'grab':'crosshair';
+      if(!drag)canvas.style.cursor=handleCursor(closest(p));
       const h=hit(p),x=Math.round(p.x),y=Math.round(p.y);
       $('live').textContent='X '+x+'   Y '+y;
       const detail=h?[h.name,h.college,h.id].filter(Boolean).join(' · '):'点击记录坐标';
@@ -270,7 +280,7 @@
         handle=road().waypointIds.indexOf(id);
       }
       drag={prev:snapshot(),p,point:handles()[handle]};ignoreClick=true;
-      canvas.style.cursor='grabbing';display();
+      canvas.style.cursor=handleCursor(i,true);display();
     }
     function move(p){
       const [x,y]=drag.point;
