@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>南理工四年：大学生活模拟器 · 校区地图与通勤（手绘校园图）</title>
+  <title>NIT 四年：大学生活模拟器 · 校区地图与通勤（手绘校园图）</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/calibration.css">
   <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/nit.css">
 </head>
 <body>
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="logo">南</div>
+        <div class="logo" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M3 15 20 6l17 9-17 9Z" fill="white"/><path d="M10 21v7q10 7 20 0v-7l-10 5Z" fill="#9de8d4"/><path d="M20 15 6 21v8" stroke="#ffd36d" stroke-width="2.6" stroke-linecap="round"/></svg></div>
         <div class="brand-text">
-          <h1>南理工四年：大学生活模拟器</h1>
-          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">手绘校图 · 通勤验收</span></p>
+          <h1><strong>NIT</strong> 四年校园生活</h1>
+          <p class="sub">2D 校园生活模拟 · <span class="badge">手绘校图 · 通勤验收</span></p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -95,7 +96,7 @@
             </div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="map" aria-label="南阳理工学院校园地图（手绘底图，可缩放和拖动）"></canvas>
+            <canvas id="map" aria-label="NIT校园地图（手绘底图，可缩放和拖动）"></canvas>
           </div>
 
           <div class="s2-route-bar" id="route-bar" data-mode="idle">
@@ -142,6 +143,7 @@
 
   <!-- 1) 命名空间 -->
   <script src="js/core/ns.js"></script>
+  <script src="js/game/portraits.js"></script>
   <!-- 2) 配置（纯数据） -->
   <script src="js/config/colleges.js"></script>
   <script src="js/config/dorms.js"></script>

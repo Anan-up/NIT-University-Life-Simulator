@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>南理工四年：大学生活模拟器 · 四年校园故事</title>
+  <title>NIT 四年：大学生活模拟器 · 四年校园故事</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/calibration.css">
   <link rel="stylesheet" href="css/map.css">
@@ -21,22 +21,23 @@
   <link rel="stylesheet" href="css/audio.css">
   <link rel="stylesheet" href="css/campus.css">
   <link rel="stylesheet" href="css/economy.css">
+  <link rel="stylesheet" href="css/nit.css">
 </head>
-<body>
+<body class="play">
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="logo">南</div>
+        <div class="logo" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M3 15 20 6l17 9-17 9Z" fill="white"/><path d="M10 21v7q10 7 20 0v-7l-10 5Z" fill="#9de8d4"/><path d="M20 15 6 21v8" stroke="#ffd36d" stroke-width="2.6" stroke-linecap="round"/></svg></div>
         <div class="brand-text">
-          <h1>南理工四年：大学生活模拟器</h1>
-          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">52 个专业 · 66 个故事 · 11 种结局</span></p>
+          <h1><strong>NIT</strong> 四年校园生活</h1>
+          <p class="sub">2D 校园生活模拟 · <span class="badge">52 个专业 · 66 个故事 · 11 种结局</span></p>
         </div>
       </div>
       <div class="topbar-actions">
         <button type="button" class="btn ghost" id="audio-open" aria-haspopup="dialog">声音</button>
-        <button id="btn-phone" class="btn ghost s5-topbtn phone-topbtn" type="button" aria-controls="phone-panel" aria-expanded="false">手机<span id="phone-badge" class="phone-badge" hidden>0</span></button>
-        <button id="btn-save" class="btn ghost s5-topbtn" type="button">存档 / 读档</button>
-        <button id="btn-restart" class="btn ghost s5-topbtn" type="button">重开</button>
+        <button id="btn-phone" class="btn ghost s5-topbtn phone-topbtn" type="button" aria-controls="phone-panel" aria-expanded="false"><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/></svg>手机<span id="phone-badge" class="phone-badge" hidden>0</span></button>
+        <button id="btn-save" class="btn ghost s5-topbtn" type="button"><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h15l3 4v13H3zM8 4v6h8V4M8 21v-6h8v6"/></svg>存档 / 读档</button>
+        <button id="btn-restart" class="btn ghost s5-topbtn" type="button"><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>重开</button>
         <a class="btn ghost" href="assign.html">新生报到</a>
         <a class="btn ghost" href="test.html">流程测试</a>
         <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
@@ -59,7 +60,7 @@
       </div>
     </aside>
 
-    <!-- —————————— 时间条：学期 / 周 / 星期 / 时段 + 进度 + 学年节点 —————————— -->
+    <!-- 学年详情在左栏，时间条只显示当前状态。 -->
     <section class="s3-timebar" aria-label="当前时间">
       <div class="s3-time-main">
         <div class="s3-term" id="s3-term">大一上</div>
@@ -67,27 +68,16 @@
           <b id="s3-slot">第1周 · 周一 · 上午</b>
           <span id="s3-clock">08:00</span>
         </div>
+        <div id="trip-weather"></div>
         <div class="s5-chips">
           <span class="s5-chip s5-campus" id="s3-campus" title="当前所在校区">东南校区</span>
-          <span class="s5-chip s5-plan" id="s3-plan" title="大三上分流后确定">去向 · 未分流</span>
         </div>
       </div>
       <div class="s3-time-mid">
-        <div class="s3-theme">
-          本学期 <span id="s3-term-theme">适应与新鲜</span>
-          <i class="s3-dot"></i>
-          本周 <b id="s3-week-theme">报到与军训</b>
-          <span class="tag" id="s3-week-tag">军训</span>
-        </div>
         <div class="s3-progress">
           <div class="s3-bar"><i id="s3-bar-fill"></i></div>
-          <span id="s3-progress-text">1 / 448</span>
+          <span id="s3-progress-text">0 / 448</span>
         </div>
-      </div>
-      <div class="s3-time-node">
-        <span class="s3-node-kicker">学年节点</span>
-        <b id="s3-grade-node">大一 · 适应期</b>
-        <p id="s3-grade-desc">军训、早八、社团招新，把课表和作息跑顺。</p>
       </div>
     </section>
 
@@ -96,7 +86,7 @@
       <aside class="s3-side">
         <section class="card s3-card">
           <div class="s2-card-head">
-            <h2>我的档案</h2>
+            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM14 10h4m-4 4h3M6 16q2.5-5 5 0M10.5 10a2 2 0 1 0-4 0a2 2 0 1 0 4 0"/></svg>我的档案</h2>
             <span class="s2-tag" id="player-source">默认档案</span>
           </div>
           <div class="s2-identity">
@@ -113,15 +103,32 @@
           <div id="challenge-status" aria-live="polite" hidden></div>
           <div class="s2-kv">
             <div><span>当前宿舍</span><b id="player-dorm">—</b></div>
-            <div><span>宿舍校区</span><b id="player-dorm-campus">—</b></div>
             <div><span>当前位置</span><b id="player-node">—</b></div>
-            <div><span>所在校区</span><b id="player-campus">—</b></div>
-            <div><span>毕业去向</span><b id="player-plan">未分流</b></div>
             <div><span>四年进度</span><b id="player-actions">—</b></div>
           </div>
+          <details class="study-details">
+            <summary>学年节点 <span class="s5-chip s5-plan" id="s3-plan" title="大三上分流后确定">去向 · 未分流</span></summary>
+            <div class="s2-kv">
+              <div><span>所在校区</span><b id="player-campus">—</b></div>
+              <div><span>宿舍校区</span><b id="player-dorm-campus">—</b></div>
+              <div><span>毕业去向</span><b id="player-plan">未分流</b></div>
+            </div>
+            <div class="s3-theme">
+              本学期 <span id="s3-term-theme">适应与新鲜</span>
+              <i class="s3-dot"></i>
+              本周 <b id="s3-week-theme">报到与军训</b>
+              <span class="tag" id="s3-week-tag">军训</span>
+            </div>
+            <div class="s3-time-node">
+              <b id="s3-grade-node">大一 · 适应期</b>
+              <p id="s3-grade-desc">军训、早八、社团招新，把课表和作息跑顺。</p>
+            </div>
+          </details>
           <div id="career-panel"></div>
-          <button type="button" id="open-life" class="life-launch">宿舍与社团</button>
-          <button type="button" id="open-collection" class="life-launch">成就与图鉴</button>
+          <div class="profile-links">
+            <button type="button" id="open-life" class="life-launch">宿舍与社团</button>
+            <button type="button" id="open-collection" class="life-launch">成就与图鉴</button>
+          </div>
           <div class="s2-actions">
             <a class="btn" href="assign.html">重新报到</a>
             <button class="btn" id="btn-back-dorm" type="button">回到宿舍</button>
@@ -131,13 +138,13 @@
 
         <section class="card s3-card">
           <div class="s2-card-head">
-            <h2>属性</h2>
-            <span class="s2-tag" id="s3-bounds-tag">上下限生效中</span>
+            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3v10zM11 20V4h3v16zM18 20v-7h3v7z"/></svg>个人状态</h2>
+            <span class="s2-tag" id="s3-bounds-tag" title="各项属性有上下限">实时</span>
           </div>
           <div id="s3-attrs-main" class="s3-attrs"></div>
           <div class="s3-sub-title">四年进度</div>
           <div id="s3-attrs-ext" class="s3-ext"></div>
-          <p class="s2-hint s3-attr-hint" id="s3-attr-hint">精力不足 / 金钱不足 / 时段不对 / 学期未解锁时，对应活动会禁用并写明原因。</p>
+          <p class="s2-hint s3-attr-hint" id="s3-attr-hint">展开活动名，查看消耗和可用时段。</p>
         </section>
       </aside>
 
@@ -146,21 +153,12 @@
         <section class="card map-panel s3-map-card">
           <div class="map-head">
             <div>
-              <h2>校园地图 · 点击建筑前往</h2>
+              <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>校园地图</h2>
               <p class="hint" id="map-status">正在载入玩家位置…</p>
-            </div>
-            <div class="legend">
-              <span class="lg"><i class="lg-dorm"></i>宿舍</span>
-              <span class="lg"><i class="lg-teach"></i>教学</span>
-              <span class="lg"><i class="lg-lib"></i>图书馆</span>
-              <span class="lg"><i class="lg-life"></i>食堂</span>
-              <span class="lg"><i class="lg-field"></i>操场</span>
-              <span class="lg"><i class="lg-road"></i>跨校区通道</span>
             </div>
           </div>
           <div class="trip" id="trip">
             <div class="trip-top">
-              <div id="trip-weather"></div>
               <div id="trip-modes" role="group" aria-label="出行方式"></div>
               <button id="trip-shop" type="button" aria-expanded="false" aria-controls="trip-items">装备</button>
             </div>
@@ -171,7 +169,7 @@
           <div id="campus-key" role="group" aria-label="地图标记，点击可切换显示"></div>
           <div class="canvas-wrap">
             <div id="phone-pause-tip" class="phone-pause-tip" hidden>手机打开中 · 时间已暂停（收起手机后继续）</div>
-            <canvas id="map" aria-label="南阳理工学院校园地图（手绘底图，可缩放和拖动）"></canvas>
+            <canvas id="map" aria-label="NIT校园地图（手绘底图，可缩放和拖动）"></canvas>
           </div>
           <div id="run-strip">
             <button type="button" id="run-open">校园跑</button>
@@ -188,9 +186,9 @@
           </div>
         </section>
 
-        <section class="card s3-card">
+        <section class="card s3-card diary">
           <div class="s2-card-head">
-            <h2>最近动态</h2>
+            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7M12 7v5l3 2"/></svg>最近动态</h2>
             <div class="s4-head-tools">
               <span class="s2-tag" id="s3-log-count">0 条</span>
               <button class="s4-linkbtn" id="btn-settle" type="button">结算面板</button>
@@ -204,7 +202,7 @@
       <aside class="s3-panel">
         <section class="card s3-card" id="s3-npc-card">
           <div class="s2-card-head">
-            <h2>在这个地点遇到</h2>
+            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8a4 4 0 1 0-8 0 4 4 0 1 0 8 0M3 20a7 6 0 0 1 14 0M17 5q5 3 0 6m1 3q4 1 4 6"/></svg>附近的人</h2>
             <div class="s4-head-tools">
               <span class="s2-tag" id="s3-npc-count">0 人</span>
               <button class="s4-linkbtn" id="btn-npcs" type="button">人物志</button>
@@ -215,7 +213,7 @@
 
         <section class="card s3-card" id="s3-acts-card">
           <div class="s2-card-head">
-            <h2>这里能做什么</h2>
+            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M8 3h8v5H8zM8 14l3 3 5-6"/></svg>这里能做什么</h2>
             <span class="s2-tag" id="s3-node-tag">—</span>
           </div>
           <div class="s3-node-line">
@@ -226,19 +224,19 @@
           <div id="s3-acts" class="s3-acts"></div>
           <div class="s3-act-foot">
             <button class="btn" id="btn-wait" type="button">跳过本时段</button>
-            <span class="hint">跳过会消耗 1 个时段，照常触发日结 / 周结。</span>
+            <span class="hint">消耗 1 个时段，照常结算</span>
           </div>
         </section>
       </aside>
     </main>
 
     <footer class="footer">
-      <span>南阳理工学院 · 校园生活模拟器　｜　天气、班次、门禁和消费均为游戏设定</span>
+      <span>NIT · 校园生活模拟器　｜　天气、班次、门禁和消费均为游戏设定</span>
       <span id="build-info"></span>
     </footer>
   </div>
 
-  <!-- —————————— 阶段8：右下角手机悬浮按钮 + 右侧抽屉（无遮罩，不挡地图点击） —————————— -->
+  <!-- 保留旧徽标绑定，入口统一在顶栏。 -->
   <button id="phone-fab" class="phone-fab" type="button" aria-label="打开手机" aria-controls="phone-panel" aria-expanded="false">
     <span class="phone-fab-icon" aria-hidden="true"></span>
     <span class="phone-fab-label">手机</span>
@@ -256,6 +254,7 @@
 
   <!-- 1) 命名空间 -->
   <script src="js/core/ns.js"></script>
+  <script src="js/game/portraits.js"></script>
   <!-- 2) 配置（纯数据） -->
   <script src="js/config/colleges.js"></script>
   <script src="js/config/dorms.js"></script>
