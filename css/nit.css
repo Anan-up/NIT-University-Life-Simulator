@@ -215,6 +215,26 @@ body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
   --na-nesw:url("../assets/cursors/diagonal_resize_nesw.cur") 48 48, nesw-resize;
   --na-nwse:url("../assets/cursors/diagonal_resize_nwse.cur") 48 48, nwse-resize;
 }
+/* W11 CC v2.2 by Jepri · Light Regular 原生 32px，热点取自各自帧。 */
+:root:not([data-cursor-theme="naiwa"]) {
+  --na-normal:url("../assets/cursors/w11/pointer.cur") 3 9, auto;
+  --na-link:url("../assets/cursors/w11/link_select.cur") 13 7, pointer;
+  --na-write:url("../assets/cursors/w11/handwriting.cur") 5 7, text;
+  --na-text:url("../assets/cursors/w11/text_select.cur") 15 15, text;
+  --na-help:url("../assets/cursors/w11/help_select.cur") 3 9, help;
+  --na-wait:url("../assets/cursors/w11/busy.cur") 15 15, wait;
+  --na-progress:url("../assets/cursors/w11/working_in_background.cur") 3 9, progress;
+  --na-disabled:url("../assets/cursors/w11/unavailable.cur") 15 15, not-allowed;
+  --na-alt:url("../assets/cursors/w11/alternate_select.cur") 17 4, pointer;
+  --na-person:url("../assets/cursors/w11/person_select.cur") 11 7, pointer;
+  --na-location:url("../assets/cursors/w11/location_select.cur") 11 7, pointer;
+  --na-precise:url("../assets/cursors/w11/precision_select.cur") 15 15, crosshair;
+  --na-move:url("../assets/cursors/w11/move.cur") 15 15;
+  --na-ew:url("../assets/cursors/w11/horizontal_resize.cur") 15 15, ew-resize;
+  --na-ns:url("../assets/cursors/w11/vertical_resize.cur") 15 15, ns-resize;
+  --na-nesw:url("../assets/cursors/w11/diagonal_resize_nesw.cur") 15 15, nesw-resize;
+  --na-nwse:url("../assets/cursors/w11/diagonal_resize_nwse.cur") 15 15, nwse-resize;
+}
 html,body,dialog {cursor:var(--na-normal)}
 body :where(button:enabled,a[href],summary,select,label[for],input[type=radio],input[type=checkbox],[role=button],.cal-layers label) {cursor:var(--na-link)!important}
 body :where(textarea,input:not([type]),input[type=text],input[type=number],input[type=search],[contenteditable=true]) {cursor:var(--na-write)!important}

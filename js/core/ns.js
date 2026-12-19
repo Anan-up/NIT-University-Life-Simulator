@@ -22,11 +22,35 @@
   // 构建信息：阶段 0 只暴露版本号与加载清单，方便控制台排查
   NLGG.meta = {
     name: 'NIT 四年：大学生活模拟器',
-    version: '0.23.0',
+    version: '0.23.1',
     phase: 'UI',
     builtAt: '2026-12-19',
     loaded: []   // 每个配置文件加载后会 push 自己的名字
   };
+
+  // 所有网页共用外观偏好。离线自检也会加载这个文件，允许无 DOM 环境。
+  if (global.document?.documentElement) {
+    const root = global.document.documentElement;
+    const key = 'nit_cursor_v1';
+    const apply = value => { root.dataset.cursorTheme = value === 'naiwa' ? 'naiwa' : 'w11'; };
+    function restoreCursor() {
+      try { apply(global.localStorage.getItem(key)); }
+      catch { if (!root.dataset.cursorTheme) apply('w11'); }
+    }
+    restoreCursor();
+    global.addEventListener('pageshow', e => { if (e.persisted) restoreCursor(); });
+    global.addEventListener('storage', e => {
+      if (e.key === key || e.key === null) restoreCursor();
+    });
+    NLGG.cursors = {
+      get theme() { return root.dataset.cursorTheme; },
+      select(value) {
+        apply(value);
+        try { global.localStorage.setItem(key, this.theme); return true; }
+        catch { return false; }
+      }
+    };
+  }
 
   const util = {
     // 旧档中的通知、成就快照和报告只在展示时统一用名，不回写存档。

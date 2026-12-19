@@ -8,7 +8,7 @@
  *   - 入口：顶栏「手机」按钮（带未读徽标）+ 右下角悬浮按钮
  *   - 地图点击时若手机开着，先自动收起手机再移动（不挡地图点击）
  *
- * 视图状态（不写入存档）：view='home'|'messages'|'app'、appId、openGroup、sub（App 内 tab）
+ * 视图状态（不写入存档）：view='home'|'messages'|'app'|'cursor'、appId、openGroup、sub（App 内 tab）
  * 存档状态全部在 state.phone（PhoneSystem.ensure 维护）。
  */
 (function (global) {
@@ -241,15 +241,37 @@
         '<div class="ph-apps">' + apps +
         '<button class="ph-app" type="button" data-open-app="collection" style="--c:#106757;--soft:#e0f5ea">'+
         '<span class="ph-app-icon">册</span><span class="ph-app-name">图鉴</span><span class="ph-app-sub">收藏大厅</span>'+
-        (bookUnread?'<span class="ph-dot">'+bookUnread+'</span>':'')+'</button></div>' +
+        (bookUnread?'<span class="ph-dot">'+bookUnread+'</span>':'')+'</button>' +
+        '<button class="ph-app" type="button" data-view="cursor" style="--c:#215db2;--soft:#e5f0ff">' +
+          '<span class="ph-app-icon"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path fill="currentColor" stroke="currentColor" stroke-linejoin="round" d="M4 3l16 9-7 1.5 4.2 6.2-3 1.6-4-6.4-4.4 5z"/></svg></span>' +
+          '<span class="ph-app-name">鼠标指针</span><span class="ph-app-sub">' +
+          (NLGG.cursors.theme === 'naiwa' ? '奶蛙 · 大号' : 'W11 · 常规') + '</span></button></div>' +
         '<div class="ph-section"><span>通知中心</span><button class="ph-link" type="button" data-view="messages">共 ' + all.length + ' 条 →</button></div>' +
         '<div class="ph-minis">' + (recent || '<div class="ph-empty">还没有通知。</div>') + '</div>' +
         '<p class="ph-home-tip">手机打开时时间已暂停，收起手机后继续游戏。</p>' +
       '</div>';
     }
 
-    /* —————————————————— 视图：通知中心 —————————————————— */
+    /* —————————————————— 视图：鼠标指针 —————————————————— */
 
+    function renderCursors() {
+      const option = (id, name, size, folder) =>
+        '<button type="button" class="ph-cursor" data-theme-choice="' + id + '" aria-pressed="' +
+        (id === NLGG.cursors.theme) + '">' +
+          '<span class="ph-cursor-preview"><img alt="" src="assets/cursors/' + folder + 'pointer.cur"></span>' +
+          '<span><b>' + name + '</b><small>' + size + '</small></span>' +
+          '<span class="ph-cursor-check" aria-hidden="true">✓</span></button>';
+      return head('鼠标指针') + '<div class="ph-scroll ph-cursors">' +
+        '<div class="ph-section">选择指针样式</div>' +
+        option('w11','W11 浅色','常规 · 32 px','w11/') +
+        option('naiwa','奶蛙','大号 · 96 px','') +
+        '<p role="status" id="cursor-status">仅在游戏内生效，所有存档共用。触屏设备连接鼠标后可见。</p>' +
+        '<p class="ph-cursor-credit">W11 CC v2.2 · <a href="https://www.deviantart.com/jepricreations" target="_blank" rel="noopener noreferrer">Jepri</a></p>' +
+      '</div>';
+    }
+
+    /* —————————————————— 视图：通知中心 —————————————————— */
     function renderMessages(s) {
       const p = P();
       const list = p.list(s);
@@ -636,6 +658,8 @@
         else if (appId === 'food') html = renderFood(s);
         else if (appId === 'card') html = renderCard(s);
         else html = renderHome(s);
+      } else if (view === 'cursor') {
+        html = renderCursors();
       } else if (view === 'messages') {
         html = renderMessages(s);
       } else {
@@ -790,6 +814,16 @@
     function onClick(ev) {
       const t = ev.target;
       if (!t || !t.closest) return;
+      const choice = t.closest('[data-theme-choice]');
+      if (choice) {
+        const saved = NLGG.cursors.select(choice.dataset.themeChoice);
+        for (const item of document.querySelectorAll('#phone-screen [data-theme-choice]')) {
+          item.setAttribute('aria-pressed', String(item === choice));
+        }
+        const name = choice.querySelector('b').textContent;
+        $('#cursor-status').textContent = '已切换到' + name + (saved ? '，所有存档共用。' : '，当前浏览器无法保存设置。');
+        return;
+      }
       const el = t.closest('[data-open-app],[data-back],[data-view],[data-mark-all],[data-msg-id],[data-tab],[data-group],[data-send-chat],[data-quick],[data-act]');
       if (!el) return;
 
