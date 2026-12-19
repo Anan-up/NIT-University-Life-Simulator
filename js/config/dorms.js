@@ -6,18 +6,15 @@
  *
  * 阶段1 的数据来源（两张图）：
  *   主表《NIT2026级新生住宿分配一览表》（白底）—— 默认楼号池 primary
- *   辅表《校园平面示意图 · 各学院学生住宿分布》（黑底）—— 兼容楼号池 compat
+ *   辅表《各学院学生住宿分布》（黑底）—— 兼容楼号池 compat
  *   两表冲突时以主表为准；辅表多出来的楼号放进 compat，默认不参与随机，
  *   只有分配模式 mode='union' 时才并入随机池（自动去重）。
  *
  * 楼栋性别（gender）怎么来的：
  *   主表 15 个学院把 1#-25# 中的 21 栋写进了男生或女生楼号池，直接反推；
  *   没在 main 表出现的 2#/5#/15#/24# 按辅表位置补齐：
- *     2# 男（辅表智能男池）、5# 女（辅表生化女池；辅表土木男池也写了 5#，
- *     与生化女生冲突，按女生楼处理并丢弃土木男生的这条兼容）、
- *     15# 女（辅表范蠡/国医女池）、24# 女（辅表数理/外语/传媒/教师教育女池）。
- *   结果：男生楼 13 栋（1,2,3,4,6,11,12,13,14,17,20,21,22），
- *         女生楼 12 栋（5,7,8,9,10,15,16,18,19,23,24,25）。
+ *     2# 男（旧「智能」合并行，仅作参考）、5# 男（土木）、15# 女（范蠡/国医）、24# 女（东校区）。
+ *   男生楼 14 栋，女生楼 11 栋。旧合并行不用于拆分后的两院抽签。
  *
  * 关于真实度与脱敏：
  *   - 楼号区间、四人间/六人间、上床下桌/上下铺、独立卫浴/公共卫浴、
@@ -46,7 +43,7 @@
         rule: '默认楼号池，primary 字段'
       },
       compat: {
-        name: '校园平面示意图 · 各学院学生住宿分布',
+        name: '各学院学生住宿分布',
         short: '各学院住宿分布（辅表）',
         rule: '两表冲突时以主表为准；辅表多出的楼号放 compat，mode=union 才启用'
       }
@@ -57,8 +54,8 @@
       '楼号 → 校区：1#-10# 西北校区，11#-21# 东南校区，22#-25# 东校区（两张图完全一致）。',
       '默认楼号池取《NIT2026级新生住宿分配一览表》（主表）；辅表《各学院学生住宿分布》与主表不一致的楼号放在 compat 兼容池，默认不参与随机。',
       '把分配模式切到「主池 + 兼容池」时，compat 会并入随机池（同校区内合并，去重后抽取）。',
-      '主表没写到的 2#/5#/15#/24# 按辅表补性别：2# 男，5#/15#/24# 女。',
-      '辅表土木男生写了 5#，但辅表生化女生也写了 5#；按女生楼处理，5# 只进生化女生兼容池，土木男生这条兼容丢弃（dorms.allocation.civil.male.dropped 有记录）。',
+      '主表未列出的 2#、5# 为男生楼，15#、24# 为女生楼。5# 只在土木男生兼容池中出现。',
+      '旧表将电气和智能制造合写为「智能」，无法按学院拆分旧楼号。两院在两种模式下都只使用 2026 级楼号。2# 仅保留地图和历史住宿信息。',
       'dormHistory 字段已预留：本阶段只写大一入学第 1 条，后续学年换宿舍由事件 push 新记录。'
     ],
 
@@ -143,12 +140,12 @@
      *   npcAnchors      该楼容易遇到的常驻 NPC（已按新楼栋性别调整）
      */
     list: [
-      // ——— 西北校区 1#-10#（男 1,2,3,4,6 ｜ 女 5,7,8,9,10）———
+      // ——— 西北校区 1#-10#（男 1,2,3,4,5,6 ｜ 女 7,8,9,10）———
       { id: 'd1',  no: 1,  name: '1号学生公寓',  campus: 'nw', gender: '男', capacity: 4, bedType: '上床下桌', bathroom: '独立卫浴', floors: 6, elevator: false, commuteBias: 0, morningBias: -0.01, circle: 'study', profile: 'study',  facilities: ['自助洗衣', '直饮水', '通宵自习室', '空调'], tags: ['四人间', '离教学楼近'], npcAnchors: [] },
-      { id: 'd2',  no: 2,  name: '2号学生公寓',  campus: 'nw', gender: '男', capacity: 4, bedType: '上床下桌', bathroom: '独立卫浴', floors: 6, elevator: false, commuteBias: 0, morningBias: -0.01, circle: 'study', profile: 'clean',  facilities: ['自助洗衣', '直饮水', '通宵自习室', '空调'], tags: ['四人间', '离教学楼近'], npcAnchors: [] },
+      { id: 'd2',  no: 2, referenceOnly: true,  name: '2号学生公寓',  campus: 'nw', gender: '男', capacity: 4, bedType: '上床下桌', bathroom: '独立卫浴', floors: 6, elevator: false, commuteBias: 0, morningBias: -0.01, circle: 'study', profile: 'clean',  facilities: ['自助洗衣', '直饮水', '通宵自习室', '空调'], tags: ['四人间', '离教学楼近'], npcAnchors: [] },
       { id: 'd3',  no: 3,  name: '3号学生公寓',  campus: 'nw', gender: '男', capacity: 6, bedType: '上下铺', bathroom: '公共卫浴', floors: 6, elevator: false, commuteBias: 1, morningBias: 0.01, circle: 'social', profile: 'gamer', facilities: ['楼层公共洗漱间', '自助饮水', '空调'], tags: ['六人间', '热闹'], npcAnchors: [] },
       { id: 'd4',  no: 4,  name: '4号学生公寓',  campus: 'nw', gender: '男', capacity: 6, bedType: '上下铺', bathroom: '公共卫浴', floors: 6, elevator: false, commuteBias: 1, morningBias: 0.01, circle: 'gamer',  profile: 'gamer',  facilities: ['楼层公共洗漱间', '自助饮水', '空调'], tags: ['六人间', '开黑'], npcAnchors: ['npc_he'] },
-      { id: 'd5',  no: 5,  name: '5号学生公寓',  campus: 'nw', gender: '女', capacity: 6, bedType: '上下铺', bathroom: '公共卫浴', floors: 6, elevator: false, commuteBias: 1, morningBias: 0.01, circle: 'sport',  profile: 'sport',  facilities: ['楼层公共洗漱间', '自助饮水', '空调'], tags: ['六人间', '离操场近'], npcAnchors: [] },
+      { id: 'd5',  no: 5,  name: '5号学生公寓',  campus: 'nw', gender: '男', capacity: 6, bedType: '上下铺', bathroom: '公共卫浴', floors: 6, elevator: false, commuteBias: 1, morningBias: 0.01, circle: 'sport',  profile: 'sport',  facilities: ['楼层公共洗漱间', '自助饮水', '空调'], tags: ['六人间', '离操场近'], npcAnchors: [] },
       { id: 'd6',  no: 6,  name: '6号学生公寓',  campus: 'nw', gender: '男', capacity: 6, bedType: '上下铺', bathroom: '公共卫浴', floors: 6, elevator: false, commuteBias: 1, morningBias: 0.01, circle: 'social', profile: 'social', facilities: ['楼层公共洗漱间', '自助饮水', '空调'], tags: ['六人间', '热闹'], npcAnchors: ['npc_zhou'] },
       { id: 'd7',  no: 7,  name: '7号学生公寓',  campus: 'nw', gender: '女', capacity: 6, bedType: '上下铺', bathroom: '独立卫浴', floors: 6, elevator: false, commuteBias: 1, morningBias: 0.02, circle: 'mixed',  profile: 'study',  facilities: ['自助洗衣', '自助打印机', '楼层自习区', '空调'], tags: ['六人间', '有自习区'], npcAnchors: [] },
       { id: 'd8',  no: 8,  name: '8号学生公寓',  campus: 'nw', gender: '女', capacity: 6, bedType: '上下铺', bathroom: '独立卫浴', floors: 6, elevator: false, commuteBias: 1, morningBias: 0.02, circle: 'mixed',  profile: 'mixed',  facilities: ['自助洗衣', '自助打印机', '楼层自习区', '空调'], tags: ['六人间', '有自习区'], npcAnchors: [] },
@@ -202,9 +199,9 @@
       },
       {
         collegeId: 'eea',
-        male:   { primary: ['d3', 'd4'], compat: ['d2', 'd6'] },
-        female: { primary: ['d10'], compat: ['d9'] },
-        note: '主表：男 3#/4#，女 10#；辅表「智能」大类男生另含 2#/6#、女生另含 9#。'
+        male:   { primary: ['d3', 'd4'], compat: [] },
+        female: { primary: ['d10'], compat: [] },
+        note: '2026 级男生 3#/4#，女生 10#。旧表「智能」合并行不参与本院分配。'
       },
       {
         collegeId: 'biz',
@@ -220,9 +217,9 @@
       },
       {
         collegeId: 'ime',
-        male:   { primary: ['d6'], compat: ['d2', 'd3', 'd4'] },
-        female: { primary: ['d10'], compat: ['d9'] },
-        note: '主表：男 6#，女 10#；辅表「智能」大类男生另含 2#/3#/4#、女生另含 9#。'
+        male:   { primary: ['d6'], compat: [] },
+        female: { primary: ['d10'], compat: [] },
+        note: '2026 级男生 6#，女生 10#。旧表「智能」合并行不参与本院分配。'
       },
       {
         collegeId: 'ie',
@@ -233,8 +230,8 @@
       {
         collegeId: 'chem',
         male:   { primary: ['d13', 'd14'], compat: ['d21'] },
-        female: { primary: ['d9'], compat: ['d5', 'd10'] },
-        note: '主表：男 13#/14#，女 9#；辅表生化男生另含 21#、女生为 5#/10#（与主表差 2 栋）。'
+        female: { primary: ['d9'], compat: ['d10'] },
+        note: '主表：男 13#/14#，女 9#；辅表生化男生另含 21#、女生另含 10#。'
       },
       {
         collegeId: 'arch',
@@ -244,9 +241,9 @@
       },
       {
         collegeId: 'civil',
-        male:   { primary: ['d1', 'd21'], compat: ['d6'], dropped: [{ dormId: 'd5', reason: '辅表土木男生写了 5#，但辅表生化女生也写了 5#，按女生楼处理并丢弃这条男生兼容' }] },
+        male:   { primary: ['d1', 'd21'], compat: ['d5', 'd6'] },
         female: { primary: ['d8'], compat: [] },
-        note: '主表：男 1#/21#，女 8#；辅表土木男生还写了 5#/6#，其中 5# 辅表同时是生化女生楼，按女生楼处理并丢弃该条男生兼容。'
+        note: '主表男生 1#（西北）或 21#（东南），女生 8#（西北）。辅表男生另含西北校区 5#/6#。'
       },
       {
         collegeId: 'dma',

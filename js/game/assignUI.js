@@ -195,13 +195,13 @@
     });
   }
 
-  function poolChip(id, type, dim) {
+  function poolChip(id, type) {
     const d = dormOf(id);
     const label = d ? d.no + '#' : id;
     const tip = (type === 'compat'
       ? '辅表兼容楼号（切到「主池 + 兼容池」才参与随机）'
       : '主表楼号（默认随机池）') + (d ? ' · ' + campusNameOf(d.campus) : '');
-    return '<span class="s1-chip ' + type + (dim ? ' dim' : '') + '" title="' + esc(tip) + '">' + esc(label) + '</span>';
+    return '<span class="s1-chip ' + type + '" title="' + esc(tip) + '">' + esc(label) + '</span>';
   }
 
   function refreshPoolBox() {
@@ -215,21 +215,23 @@
     function row(label, key, active) {
       const grp = pools[key];
       const chips =
-        grp.primary.map(function (id) { return poolChip(id, 'primary', false); }).join('') +
-        grp.compat.map(function (id) { return poolChip(id, 'compat', state.mode !== 'union'); }).join('');
+        grp.primary.map(function (id) { return poolChip(id, 'primary'); }).join('') +
+        (state.mode === 'union' ? grp.compat.map(function (id) { return poolChip(id, 'compat'); }).join('') : '');
+      const ids = state.mode === 'union' ? grp.union : grp.primary;
+      const campuses = [...new Set(ids.map(id=>campusNameOf(dormOf(id)?.campus)))].join(' / ');
       return '<div class="s1-pool-row' + (active ? ' active' : '') + '">' +
         '<span class="s1-pool-label">' + label + '</span>' +
-        (chips || '<span class="s1-chip">—</span>') +
+        (chips || '<span class="s1-chip">—</span>') + '<small>'+esc(campuses)+'</small>' +
         '</div>';
     }
 
     box.innerHTML =
       '<div class="s1-pool-head">' +
-        '<b>楼号池预览</b>' +
-        '<span>' + (state.mode === 'union' ? '主池 + 兼容池' : '仅主表池') + ' · 兼容 ' + compatTotal + ' 栋</span>' +
+        '<b>可分配宿舍</b>' +
+        '<span>' + (state.mode === 'union' ? '兼容模式 · 另 '+compatTotal+' 栋' : '2026 级新生') + '</span>' +
       '</div>' +
-      row('男寝池', 'male', state.gender === '男') +
-      row('女寝池', 'female', state.gender === '女') +
+      row('男生', 'male', state.gender === '男') +
+      row('女生', 'female', state.gender === '女') +
       crossCampusNote(pools);
   }
 

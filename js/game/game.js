@@ -552,6 +552,13 @@
       isPaused: function () { return apiPaused(); },
       pauseReason: function () { return Object.keys(paused); },
 
+      // 与普通日志和通知共用容量、序号及存档格式，不保存计时器或计划。
+      recordUpdate: function (text) {
+        if (!state || !text) return;
+        pushLog(state, {kind:'info',text});
+        phoneSys()?.push(state,{app:'system',kind:'digest',title:'校园动态',text,read:true});
+      },
+
       unlockedAt: unlockedAt,
 
       context: function () {

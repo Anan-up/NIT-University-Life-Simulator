@@ -3,7 +3,7 @@
  * ------------------------------------------------------------------
  * 本科目录 https://www.nyist.edu.cn/rcpy/bksjy.htm
  * 专业代码和名称核对 https://jwc.nyist.edu.cn/info/1051/10346.htm
- * code 保留前导零。legacyOnly 为旧版额外项，legacyCollegeId 仅兼容原学院组合。
+ * code 保留前导零。legacyOnly 为旧版额外项，legacyCollegeId 供旧版选项使用，previousCollegeId 仅识别旧档与旧报到链接。
  * 住宿池及学院顺序继续使用原住宿分配表，模拟课程及难度均为游戏设定。
  *
  * 字段说明（colleges[]）：
@@ -31,9 +31,9 @@
 
     /** 本阶段的数据来源与整理说明（UI 的「数据说明」区会读取） */
     sourceNotes: [
-      '54 个本科专业的学院归属与学制按 NIT 本科生教育页面列示。专业名称和代码依教务处目录校对。',
+      '54 个本科专业按 2026 级住宿表的 15 个学院报到，学制和专业代码沿用 NIT 本科目录。',
       '勾选「显示旧版选项」可选原版额外专业与旧学院组合。已存档的角色保留原有学院和住宿。',
-      '楼号池沿用游戏内的住宿分配表，课程与难度为模拟设定。五年制专业仍按四年八学期结算。'
+      '电气工程及其自动化、自动化归电气学院，机器人工程归智能制造学院，人工智能独立报到。五年制专业仍按四年八学期结算。'
     ],
 
     /** 新生的属性基线（阶段3 结算时使用） */
@@ -80,7 +80,7 @@
         id: 'cs', name: '计算机与软件学院', short: '计软',
         tags: ['工科', '通宵', '内卷'],
         intro: '机房灯常亮，竞赛和实习消息最灵通的一群人。',
-        majorIds: ['m_cs', 'm_se', 'm_data', 'm_ai', 'm_sec'],
+        majorIds: ['m_cs', 'm_se', 'm_data', 'm_sec'],
         startBonus: { gpa: 0.05, energy: -5 }
       },
       {
@@ -114,8 +114,8 @@
       {
         id: 'ime', name: '智能制造学院', short: '智造',
         tags: ['工科', '实训多', '早八多'],
-        intro: '从机械制图到传感器、电路和机器人，实训室里总有小组在赶进度。',
-        majorIds: ['m_mech', 'm_mold', 'm_sense', 'm_elec', 'm_auto', 'm_robot', 'm_ime'],
+        intro: '从机械制图到材料成型、传感器和机器人，实训室里总有小组在赶进度。',
+        majorIds: ['m_mech', 'm_mold', 'm_sense', 'm_robot', 'm_ime'],
         startBonus: { fitness: 4, gpa: 0.05 }
       },
       {
@@ -203,11 +203,11 @@
       { id: 'm_sec', collegeId: 'cs', code: '080911TK', name: '网络空间安全', degree: '工学', durationYears: 4, difficulty: 4, gpaWeight: 1.0, courseLoad: 'normal', examStyle: '闭卷 + 攻防实验', gradPaths: { kaoyan: 0.4, job: 0.5, civil: 0.25 }, tags: ['竞赛', 'CTF'], desc: '打比赛比上课更积极的一门专业。' },
       { id: 'm_iot', collegeId: 'ie', code: '080905', legacyCollegeId: 'cs', name: '物联网工程', degree: '工学', durationYears: 4, difficulty: 3, gpaWeight: 1.0, courseLoad: 'normal', examStyle: '闭卷 + 项目', gradPaths: { kaoyan: 0.3, job: 0.6, civil: 0.15 }, tags: ['嵌入式', '项目'], desc: '传感器、嵌入式、云平台，软硬都要碰。' },
 
-      { id: 'm_ai', collegeId: 'cs', code: '080717T', legacyCollegeId: 'ai', name: '人工智能', degree: '工学', durationYears: 4, difficulty: 5, gpaWeight: 0.9, courseLoad: 'heavy', examStyle: '闭卷 + 大作业', gradPaths: { kaoyan: 0.55, job: 0.4, civil: 0.1 }, tags: ['数学', '竞赛'], desc: '数学课不少，GPU 资源永远要抢。' },
+      { id: 'm_ai', collegeId: 'ai', code: '080717T', previousCollegeId: 'cs', name: '人工智能', degree: '工学', durationYears: 4, difficulty: 5, gpaWeight: 0.9, courseLoad: 'heavy', examStyle: '闭卷 + 大作业', gradPaths: { kaoyan: 0.55, job: 0.4, civil: 0.1 }, tags: ['数学', '竞赛'], desc: '数学课不少，GPU 资源永远要抢。' },
       { id: 'm_robot', collegeId: 'ime', code: '080803T', legacyCollegeId: 'ai', name: '机器人工程', degree: '工学', durationYears: 4, difficulty: 5, gpaWeight: 0.9, courseLoad: 'heavy', examStyle: '闭卷 + 实训', gradPaths: { kaoyan: 0.4, job: 0.5, civil: 0.1 }, tags: ['竞赛', '实训'], desc: '新工科专业，实验室里有会走路的东西。' },
 
-      { id: 'm_elec', collegeId: 'ime', code: '080601', legacyCollegeId: 'eea', name: '电气工程及其自动化', degree: '工学', durationYears: 4, difficulty: 4, gpaWeight: 0.95, courseLoad: 'heavy', examStyle: '闭卷 + 实验报告', gradPaths: { kaoyan: 0.3, job: 0.65, civil: 0.2 }, tags: ['电路', '实验'], desc: '强电弱电一起学，电网和工厂都要人。' },
-      { id: 'm_auto', collegeId: 'ime', code: '080801', legacyCollegeId: 'eea', name: '自动化', degree: '工学', durationYears: 4, difficulty: 4, gpaWeight: 1.0, courseLoad: 'normal', examStyle: '闭卷 + 课设', gradPaths: { kaoyan: 0.35, job: 0.55, civil: 0.15 }, tags: ['控制', '实验'], desc: '控制理论、单片机、PLC，什么都得会一点。' },
+      { id: 'm_elec', collegeId: 'eea', code: '080601', previousCollegeId: 'ime', name: '电气工程及其自动化', degree: '工学', durationYears: 4, difficulty: 4, gpaWeight: 0.95, courseLoad: 'heavy', examStyle: '闭卷 + 实验报告', gradPaths: { kaoyan: 0.3, job: 0.65, civil: 0.2 }, tags: ['电路', '实验'], desc: '强电弱电一起学，电网和工厂都要人。' },
+      { id: 'm_auto', collegeId: 'eea', code: '080801', previousCollegeId: 'ime', name: '自动化', degree: '工学', durationYears: 4, difficulty: 4, gpaWeight: 1.0, courseLoad: 'normal', examStyle: '闭卷 + 课设', gradPaths: { kaoyan: 0.35, job: 0.55, civil: 0.15 }, tags: ['控制', '实验'], desc: '控制理论、单片机、PLC，什么都得会一点。' },
 
       { id: 'm_biz', collegeId: 'biz', code: '120201K', name: '工商管理', degree: '管理学', durationYears: 4, difficulty: 2, gpaWeight: 1.1, courseLoad: 'light', examStyle: '案例 + 汇报', gradPaths: { kaoyan: 0.2, job: 0.65, civil: 0.35 }, tags: ['活动多', '商科'], desc: '战略、组织、人力都要学，小组作业很多。' },
       { id: 'm_fin', collegeId: 'biz', code: '120204', name: '财务管理', degree: '管理学', durationYears: 4, difficulty: 3, gpaWeight: 1.05, courseLoad: 'normal', examStyle: '闭卷 + 案例', gradPaths: { kaoyan: 0.25, job: 0.55, civil: 0.4 }, tags: ['考证', '商科'], desc: '初级会计、CPA，考证路线清晰。' },

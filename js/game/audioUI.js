@@ -264,6 +264,7 @@
     if(unread>oldUnread)cue('soft',1);
     if(sequence<=prev)return;
     for(const m of p.msgs.slice(0,sequence-prev)){
+      if(m.kind==='digest')continue;
       if(m.kind==='achievement'){
         const now=performance.now();
         clearTimeout(clickTimer);clearTimeout(feedbackTimer);
@@ -271,6 +272,7 @@
         lastAward=now;
       }else if(m.kind==='busy'||m.kind==='dial')cue('dial',4);
       else if(m.kind==='call'||m.group==='counselor'||m.kind==='alert'||cfg.important.includes(m.eventId)||
+              (m.kind==='event' && N.systems.event.get(m.eventId)?.type==='key')||
               (m.app==='food'&&m.kind==='notice'&&m.title.includes('外卖已送达')))cue('call',3);
       else if(m.app==='wechat')cue('soft',1);
       else cue('message',2);

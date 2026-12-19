@@ -22,7 +22,7 @@
   // 构建信息：阶段 0 只暴露版本号与加载清单，方便控制台排查
   NLGG.meta = {
     name: 'NIT 四年：大学生活模拟器',
-    version: '0.25.0',
+    version: '0.26.1',
     phase: 'UI',
     builtAt: '2026-12-19',
     loaded: []   // 每个配置文件加载后会 push 自己的名字

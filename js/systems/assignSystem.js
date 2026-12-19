@@ -170,7 +170,7 @@
               gender: g === 'male' ? '男' : '女',
               primary: pList,
               compat: cList,
-              primaryCampusName: pList.length ? pList[0].campusName : '',
+              primaryCampusName: [...new Set(pList.map(x=>x.campusName))].join(' / '),
               crossCampus: crossCampus
             });
           });
@@ -210,6 +210,16 @@
         return { ok: errors.length === 0, errors: errors, college: college, major: major, gender: gender };
       },
 
+      // 仅新开局时处理旧报到链接。恢复存档走原档案，不在这里改写。
+      entryOptions: function (opts, restart = false) {
+        const major = api.getMajor(opts.majorId);
+        const moved = !!major?.previousCollegeId && major.previousCollegeId === opts.collegeId;
+        if (!moved && !restart) return opts;
+        const next = {...opts, collegeId:moved ? major.collegeId : opts.collegeId};
+        if (next.fixedDormId && !api.poolOf(next)?.used.includes(next.fixedDormId)) next.fixedDormId = null;
+        return next;
+      },
+
       /** 当前可用的楼号池（mode='primary' 只用主表；'union' 合并兼容池） */
       poolOf: function (opts) {
         const o = opts || {};
@@ -234,7 +244,7 @@
        *          mode?:'primary'|'union', fixedDormId?:string}} opts
        */
       assign: function (opts) {
-        const o = opts || {};
+        const o = api.entryOptions(opts || {});
         const sel = api.validateSelection(o);
         if (!sel.ok) return { ok: false, error: sel.errors[0], errors: sel.errors };
 

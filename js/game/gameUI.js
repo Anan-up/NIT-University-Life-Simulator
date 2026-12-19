@@ -30,6 +30,7 @@
 
   const SLOT_LABELS = { morning: '上午', afternoon: '下午', evening: '晚上', weekend: '周末' };
 
+  let planner;
   let current = null;
   let sourceLabel = '默认档案';
   let busy = false;
@@ -74,6 +75,11 @@
     buildGotoSelect();
     bindMapEvents();
     bindDomEvents();
+    planner = NLGG.game.createWeekPlan({
+      state:()=>current, blocked:()=>busy || !$('#s3-modal').hidden,
+      render:renderAll, actions:renderActs, arrived:showArrivedBar, report:handleReports,
+      format:fmtDeltas, log:renderLog, save:autosave, toast
+    });
     NLGG.game.mobilityUI.bind(moveTo, () => busy, toast, previewHover);
 
     const initial = resolveInitialPlayer();
@@ -215,6 +221,7 @@
     renderCourse();
     renderSettle();
     renderNpcs();
+    planner.paint();
     renderActs();
     renderLog();
     const goto = $('#sel-goto');
@@ -520,7 +527,8 @@
       if(id==='act_life_plan'||id==='act_life_sponsor')return member;
       return true;
     });
-    if (!opts.length) {
+    const {visible,more} = planner.recommend(opts);
+    if (!opts.length && !visible.length) {
       const notMyDorm = node.type === 'dorm' && node.id !== current.dorm;
       box.innerHTML = '<div class="s3-act-empty">' + (notMyDorm
         ? '这不是你的宿舍（你的宿舍是 ' + esc(NLGG.game.state.dormLabel()) + '）。宿舍类活动只在自己宿舍可做，回宿舍后再看。'
@@ -531,10 +539,12 @@
     box.scrollTop = 0;
     const cats = NLGG.systems.activity.categories();
     // 仅排列视图副本，保留同类活动的配置顺序。
-    opts.sort((a,b)=>Number(b.ok)-Number(a.ok));
-    box.innerHTML = opts.map(function (o) {
+    more.sort((a,b)=>Number(b.ok)-Number(a.ok));
+    const row = function (o) {
       const act = o.activity;
       const cat = cats[act.category] || { name: act.category, color: '#64748b' };
+      const trip = o.trip;
+      const travel = trip ? NLGG.systems.map.getNode(o.target).name+' · '+trip.cost+' 分钟'+(trip.fare?' · ¥'+trip.fare:'') : '';
       const reason = o.reasons.join('；');
       const ok = o.ok;
       return '<div class="s2-act s3-act ' + (ok ? 'is-ok' : 'is-no') + '">' +
@@ -544,17 +554,25 @@
             '<b>' + esc(act.name + (ok && act.id === 'act_class' ? ' · ' + (NLGG.game.engine.context().scheduledClass?.name || act.name) : '')) + '</b>' +
             '<span class="tag">' + esc(cat.name) + '</span>' +
             (ok
-              ? '<span class="pill ok">可执行</span>'
+              ? '<span class="pill ok">' + (act.cost.money ? '¥'+act.cost.money : act.cost.time>1 ? act.cost.time+' 格' : '可执行') + '</span>'
               : '<span class="pill warn" title="' + esc(reason) + '">' + esc(o.reasons[0] || '不可执行') + '</span>') +
           '</summary>' +
           '<div class="s2-act-desc">' + esc(act.desc) + (reason?' · '+esc(reason):'') + '</div>' +
           '<div class="s2-act-meta">' + esc(costText(act)) + ' · ' + esc(effectsText(act)) + ' · 仅 ' + esc(slotsText(act.slots)) + '</div></details>' +
+          (trip ? '<small class="plan-route">'+esc(travel)+'</small>' : '') +
         '</div>' +
         '<button class="btn s2-act-btn ' + (ok ? 'is-go' : '') + '" type="button" data-act="' + act.id + '" ' +
-          (ok ? '' : 'disabled') + ' title="' + esc(ok ? ('执行「' + act.name + '」') : reason) + '">' +
-          (ok ? '执行' : '不可做') + '</button>' +
+          (trip ? 'data-travel="'+esc(o.target)+'" ' : '') +
+          (ok ? '' : 'disabled') + ' title="' + esc(ok ? (travel+' 执行「' + act.name + '」') : reason) + '">' +
+          (trip ? (act.id==='act_class'?'去上课':'去执行') : ok ? '执行' : '不可做') + '</button>' +
       '</div>';
-    }).join('');
+    };
+    const otherDorm = node.type === 'dorm' && node.id !== current.dorm;
+    const hasClass = NLGG.game.engine.context().scheduledClass;
+    box.innerHTML = (otherDorm ? '<small>你的宿舍是 '+esc(NLGG.game.state.dormLabel())+'，可前往其他地点。</small>' : '') +
+      (hasClass ? '<small class="plan-warning">本时段有课，做其他活动会缺课</small>' : '') +
+      visible.map(row).join('') +
+      (more.length ? '<details class="plan-more"><summary>更多 · '+more.length+' 项</summary>'+more.map(row).join('')+'</details>' : '');
   }
 
   // —————————————————— 人物面板 / 事件弹窗 ——————————————————
@@ -794,8 +812,27 @@
     showModal(html);
     const body = $('#s3-modal-body');
     if (!body) return;
-    const closeBtn = body.querySelector('[data-close]');
-    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    const resume = planner.takeResume(pending);
+    // 周末有待选事件时先显示事件。跨学期后仍提供原结算明细入口，包括读档后。
+    const term = pending.ctx?.termIndex !== current.termIndex &&
+      current.recentReports?.find(r=>r.type==='term' && r.termIndex===pending.ctx?.termIndex);
+    if (term && !current.ended) {
+      const next = body.querySelector('[data-close]');
+      next.textContent = '查看学期结算';
+      next.addEventListener('click',()=>showTermModal(term));
+    }
+    if (resume && !current.ended) {
+      const button = document.createElement('button');
+      button.className = 'btn primary';
+      button.type = 'button';
+      button.id = 'plan-resume';
+      button.textContent = resume === 'week' ? '继续周计划' : '继续快进';
+      button.onclick = ()=>{closeModal();planner.begin(resume);};
+      const manual = body.querySelector('[data-close]');
+      manual.textContent = '转手动';
+      manual.classList.remove('primary');
+      manual.after(button);
+    }
     const endingBtn = body.querySelector('[data-show-ending]');
     if (endingBtn) endingBtn.addEventListener('click', function () { closeModal(); showEndingModal(); });
   }
@@ -896,15 +933,17 @@
     moveTo(c.nodeId,{thenAct:'act_class',course:c.id});
   }
 
-  function doAct(id) {
+  function doAct(id, beforeTrip) {
     if (busy || !current) return;
     if (current.ended) { toast('四年已经结束，点「手机 → 系统 → 新生报到」再来一次'); return; }
+    const before = beforeTrip || {...current.attrs};
     const res = NLGG.game.engine.act(id);
     if (!res.ok) {
       toast((res.reasons && res.reasons[0]) || '现在不能做这个活动', 'err');
       if (res.pendingEvent) showEventModal(res.pendingEvent);
       return;
     }
+    planner.feedback(res,before);
     renderAll(id);
     const isLate = !!(res.late && res.late.late);
     toast('完成「' + (res.course?.name || res.activity.name) + '」：' + (fmtDeltas(res.deltas) || '无属性变化') +
@@ -916,12 +955,14 @@
   function doWait() {
     if (busy || !current) return;
     if (current.ended) return;
+    const before = {...current.attrs};
     const res = NLGG.game.engine.wait();
     if (!res.ok) {
       toast((res.reasons && res.reasons[0]) || '现在不能跳过', 'err');
       if (res.pendingEvent) showEventModal(res.pendingEvent);
       return;
     }
+    planner.feedback(res,before);
     renderAll();
     toast(res.pendingEvent ? '跳过本时段 · 触发事件' : '跳过本时段', '');
     handleReports(res);
@@ -1152,6 +1193,7 @@
     modalLocked = false;
     closeModal();
     if (NLGG.game.phoneUI && NLGG.game.phoneUI.onStateReplaced) NLGG.game.phoneUI.onStateReplaced();
+    planner.reset();
     current = res.state;
     sourceLabel = label;
     busy = false;
@@ -1198,12 +1240,24 @@
 
   function showRestartConfirm() {
     if (!current) return;
+    const entry = NLGG.systems.assign.entryOptions({
+      collegeId: current.college,
+      majorId: current.major,
+      gender: current.gender,
+      seed: current.seed,
+      challengeId: current.challenge?.id,
+      fixedDormId: current.poolSource==='fixed'?current.dormHistory[0]?.dormId:null,
+      mode: current.poolMode === 'union' ? 'union' : 'primary'
+    }, true);
+    const collegeName = NLGG.systems.assign.getCollege(entry.collegeId)?.name || current.collegeName;
+    const changed = entry.collegeId !== current.college || (current.poolSource==='fixed' && !entry.fixedDormId);
     const html =
       '<div class="s3m-kicker">重新开始</div>' +
       '<div class="s3m-title">重开四年？</div>' +
-      '<p class="s3m-sub">用同一份档案（' + esc(current.collegeName || '') + ' · ' + esc(current.majorName || '') +
+      '<p class="s3m-sub">使用报到信息（' + esc(collegeName || '') + ' · ' + esc(current.majorName || '') +
         ' · ' + esc(current.gender) + '生 · seed ' + esc(current.seed) + '）从大一上第 1 周重新开始：</p>' +
       '<ul class="s3m-lines">' +
+        (changed ? '<li>原档案使用旧版分配，重开将按 2026 级规则重新匹配学院与宿舍。</li>' : '') +
         '<li>时间、属性、事件历史、NPC 好感、去向与结局全部回到初始状态；</li>' +
         '<li>手动存档「存档 1~3」不受影响；自动存档会在重开后被新进度覆盖；</li>' +
         '<li>想保留当前进度，请先点「手机 → 存档」保存到手动档位。</li>' +
@@ -1219,15 +1273,7 @@
     const ok = body.querySelector('[data-do-restart]');
     if (!ok) return;
     ok.addEventListener('click', function () {
-      const r = NLGG.game.engine.restart({
-        collegeId: current.college,
-        majorId: current.major,
-        gender: current.gender,
-        seed: current.seed,
-        challengeId: current.challenge?.id,
-        fixedDormId: current.poolSource==='fixed'?current.dormHistory[0]?.dormId:null,
-        mode: current.poolMode === 'union' ? 'union' : 'primary'
-      });
+      const r = NLGG.game.engine.restart(entry);
       if (!r.ok) { toast(r.error || '重开失败', 'err'); return; }
       NLGG.game.engine.setAutoEvents(false);
       applyLoadedState({ state: r.state, ended: false }, '重新报到 · 同档案');
@@ -1356,6 +1402,7 @@
     if (targetId === current.nodeId) { toast('你已经在这里了'); return; }
 
     if (NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
+    const beforeTrip = {...current.attrs};
     const res = NLGG.game.engine.moveTo(targetId);
     if (!res.ok) { toast(res.error || '移动失败', 'err'); return; }
     NLGG.audioUI?.depart(current,res.lastMove);
@@ -1387,10 +1434,11 @@
       toast('到达 ' + toNode.name + ' · 用时 ' + res.cost + ' 分钟' + (res.crossCampus ? '（跨校区）' : ''), 'ok');
       if (opts && opts.thenAct) {
         if (opts.career) {
-          if (NLGG.systems.career.status(current)?.actionId===opts.thenAct) doAct(opts.thenAct);
+          if (NLGG.systems.career.status(current)?.actionId===opts.thenAct) doAct(opts.thenAct,beforeTrip);
         } else if (opts.course) {
-          if (NLGG.game.engine.context().scheduledClass?.id === opts.course) doAct(opts.thenAct);
-        } else setTimeout(function () { doAct(opts.thenAct); }, 140);
+          if (NLGG.game.engine.context().scheduledClass?.id === opts.course) doAct(opts.thenAct,beforeTrip);
+        } else if (opts.quick) doAct(opts.thenAct,beforeTrip);
+        else setTimeout(function () { doAct(opts.thenAct,beforeTrip); }, 140);
       }
     }
 
@@ -1450,7 +1498,12 @@
           return;
         }
         if (!btn.hasAttribute('data-act')) return;
-        doAct(btn.getAttribute('data-act'));
+        const id = btn.getAttribute('data-act');
+        if (btn.dataset.travel) {
+          if (id === 'act_class') return goClass();
+          return moveTo(btn.dataset.travel,{thenAct:id,quick:true});
+        }
+        doAct(id);
       });
     }
 

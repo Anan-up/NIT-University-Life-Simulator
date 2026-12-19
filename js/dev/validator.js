@@ -43,7 +43,7 @@
       C.colleges.forEach(function (c) {
         if (collegeIds[c.id]) errors.push('学院 id 重复：' + c.id);
         collegeIds[c.id] = c;
-        if (!c.majorIds || c.majorIds.length < 2) warnings.push('学院「' + c.name + '」专业少于 2 个');
+        if (!C.majors.some(m => m.collegeId === c.id && !m.legacyOnly)) errors.push('学院「' + c.name + '」没有可供新生选择的专业');
       });
       const majorIds = {};
       const codes = new Set();
@@ -54,6 +54,7 @@
           if (!/^\d{6}[A-Z]*$/.test(m.code) || codes.has(m.code)) errors.push('专业代码缺失或重复：' + m.name);
           codes.add(m.code);
         }
+        if (m.previousCollegeId && !collegeIds[m.previousCollegeId]) errors.push('历史存档学院不存在：' + m.name);
         if (m.legacyCollegeId && !collegeIds[m.legacyCollegeId]) errors.push('旧版学院不存在：' + m.name);
         if (!collegeIds[m.collegeId]?.majorIds.includes(m.id)) errors.push('学院未列出专业：' + m.name);
         if (!collegeIds[m.collegeId]) errors.push('专业「' + m.name + '」引用了不存在的学院：' + m.collegeId);
@@ -169,7 +170,7 @@
             compatPairs++;
           }
 
-          // 被丢弃的辅表楼号（如土木男生 5#）也要保证引用的楼栋存在，便于文档追溯
+          // 被丢弃的辅表楼号也要保证引用的楼栋存在，便于文档追溯
           (grp.dropped || []).forEach(function (x) {
             if (!dormIndex[x.dormId]) errors.push('分配表 dropped 引用了不存在的宿舍：' + x.dormId);
           });
@@ -187,7 +188,8 @@
         if (!allocByCollege[c.id]) errors.push('学院「' + c.name + '」没有宿舍分配规则');
       });
       DR.list.forEach(function (d) {
-        if (!usedDorm[d.id]) warnings.push('宿舍 ' + d.id + ' 未被任何学院的分配表引用');
+        if (d.referenceOnly && usedDorm[d.id]) errors.push('仅作历史参考的楼栋参与了分配：' + d.id);
+        if (!usedDorm[d.id] && !d.referenceOnly) warnings.push('宿舍 ' + d.id + ' 未被任何学院的分配表引用');
       });
       summary.dormCompatPairs = compatPairs;
 
