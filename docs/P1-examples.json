@@ -1,0 +1,310 @@
+[
+  {
+    "major": "计算机科学与技术",
+    "plan": {
+      "version": 1,
+      "majorId": "m_cs",
+      "collegeId": "cs",
+      "termIndex": 1,
+      "homeNodeId": "se_teach14",
+      "shared": false,
+      "story": "code",
+      "grid": [
+        [
+          {
+            "id": "m_cs-1-0-0",
+            "dayIndex": 0,
+            "dayLabel": "周一",
+            "slot": "morning",
+            "kind": "major",
+            "type": "专业课",
+            "name": "程序设计基础",
+            "building": 14,
+            "nodeId": "se_teach14",
+            "campus": "se",
+            "place": "东南校区 14#教学楼"
+          },
+          {
+            "id": "m_cs-1-0-1",
+            "dayIndex": 0,
+            "dayLabel": "周一",
+            "slot": "afternoon",
+            "kind": "major",
+            "type": "专业课",
+            "name": "程序设计基础习题课",
+            "building": 14,
+            "nodeId": "se_teach14",
+            "campus": "se",
+            "place": "东南校区 14#教学楼"
+          },
+          null
+        ],
+        [
+          null,
+          {
+            "id": "m_cs-1-1-1",
+            "dayIndex": 1,
+            "dayLabel": "周二",
+            "slot": "afternoon",
+            "kind": "practice",
+            "type": "上机",
+            "name": "代码大作业",
+            "building": 14,
+            "nodeId": "se_teach14",
+            "campus": "se",
+            "place": "东南校区 14#教学楼"
+          },
+          null
+        ],
+        [
+          {
+            "id": "m_cs-1-2-0",
+            "dayIndex": 2,
+            "dayLabel": "周三",
+            "slot": "morning",
+            "kind": "public",
+            "type": "公共课",
+            "name": "高等数学",
+            "building": 17,
+            "nodeId": "teach_17",
+            "campus": "e",
+            "place": "东校区 17#教学楼"
+          },
+          null,
+          null
+        ],
+        [
+          null,
+          {
+            "id": "m_cs-1-3-1",
+            "dayIndex": 3,
+            "dayLabel": "周四",
+            "slot": "afternoon",
+            "kind": "public",
+            "type": "公共课",
+            "name": "职业发展",
+            "building": 1,
+            "nodeId": "nw_teach1",
+            "campus": "nw",
+            "place": "西北校区 1#教学楼"
+          },
+          null
+        ],
+        [
+          {
+            "id": "m_cs-1-4-0",
+            "dayIndex": 4,
+            "dayLabel": "周五",
+            "slot": "morning",
+            "kind": "major",
+            "type": "专业课",
+            "name": "数据结构",
+            "building": 14,
+            "nodeId": "se_teach14",
+            "campus": "se",
+            "place": "东南校区 14#教学楼"
+          },
+          null,
+          null
+        ]
+      ],
+      "progress": {
+        "attended": 0,
+        "late": 0,
+        "practice": 0
+      },
+      "lastClass": null
+    },
+    "event": {
+      "id": "ev_p1_code_t1",
+      "story": "code",
+      "title": "蓝屏也算蓝色主题吗",
+      "desc": "上台前，组长电脑蓝屏。最后一次提交叫“最终版真的不改了”，群里同名压缩包还有六个。",
+      "type": "chain",
+      "grade": 1,
+      "term": 1,
+      "slots": [
+        "morning",
+        "afternoon"
+      ],
+      "chance": 1,
+      "once": true,
+      "phone": {
+        "app": "wechat",
+        "group": "class"
+      },
+      "choices": [
+        {
+          "text": "帮组长修电脑",
+          "effects": {
+            "social": 2,
+            "energy": -2
+          },
+          "result": "拔下外接设备重启，投影亮了。全组把你置顶为技术支持。"
+        },
+        {
+          "text": "换备用机讲代码",
+          "effects": {
+            "mood": 2,
+            "energy": -2
+          },
+          "result": "你边讲边跑备用版，老师说这才叫有预案。"
+        }
+      ]
+    }
+  },
+  {
+    "major": "广播电视编导",
+    "plan": {
+      "version": 1,
+      "majorId": "m_bd",
+      "collegeId": "comm",
+      "termIndex": 1,
+      "homeNodeId": "teach_20",
+      "shared": false,
+      "story": "film",
+      "grid": [
+        [
+          {
+            "id": "m_bd-1-0-0",
+            "dayIndex": 0,
+            "dayLabel": "周一",
+            "slot": "morning",
+            "kind": "major",
+            "type": "专业课",
+            "name": "视听语言",
+            "building": 20,
+            "nodeId": "teach_20",
+            "campus": "e",
+            "place": "东校区 20#教学楼"
+          },
+          {
+            "id": "m_bd-1-0-1",
+            "dayIndex": 0,
+            "dayLabel": "周一",
+            "slot": "afternoon",
+            "kind": "major",
+            "type": "专业课",
+            "name": "视听语言习题课",
+            "building": 20,
+            "nodeId": "teach_20",
+            "campus": "e",
+            "place": "东校区 20#教学楼"
+          },
+          null
+        ],
+        [
+          null,
+          {
+            "id": "m_bd-1-1-1",
+            "dayIndex": 1,
+            "dayLabel": "周二",
+            "slot": "afternoon",
+            "kind": "public",
+            "type": "公共课",
+            "name": "职业发展",
+            "building": 1,
+            "nodeId": "nw_teach1",
+            "campus": "nw",
+            "place": "西北校区 1#教学楼"
+          },
+          null
+        ],
+        [
+          null,
+          {
+            "id": "m_bd-1-2-1",
+            "dayIndex": 2,
+            "dayLabel": "周三",
+            "slot": "afternoon",
+            "kind": "practice",
+            "type": "拍摄",
+            "name": "校园短片拍摄",
+            "building": 20,
+            "nodeId": "teach_20",
+            "campus": "e",
+            "place": "东校区 20#教学楼"
+          },
+          null
+        ],
+        [
+          {
+            "id": "m_bd-1-3-0",
+            "dayIndex": 3,
+            "dayLabel": "周四",
+            "slot": "morning",
+            "kind": "public",
+            "type": "公共课",
+            "name": "大学英语",
+            "building": 19,
+            "nodeId": "teach_19",
+            "campus": "e",
+            "place": "东校区 19#教学楼"
+          },
+          null,
+          null
+        ],
+        [
+          {
+            "id": "m_bd-1-4-0",
+            "dayIndex": 4,
+            "dayLabel": "周五",
+            "slot": "morning",
+            "kind": "major",
+            "type": "专业课",
+            "name": "纪录片创作",
+            "building": 20,
+            "nodeId": "teach_20",
+            "campus": "e",
+            "place": "东校区 20#教学楼"
+          },
+          null,
+          null
+        ]
+      ],
+      "progress": {
+        "attended": 0,
+        "late": 0,
+        "practice": 0
+      },
+      "lastClass": null
+    },
+    "event": {
+      "id": "ev_p1_film_t1",
+      "story": "film",
+      "title": "全校都在给你配音",
+      "desc": "镜头刚对准主角，校园广播响了。收音里最清楚的一句是“下面播送失物招领”。",
+      "type": "chain",
+      "grade": 1,
+      "term": 1,
+      "slots": [
+        "morning",
+        "afternoon"
+      ],
+      "chance": 1,
+      "once": true,
+      "phone": {
+        "app": "wechat",
+        "group": "class"
+      },
+      "choices": [
+        {
+          "text": "找同学补录对白",
+          "effects": {
+            "social": 2,
+            "energy": -2
+          },
+          "result": "大家钻进空教室配音，收音终于干净了。"
+        },
+        {
+          "text": "把广播剪成开场",
+          "effects": {
+            "mood": 2,
+            "energy": -2
+          },
+          "result": "主角顺势开始找饭卡，作业多了一条故事线。"
+        }
+      ]
+    }
+  }
+]
