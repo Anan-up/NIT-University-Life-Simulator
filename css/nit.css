@@ -196,19 +196,19 @@ body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
 }
 
 /* 奶蛙，原仓库 normal_select 为普通指针。系统指针保底。 */
-:root {--na-normal:url("../assets/cursors/pointer.cur") 3 3, auto;
- --na-link:url("../assets/cursors/link_select.cur") 3 3, pointer;
- --na-text:url("../assets/cursors/handwriting.cur") 3 3, text;
- --na-help:url("../assets/cursors/help_select.cur") 3 3, help;
- --na-wait:url("../assets/cursors/busy.cur") 14 26, wait}
+:root {--na-normal:url("../assets/cursors/pointer.cur") 7 7, auto;
+ --na-link:url("../assets/cursors/link_select.cur") 7 7, pointer;
+ --na-text:url("../assets/cursors/handwriting.cur") 7 7, text;
+ --na-help:url("../assets/cursors/help_select.cur") 7 7, help;
+ --na-wait:url("../assets/cursors/busy.cur") 28 52, wait}
 html,body,dialog {cursor:var(--na-normal)}
 body :is(button:enabled,a[href],summary,select,label[for],input[type=radio],input[type=checkbox],input[type=range],[role=button]) {cursor:var(--na-link)!important}
 body :is(textarea,input:not([type]),input[type=text],input[type=number],input[type=search],[contenteditable=true]) {cursor:var(--na-text)!important}
 body :is(abbr[title],[data-help],.hint[title],.s2-tag[title],#s3-plan,#s3-campus,[data-map-action=debug]) {cursor:var(--na-help)!important}
-body #map {cursor:url("../assets/cursors/move.cur") 24 24, grab}
+body #map {cursor:url("../assets/cursors/move.cur") 48 48, grab}
 body #map.map-debug {cursor:crosshair}
 body #map[style*="pointer"] {cursor:var(--na-link)!important}
-body #map[style*="grab"] {cursor:url("../assets/cursors/move.cur") 24 24, grabbing!important}
+body #map[style*="grab"] {cursor:url("../assets/cursors/move.cur") 48 48, grabbing!important}
 body :is([aria-busy=true],.is-loading),body #map[aria-busy=true],body #map.is-moving {cursor:var(--na-wait)!important}
 
 .play .map-controls {background:#f3f8f9}

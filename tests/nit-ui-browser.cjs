@@ -58,7 +58,7 @@ const start=file('index.html')+'?college=cs&major=m_cs&seed=2026';
       }
       return results;
     });
-    assert(shapes.every(([w,h])=>w===48&&h===48));
+    assert(shapes.every(([w,h])=>w===96&&h===96));
     const cursor=q=>p.locator(q).first().evaluate(el=>getComputedStyle(el).cursor);
     for(const [q,n,sys] of [['body','pointer','auto'],['#btn-save','link_select','pointer'],['#game-seed','handwriting','text'],['#map','move','grab'],['#s3-campus','help_select','help']]){
       const style=await cursor(q);assert(style.includes(n+'.cur')&&style.endsWith(sys),q+' '+style);
