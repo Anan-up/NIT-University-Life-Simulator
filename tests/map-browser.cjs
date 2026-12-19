@@ -48,6 +48,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
       if(id!=='se_teach14')await btn('reset');
       pt=await point(x,y);await p.mouse.click(...pt);
       assert.equal(await state(),id);
+      if(await p.isVisible('.plan-more > summary'))await p.click('.plan-more > summary');
       assert((await p.locator('#s3-acts').innerText()).includes(text),id+' 活动');
       console.log('PASS 点击到达',id,text);
     }

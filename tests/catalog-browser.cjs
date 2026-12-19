@@ -9,7 +9,7 @@ const assign=pathToFileURL(path.resolve(__dirname,'../assign.html')).href;
   const errors=[];p.on('pageerror',error=>errors.push(error.message));
   const choose=(college,major)=>p.selectOption('#sel-college',college).then(()=>p.selectOption('#sel-major',major));
   await p.goto(assign);
-  assert.equal(await p.locator('#sel-college option').count(),13);
+  assert.equal(await p.locator('#sel-college option').count(),15);
   const records=await p.evaluate(()=>{
    const out=[],el=id=>document.getElementById(id),select=(id,v)=>{el(id).value=v;el(id).dispatchEvent(new Event('change'));};
    for(const c of el('sel-college').options){
@@ -30,7 +30,7 @@ const assign=pathToFileURL(path.resolve(__dirname,'../assign.html')).href;
   });
   assert.equal(records.length,54);assert.equal(new Set(records.map(r=>r[2])).size,54);
   assert.deepEqual(records.filter(r=>r[3]===5).map(r=>r[1]).sort(),['m_arch','m_heritage','m_plan','m_tcm']);
-  for(const [id,school] of Object.entries({m_iot:'ie',m_ai:'cs',m_robot:'ime',m_elec:'ime',m_auto:'ime'})){
+  for(const [id,school] of Object.entries({m_iot:'ie',m_ai:'ai',m_robot:'ime',m_elec:'eea',m_auto:'eea'})){
    assert.equal(records.find(r=>r[1]===id)[0],school);
   }
   assert.equal(await p.evaluate(()=>NLGG.dev.validator.run().errors.length),0);
