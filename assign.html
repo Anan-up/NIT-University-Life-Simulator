@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>南理工四年：大学生活模拟器 · 阶段1 新生报到（存档页）</title>
+  <title>南理工四年 · 新生报到</title>
   <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/calibration.css">
   <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/challenges.css">
+  <link rel="stylesheet" href="css/audio.css">
 </head>
 <body>
   <div class="app">
@@ -14,11 +17,12 @@
         <div class="logo">南</div>
         <div class="brand-text">
           <h1>南理工四年：大学生活模拟器</h1>
-          <p class="sub">南阳理工学院 · 2D 校园生活模拟 · <span class="badge">阶段 1：专业选择与初始宿舍分配（存档页）</span></p>
+          <p class="sub">南阳理工学院 · 新生报到 · <span class="badge">标准模式与七项挑战</span></p>
         </div>
       </div>
       <div class="topbar-actions">
-        <a class="btn ghost" href="index.html">进入校园（阶段 3）</a>
+        <button type="button" class="btn ghost" id="audio-open" aria-haspopup="dialog">声音</button>
+        <a class="btn ghost" href="index.html">返回校园</a>
         <a class="btn ghost" href="dev.html">阶段 0 调试台</a>
         <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
       </div>
@@ -74,13 +78,18 @@
           </div>
 
           <label class="field s1-gap" for="inp-seed">
-            <span>种子 seed（同学院 + 同性别 + 同 seed → 同一结果）</span>
+            <span>⑤ 开局种子</span>
             <div class="s1-seed">
               <input id="inp-seed" type="text" value="2026" maxlength="24" autocomplete="off" spellcheck="false">
-              <button id="btn-random-seed" class="btn" type="button">换一个</button>
+              <button id="btn-random-seed" class="btn" type="button">随机生成</button>
             </div>
           </label>
 
+          <label class="field s1-gap" for="sel-challenge">
+            <span>⑥ 游戏模式</span>
+            <select id="sel-challenge"><option value="">标准模式</option></select>
+          </label>
+          <div id="challenge-preview" aria-live="polite"></div>
           <!-- 当前学院男女楼号池预览（主池 + 兼容池） -->
           <div id="pool-box" class="s1-pool"></div>
 
@@ -146,7 +155,7 @@
     </main>
 
     <footer class="footer">
-      <span>阶段 1 存档页：学院+专业配置 · 男/女楼号池 · 楼号→校区 · seed 随机/固定分配 · dormHistory 预留（主界面见 index.html）</span>
+      <span>复现开局时请使用相同的种子、专业、性别、楼号池和分配方式。</span>
       <span id="build-info"></span>
     </footer>
   </div>
@@ -157,20 +166,29 @@
   <script src="js/core/ns.js"></script>
   <!-- 2) 配置（纯数据；阶段1 只改了 colleges / dorms） -->
   <script src="js/config/colleges.js"></script>
+  <script src="js/config/academics.js"></script>
   <script src="js/config/dorms.js"></script>
   <script src="js/config/mapData.js"></script>
+  <script src="js/config/mapCalibration.js"></script>
+  <script src="js/config/mapOverrides.js"></script>
   <script src="js/config/campusMap.js"></script>
   <script src="js/config/activities.js"></script>
   <script src="js/config/events.js"></script>
   <script src="js/config/npcs.js"></script>
   <script src="js/config/timeline.js"></script>
+  <script src="js/config/campusLife.js"></script>
+  <script src="js/config/challenges.js"></script>
   <!-- 3) 系统（阶段1 用到 dorm / map / assign；assignSystem 依赖 dormSystem） -->
   <script src="js/systems/dormSystem.js"></script>
   <script src="js/systems/campusMapSystem.js"></script>
+  <script src="js/game/mapCalibrationUI.js"></script>
   <script src="js/systems/mapSystem.js"></script>
   <script src="js/systems/assignSystem.js"></script>
   <!-- 4) 开发工具 + 阶段1 界面 -->
   <script src="js/dev/validator.js"></script>
   <script src="js/game/assignUI.js"></script>
+  <script src="js/config/audio.js"></script>
+  <script src="js/systems/audioManager.js"></script>
+  <script src="js/game/audioUI.js"></script>
 </body>
 </html>

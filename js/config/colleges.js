@@ -64,6 +64,7 @@
       job: 0,        // 就业准备
       civil: 0,      // 考公备考
       startup: 0,    // 创业 / 自由职业进度（阶段5）
+      teacher: 0,
       thesis: 0      // 毕业设计进度
     },
 
@@ -82,6 +83,7 @@
       job: { min: 0, max: 100 },
       civil: { min: 0, max: 100 },
       startup: { min: 0, max: 100 },
+      teacher: { min: 0, max: 100 },
       thesis: { min: 0, max: 100 }
     },
 

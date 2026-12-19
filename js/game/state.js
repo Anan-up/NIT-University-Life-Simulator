@@ -96,7 +96,7 @@
         unlocked: [],                  // 已解锁项（引擎按学期累计）
         attrs: attrs,
         flags: [],
-        plan: null,                   // 阶段5：毕业去向（kaoyan / job / civil / startup / undecided）
+        plan: null,                   // 阶段5：毕业去向（kaoyan / job / civil / startup / undecided / teacher）
         // —— 阶段4：NPC 好感 / 事件追踪 ——
         npcFavor: {},                  // npcId → 好感 0~max（NpcSystem.ensure 补齐初始值）
         npcTalked: {},                 // npcId → 上次聊天所在时间槽下标（聊天冷却）
@@ -136,6 +136,7 @@
         const r = NLGG.systems.assign.assign(opts || {});
         if (!r.ok) return { ok: false, error: r.error, result: r };
         const state = makeRuntime(r);
+        state.challenge = NLGG.systems.challenge?.create(opts?.challengeId) || null;
         player = state;
         return { ok: true, state: state, result: r };
       },

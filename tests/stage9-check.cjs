@@ -19,8 +19,8 @@ S.settlement.init(N.data.timeline,N.data.colleges);
 S.save.init({prefix:'test_run_',version:2}); P.init(N.data.phone);
 const fresh=()=>E.start({collegeId:'cs', majorId:'m_cs', gender:'男', seed:2026}).state;
 function step(n) { while(n--) assert(E.wait().ok); }
-function east() {
-  const s=fresh();
+function east(business=false) {
+  const s=business ? E.start({collegeId:'biz',majorId:'m_biz',gender:'男',seed:2026}).state : fresh();
   assert(S.move.changeDorm(s,'d22').ok);
   assert.equal(s.nodeId,'d22');
   return s;
@@ -71,7 +71,7 @@ assert.equal(s.attrs.energy,0);
 console.log('PASS 班次、挂失、余额、末班与夜间步行');
 function morning(rain,item) {
   C.rainChance=rain;
-  const s=east();
+  const s=east(true);
   if(item) assert(M.choose(s,item,true).ok);
   const cost=E.moveTo('nw_teach1').cost;
   const mood=s.attrs.mood;

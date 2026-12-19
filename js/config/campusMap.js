@@ -1,4 +1,4 @@
-/* 地图 UI 和无界面计算共用同一份几何数据，避免显示路线与计费分离。 */
+/* 默认使用原始几何。可选校准仅覆盖显示坐标，基础通勤仍使用 mapData。 */
 (function(global){
   'use strict';
   const N=global.NLGG,M=N.data.mapData;
@@ -12,5 +12,9 @@
     // 两张图视角不同。禁止把旧地图经纬度锚点套到本图。
     calibration:{ref:{},anchors:[]}
   };
+  if(N.data.mapOverrides){
+    try{Object.assign(N.data.campusMap,N.mapGeometry.project(N.data.mapOverrides));}
+    catch(e){N.data.campusMap.overrideError=e.message;console.warn('显示层覆盖无效，保留原地图',e.message);}
+  }
   N.meta.loaded.push('campusMap');
 })(window);

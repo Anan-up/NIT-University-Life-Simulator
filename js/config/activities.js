@@ -272,14 +272,14 @@
         desc: '通勤、打卡、写周报，一整天（连续两个时段）都交给公司，但有补贴。', tags: ['实习', '工作']
       },
       {
-        id: 'act_job_fair', name: '秋招投递', category: 'parttime', icon: '招', mark: 'job',
+        id: 'act_job_fair', name: '秋招 / 春招投递', category: 'parttime', icon: '招', mark: 'job',
         locationIds: ['se_center', 'se_gate'],
         slots: ['morning', 'afternoon'], grades: [4, 4], terms: [7, 8],
         cost: { energy: 10, money: 10, time: 1 },
         effects: { job: 4, mood: -2 },
         require: { unlock: 'autumn_recruit' },
         weight: 5, repeatable: true,
-        desc: '宣讲会、笔试、群面，简历投出去才有回音。', tags: ['秋招', '求职']
+        desc: '宣讲会、笔试、群面，简历投出去才有回音。', tags: ['秋招', '春招', '求职']
       },
       {
         id: 'act_startup', name: '创业 / 自由尝试', category: 'parttime', icon: '创', mark: 'parttime',

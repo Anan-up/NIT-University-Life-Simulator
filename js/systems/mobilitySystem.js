@@ -91,9 +91,11 @@
     const arrived = trip && trip.to === detail.teachId && trip.slot === s.timeIndex;
     const w = weather(s);
     const bias = sys.dorm.get(s.dorm).commuteBias || 0;
-    const minutes = arrived ? s.slotMinutes : Math.ceil((detail.minutes - bias) *
+    // 已在本节教室且本槽没移动，无需再估算一段宿舍出发的路程。
+    const inRoom = s.academics && s.nodeId === detail.teachId && !arrived;
+    const minutes = inRoom ? 0 : arrived ? s.slotMinutes : Math.ceil((detail.minutes - bias) *
       (1 + w.delay) - 1e-9) + bias;
-    const bonus = arrived ? trip.lateBonus : w.late;
+    const bonus = inRoom ? 0 : arrived ? trip.lateBonus : w.late;
     const base = Math.min(0.55, Math.max(0.02, 0.02 + Math.max(0, minutes - 4) * 0.02 + detail.bias));
     return {minutes, risk:Math.round(Math.min(0.95, base + bonus) * 1000) / 1000};
   }

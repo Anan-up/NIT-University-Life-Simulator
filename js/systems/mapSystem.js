@@ -244,9 +244,11 @@
       }
       ctx.restore();
     }
-    function drawFlags() {
+    function drawFlags(s) {
       ctx.save();
-      NLGG.data.mobility.run.points.forEach(id => {
+      const points=NLGG.data.mobility.run.points;
+      const active=s.challenge?.id==='runner'?[NLGG.systems.challenge.point(s,points)]:points;
+      active.forEach(id => {
         const h = campus.hotspotOf(id);
         if (!h) return;
         const x = h.anchor[0]-9, y = h.anchor[1]-17;
@@ -261,12 +263,21 @@
       ctx.restore();
     }
     function drawRealMap() {
+      if(calibrate&&editor){
+        campus.drawBackdrop(ctx,view.bounds,true);
+        editor.draw(ctx);
+        return;
+      }
       campus.drawBackdrop(ctx,view.bounds||calibrate);
       const s = NLGG.systems.mobility && NLGG.game.engine.state();
       if (s) drawWeather(NLGG.systems.mobility.weather(s));
       drawRealRoute();
       drawRealHotspots();
-      if (s) drawFlags();
+      if(s&&!calibrate){
+        const overlay=NLGG.game?.campusUI;
+        if(overlay)overlay.draw(ctx,campus,view,canvas.clientWidth*view.z/W,route,painted,playerNodeId,hsPath);
+        else drawFlags(s);
+      }
       if (calibrate) campus.drawCalibration(ctx);
 
       drawRealPlayer();
@@ -292,16 +303,21 @@
 
     // 视口单位为图 2 原图像素。x/y 表示可见区域左上角。
     const view={x:0,y:0,z:1,bounds:false};
-    let readout,toolbar;
+    let readout,toolbar,editor;
     function constrain(){
       view.x=Math.max(0,Math.min(view.x,W-W/view.z));
       view.y=Math.max(0,Math.min(view.y,H-H/view.z));
     }
     function report(p){
       if(!readout)return;
+      if(calibrate&&editor){if(p)editor.report(p);return;}
       const h=p?pick(p.x,p.y):campus.hotspotOf(playerNodeId);
       const xy=calibrate&&p?'X '+Math.round(p.x)+'  Y '+Math.round(p.y)+' px  ·  ':'';
       let detail=h?[h.name,h.college,h.note,calibrate?h.id:'',calibrate&&h.legend?'图例 '+h.legend:''].filter(Boolean).join(' · '):'';
+      if(h&&!calibrate){
+        const info=NLGG.game?.campusUI?.description(h.id);
+        if(info)detail+=' · '+info;
+      }
       readout.textContent=xy+(detail|| (calibrate?'移动指针查看原图坐标，点击固定读数':'滚轮缩放，拖动平移，点击建筑前往'));
     }
     function refreshView(){
@@ -341,15 +357,19 @@
           case 'bounds':view.bounds=!view.bounds;refreshView();api.render();break;
         }
       });
+      if(NLGG.createMapEditor){
+        editor=NLGG.createMapEditor({canvas,campus,toolbar,readout,view,zoomTo,redraw:()=>api.render(),exit:()=>api.setCalibrate(false)});
+        editor.toggle(calibrate);
+      }
       refreshView();report();
-      let dragged=false,drag=null,pinch=null;
+      let dragged=false,drag=null,pinch=null,releasePoint=null;
       const pointers=new Map();
       function clearHover(){
         if(hoverId){hoverId=null;handlers.hover.forEach(fn=>fn(null,null));api.render();}
         canvas.style.cursor='';
       }
       canvas.addEventListener('wheel',e=>{
-        e.preventDefault();clearHover();
+        e.preventDefault();if(editor?.dragging())return;clearHover();
         const p=api.toWorld(e.clientX,e.clientY);
         zoomTo(view.z*(e.deltaY<0?1.25:.8),p);report(p);
       },{passive:false});
@@ -359,10 +379,14 @@
       }
       canvas.addEventListener('pointerdown',e=>{
         if(e.button!==0)return;
+        releasePoint=null;
         canvas.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-        if(pointers.size===1){dragged=false;drag={x:e.clientX,y:e.clientY,ox:view.x,oy:view.y};}
-        else{dragged=true;pinch=pair();drag=null;clearHover();}
+        if(pointers.size===1){
+          dragged=false;drag={x:e.clientX,y:e.clientY,ox:view.x,oy:view.y};
+          if(calibrate&&editor)editor.start(api.toWorld(e.clientX,e.clientY));
+        }
+        else{if(calibrate)editor?.finish(true);dragged=true;pinch=pair();drag=null;clearHover();}
       });
       canvas.addEventListener('pointermove',e=>{
         const p=api.toWorld(e.clientX,e.clientY);report(p);
@@ -372,6 +396,12 @@
           const next=pair();zoomTo(view.z*next.d/pinch.d,api.toWorld(next.x,next.y));pinch=next;return;
         }
         if(!drag)return;
+        if(calibrate&&editor?.dragging()){
+          if(dragged||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=1){
+            dragged=true;editor.move(p);
+          }
+          return;
+        }
         const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
         if(!dragged&&Math.hypot(dx,dy)<5)return;
         dragged=true;clearHover();canvas.style.cursor='grabbing';
@@ -380,16 +410,21 @@
         constrain();report(api.toWorld(e.clientX,e.clientY));api.render();
       });
       function end(e){
+        // click 在部分浏览器把 clientX/Y 截成整数，沿用 pointerup 的亚像素坐标。
+        if(calibrate&&!dragged&&e.type==='pointerup')releasePoint=api.toWorld(e.clientX,e.clientY);
+        if(calibrate&&editor?.dragging())editor.finish(e.type!=='pointerup');
         pointers.delete(e.pointerId);
         if(pointers.size<2)pinch=null;
         if(!pointers.size){drag=null;canvas.style.cursor='';}
       }
       canvas.addEventListener('pointerup',end);
       canvas.addEventListener('pointercancel',end);
+      canvas.addEventListener('lostpointercapture',e=>{if(pointers.has(e.pointerId))end(e);});
       canvas.addEventListener('click',e=>{
         if(dragged)return;
-        const p=api.toWorld(e.clientX,e.clientY);
-        report(p);
+        const p=(calibrate&&releasePoint)||api.toWorld(e.clientX,e.clientY);
+        releasePoint=null;report(p);
+        if(calibrate&&editor){editor.click(p);return;}
         if(calibrate){readout.dataset.pinned=readout.textContent;readout.title=readout.textContent;return;}
         const id=api.hitTest(e.clientX,e.clientY);
         handlers.click.forEach(fn=>fn(id,id?nodeIndex[id]:null));
@@ -524,7 +559,7 @@
       setPlayerNode: function (id) {
         playerNodeId = resolve(id);
         report();
-        const spot=nodeIndex[playerNodeId];
+        const spot=campus?.hotspotOf(playerNodeId)||nodeIndex[playerNodeId];
         if(spot&&view.z>1&&(spot.x<view.x||spot.y<view.y||spot.x>view.x+W/view.z||spot.y>view.y+H/view.z))zoomTo(view.z,spot,true);
         playerPos = null;
         if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
@@ -535,10 +570,14 @@
 
       /** 阶段7：校准网格开关（?calibrate=1 自动打开） */
       setCalibrate: function (on) {
+        if(!!on===calibrate)return;
+        if(hoverId)handlers.hover.forEach(fn=>fn(null,null));
         calibrate=!!on;hoverId=null;
+        editor?.toggle(calibrate);
         if(readout){delete readout.dataset.pinned;readout.title='';}
         refreshView();report();this.render();
       },
+      exportCalibration: function(){return editor?.exportData()||NLGG.mapGeometry?.exportData(campus.data());},
       viewport: function(){return {...view};},
       isCalibrating: function () { return calibrate; },
 

@@ -45,7 +45,7 @@
     gpa: { min: 0, max: 4.0 }, energy: { min: 0, max: 100 }, mood: { min: 0, max: 100 },
     money: { min: 0, max: 99999 }, social: { min: 0, max: 100 }, fitness: { min: 0, max: 100 },
     cert: { min: 0, max: 100 }, internship: { min: 0, max: 100 }, kaoyan: { min: 0, max: 100 },
-    job: { min: 0, max: 100 }, civil: { min: 0, max: 100 }, startup: { min: 0, max: 100 }, thesis: { min: 0, max: 100 }
+    job: { min: 0, max: 100 }, civil: { min: 0, max: 100 }, startup: { min: 0, max: 100 }, teacher: { min: 0, max: 100 }, thesis: { min: 0, max: 100 }
   };
 
   const SettlementSystem = (function () {
@@ -139,7 +139,7 @@
     }
 
     /** 进度属性（证书/实习/考研/就业/考公/创业/毕设）：0~100，越高越难涨 */
-    const PROGRESS_KEYS = ['cert', 'internship', 'kaoyan', 'job', 'civil', 'startup', 'thesis'];
+    const PROGRESS_KEYS = ['cert', 'internship', 'kaoyan', 'job', 'civil', 'startup', 'teacher', 'thesis'];
 
     /**
      * 进度边际递减（阶段6）：正收益按 max(floor, 1 - cur/100) 打折
@@ -378,7 +378,7 @@
         const conds = e.when || [];
         const ok = conds.every(function (c) {
           if (c.flag) return (ex.flags || []).indexOf(c.flag) >= 0;
-          if (c.plan) return ex.plan === c.plan;
+          if (c.plan) return ex.plan === c.plan && ex.routeComplete !== false;
           if (c.attr) {
             const v = attrs && typeof attrs[c.attr] === 'number' ? attrs[c.attr] : 0;
             return compare(v, c.op || '>=', c.value);
@@ -399,7 +399,9 @@
       const endings = (t && t.endings) || [];
       const plan = state.plan || planFromFlags(state.flags);
       if (!state.plan && plan) state.plan = plan;
-      const ending = evaluateEndings(endings, state.attrs, { flags: state.flags || [], plan: plan });
+      const career = NLGG.systems.career;
+      const ending = evaluateEndings(endings, state.attrs, { flags: state.flags || [], plan,
+        routeComplete: career?.complete(state) });
       const thesis = state.attrs.thesis || 0;
       const lines = [];
 
@@ -416,6 +418,7 @@
 
       state.ended = true;
       state.ending = ending;
+      career?.graduate(state);
 
       return {
         type: 'final',

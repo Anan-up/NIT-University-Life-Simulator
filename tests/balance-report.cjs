@@ -2,9 +2,9 @@
  * 阶段6 · 数值平衡复现工具（非单元测试）
  * 用法：node tests/balance-report.cjs [种子数=4]
  * ------------------------------------------------------------------
- * 用真实引擎（Game.engine）打满 4 年 448 槽，模拟 10 套「目标明确」的玩法策略
+ * 用真实引擎（Game.engine）打满 4 年 448 槽，模拟 11 套「目标明确」的玩法策略
  * 和 1 套「不看收益随机点」的对照策略：
- *   - 10 套策略各自对应 10 条结局之一，验证「四年内可达成」；
+ *   - 11 套策略各自对应 11 条结局之一，验证「四年内可达成」；
  *   - 随机乱点只能拿到保底类结局，验证「不轻松」；
  *   - 同一策略、同一套种子可复现，方便改数值后回归。
  *
@@ -32,11 +32,11 @@ if (!global.localStorage) {
 
 [
   'js/core/ns.js', 'js/config/colleges.js', 'js/config/dorms.js', 'js/config/mapData.js',
-  'js/config/activities.js', 'js/config/events.js', 'js/config/npcs.js', 'js/config/timeline.js',
+  'js/config/activities.js', 'js/config/events.js', 'js/config/npcs.js', 'js/config/academics.js', 'js/config/career.js', 'js/config/timeline.js', 'js/config/campusLife.js',
   'js/systems/dormSystem.js', 'js/systems/mapSystem.js', 'js/systems/moveSystem.js',
   'js/systems/settlementSystem.js', 'js/systems/timeSystem.js', 'js/systems/activitySystem.js',
   'js/systems/npcSystem.js', 'js/systems/eventSystem.js', 'js/systems/saveSystem.js',
-  'js/systems/assignSystem.js', 'js/game/state.js', 'js/game/game.js',
+  'js/systems/assignSystem.js', 'js/game/state.js', 'js/systems/academicSystem.js', 'js/systems/careerSystem.js', 'js/systems/campusLifeSystem.js', 'js/game/game.js',
   'js/config/campusMap.js', 'js/systems/campusMapSystem.js',
   'js/config/phoneData.js', 'js/systems/phoneSystem.js',
   'js/config/mobility.js', 'js/systems/mobilitySystem.js'
@@ -109,7 +109,8 @@ function chooseAct(profile, en) {
   const actSys = S.activity;
   const cands = [];
   actSys.list().forEach(function (act) {
-    const locs = actSys.locationsOf(act.id, { dormNodeId: st.dorm });
+    const locs = act.id === 'act_class' && ctx.scheduledClass !== undefined
+      ? (ctx.scheduledClass ? [ctx.scheduledClass.nodeId] : []) : actSys.locationsOf(act.id, ctx);
     if (!locs.length) return;
     let target = null, best = Infinity;
     locs.forEach(function (id) {
@@ -170,7 +171,9 @@ function run(profile, seed) {
       events++;
       continue;
     }
-    const pick = chooseAct(profile, en);
+    const task=S.career.status(st);
+    const focus=task?.ready && st.attrs.energy>=20 && (!task.finished || (profile.plan==='teacher' && task.value<task.target));
+    const pick = focus ? {act:S.activity.get(task.actionId),target:task.nodeId} : chooseAct(profile, en);
     if (pick) {
       if (pick.target !== st.nodeId) en.moveTo(pick.target);
       const res = en.act(pick.act.id);
@@ -189,7 +192,7 @@ function run(profile, seed) {
 }
 
 /**
- * 10 套目标明确的策略 + 1 套随机乱点对照
+ * 11 套目标明确的策略 + 1 套随机乱点对照
  * expect：该策略瞄准的结局 id；核心属性用于输出「难度证据」
  */
 const PROFILES = [
@@ -213,12 +216,14 @@ const PROFILES = [
     plan: 'undecided', classes: false, w: { mood: 1.2, energy: 0.05, gpa: -1.0, social: -0.3, fitness: -0.3, money: 0.01 } },
   { key: 'balanced', label: '均衡发展', expect: 'end_balanced', core: ['cert', 'social', 'thesis'],
     plan: 'undecided', w: { gpa: 1.8, social: 1.0, fitness: 1.2, mood: 0.8, energy: 0.12, money: 0.01, cert: 1.2, thesis: 2.0, job: 0.8 } },
+  { key:'teacher', label:'教资 · 试讲', expect:'end_teacher', core:['teacher','cert'],
+    plan:'teacher', w:{gpa:1.1,energy:0.15,mood:0.2,cert:1.0,thesis:2.0} },
   { key: 'random', label: '对照：不看收益随机点', expect: null, core: ['job', 'cert', 'social'],
     plan: 'undecided', random: true }
 ];
 
 // 高门槛结局：随机乱点不应该稳定拿到（用来证明「不轻松」）
-const HIGH_TIER = ['end_kaoyan_top', 'end_kaoyan', 'end_social', 'end_startup', 'end_civil', 'end_hustler', 'end_bigtech'];
+const HIGH_TIER = ['end_teacher', 'end_kaoyan_top', 'end_kaoyan', 'end_social', 'end_startup', 'end_civil', 'end_hustler', 'end_bigtech'];
 
 const seedCount = Math.max(1, parseInt(process.argv[2] || '4', 10) || 4);
 const seeds = [];
@@ -276,10 +281,10 @@ PROFILES.forEach(function (p) {
 const allEndings = T.endings.map(function (e) { return e.id; });
 const missing = allEndings.filter(function (id) { return !covered[id]; });
 console.log('\n结局覆盖：' + (allEndings.length - missing.length) + '/' + allEndings.length +
-  (missing.length ? '（未覆盖：' + missing.join(', ') + '）' : '（10 条结局全部由对应路线在四年内达成）'));
+  (missing.length ? '（未覆盖：' + missing.join(', ') + '）' : '（11 条结局全部由对应路线在四年内达成）'));
 if (failed.length) {
   console.log('未达标：\n  - ' + failed.join('\n  - '));
 } else {
-  console.log('结论：PASS —— 10 条结局各有一条路线稳定达成（≥75% 种子），随机乱点拿不到高门槛结局。');
+  console.log('结论：PASS —— 11 条结局各有一条路线稳定达成（≥75% 种子）。随机对照见上表。');
 }
 process.exit(failed.length || missing.length ? 1 : 0);

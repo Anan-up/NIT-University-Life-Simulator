@@ -1,0 +1,102 @@
+// 只在隔离上下文中写入测试存档，复制行为使用替身接收。
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
+(async()=>{
+  const b=await chromium.launch({headless:true,executablePath:process.env.P0_BROWSER||undefined});
+  try{
+    const p=await b.newPage({viewport:{width:1440,height:960},reducedMotion:'reduce',acceptDownloads:true});
+    p.setDefaultTimeout(4500);
+    const errors=[],click=q=>p.locator(q).first().click();
+    const shot=async name=>{if(process.env.P2_SHOTS)await p.screenshot({path:path.join(process.env.P2_SHOTS,name+'.png')})};
+    const state=()=>p.evaluate(()=>NLGG.game.engine.state());
+    const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+    const assign=pathToFileURL(path.resolve(__dirname,'../assign.html')).href;
+    p.on('pageerror',e=>errors.push(String(e)));
+    p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+    await p.addInitScript(()=>{
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v}}});
+    });
+    await p.goto(assign);
+    assert.equal(await p.inputValue('#sel-challenge'),'');
+    assert.equal(await p.locator('#sel-challenge option').count(),8);
+    await p.selectOption('#sel-college','cs');await p.selectOption('#sel-major','m_cs');
+    await click('#btn-random-seed');
+    assert.match(await p.inputValue('#inp-seed'),/^NLG-2026-[A-Z2-9]{4}$/);
+    await p.fill('#inp-seed','NLG-2026-TEST');
+    await p.selectOption('#sel-fixed','d11');
+    await click('#btn-assign');
+    await p.selectOption('#sel-challenge','runner');
+    assert((await p.innerText('#challenge-preview')).includes('12'));
+    assert((await p.getAttribute('.s1-enter','href')).includes('challenge=runner'));
+    await p.evaluate(()=>scrollTo(0,0));await shot('challenge-start');
+    await click('.s1-enter');
+    await p.waitForSelector('#challenge-status:not([hidden])');
+    assert.equal((await state()).challenge.id,'runner');
+    assert.equal((await state()).dorm,'d11');
+    await click('#copy-seed');
+    assert.equal(await p.evaluate(()=>window.copied),'NLG-2026-TEST');
+    const point=await p.evaluate(()=>NLGG.systems.phone.runStatus(NLGG.game.engine.state()).rules.dailyPoint);
+    assert.equal(await p.getAttribute('#run-do','data-to'),point);
+    await click('#run-open');assert((await p.innerText('#phone-screen')).includes('今日指定'));
+    await click('#phone-close');await click('#run-do');await click('#run-do');
+    assert.equal((await state()).phone.run.runs,1);
+    assert((await p.innerText('#challenge-status')).includes('1 / 12'));
+    await p.reload();
+    assert.equal((await state()).phone.run.runs,1);
+    assert(!p.url().includes('challenge='));
+    await click('#btn-restart');await click('[data-do-restart]');
+    assert.equal((await state()).challenge.id,'runner');
+    assert.equal((await state()).dorm,'d11');
+    assert.equal((await state()).phone.run.runs,0);
+    await p.goto(url+'?college=cs&major=m_cs&gender=男&seed=2026&challenge=attendance');
+    await click('#btn-wait');
+    assert((await p.innerText('#challenge-status')).includes('挑战失败'));
+    await p.reload();assert.equal((await state()).challenge.status,'failed');
+    await click('#open-collection');
+    await p.selectOption('#book-group','挑战');
+    assert((await p.innerText('#collection')).includes('挑战失败 · 缺席'));
+    assert.equal(await p.locator('.bk-item.earned').count(),0);
+    await click('#book-close');
+    await p.waitForFunction(()=>!NLGG.game.engine.isPaused());
+    await click('#btn-wait');assert.equal((await state()).timeIndex,2);
+    await p.goto(url+'?college=cs&major=m_cs&gender=男&seed=NLG-2026-TEST&challenge=slacker');
+    await p.evaluate(()=>{
+      const E=NLGG.game.engine;E.setAutoEvents(true);
+      for(let i=0;i<448;i++)if(!E.wait().ok)throw Error('推进失败');
+      E.save('auto');
+    });
+    await p.goto(url);await p.waitForSelector('.grad');
+    const result=(await state()).graduationReport.challenge;
+    assert.equal(result.status,'passed');
+    const text=await p.innerText('.grad');
+    for(const token of [result.name,'挑战成功',result.badge,'NLG-2026-TEST'])assert(text.includes(token),token);
+    await p.evaluate(()=>{
+      const proto=CanvasRenderingContext2D.prototype, fill=proto.fillText;
+      window.lines=[];
+      proto.fillText=function(t,...args){
+        if(this.canvas.width===1080&&this.canvas.height>2500)window.lines.push(t);
+        return fill.call(this,t,...args);
+      }
+    });
+    const [image]=await Promise.all([p.waitForEvent('download'),click('#save-report')]);
+    assert.equal(fs.readFileSync(await image.path()).readUInt32BE(16),1080);
+    const lines=await p.evaluate(()=>window.lines.join(''));
+    for(const token of [result.name,'挑战成功',result.badge,'NLG-2026-TEST'])assert(lines.includes(token));
+    await click('.grad [data-close]');await click('#open-collection');
+    await p.selectOption('#book-group','挑战');
+    assert.equal(await p.locator('.bk-item.earned').count(),1);
+    assert((await p.innerText('#collection')).includes(result.badge));
+    await shot('challenge-badges');
+    await click('[data-book=endings]');await click('.bk-item summary');
+    assert((await p.innerText('details[open]')).includes('挑战成功'));
+    await click('#book-close');
+    await p.setViewportSize({width:360,height:780});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await p.goto(assign);
+    await p.selectOption('#sel-challenge','cross');
+    await click('#btn-assign');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'报到页横向溢出');
+    assert.deepEqual(errors,[]);
+    console.log('PASS 报到选模式、种子生成与复制、定点导航、固定楼号重开、失败续玩、报告 PNG、徽章与结局、360px');
+  }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

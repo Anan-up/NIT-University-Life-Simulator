@@ -148,8 +148,8 @@
       },
 
       /** 跳到指定槽（调试 / 读档用） */
-      seek: function (i) {
-        const clamped = Math.max(0, Math.min(slots.length - 1, i | 0));
+      seek: function (i, allowFinished = false) {
+        const clamped = Math.max(0, Math.min(allowFinished ? slots.length : slots.length - 1, i | 0));
         index = clamped;
         emit('change');
         return this.now();

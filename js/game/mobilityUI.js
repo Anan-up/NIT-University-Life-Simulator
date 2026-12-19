@@ -39,6 +39,7 @@
     if (w.night) hint.push('夜间减速 · 宿舍 ' + cfg.curfew + ' 门禁');
     $('trip-hint').textContent = hint.join('　·　');
     const r = sys.phone.runStatus(s);
+    N.game.campusUI?.sync(s,r);
     $('run-open').innerHTML = icon('flag') + '校园跑';
     $('run-status').textContent = '本周 ' + r.weekCount + '/' + r.weekTarget + ' 次　学期 ' + r.km + '/' + r.termTargetKm + ' km';
     const action = $('run-do');
@@ -46,7 +47,7 @@
     if (!r.reason) action.textContent = '打卡 ' + r.kmPerRun + ' km · 精力 −' + r.rules.energy;
     else if (action.disabled) action.textContent = r.reason;
     else {
-      const route = cfg.run.points.map(id => sys.move.preview(s,id)).filter(Boolean).sort((a,b) => a.cost-b.cost)[0];
+      const route = r.rules.points.map(id => sys.move.preview(s,id)).filter(Boolean).sort((a,b) => a.cost-b.cost)[0];
       action.dataset.to = route.to;
       action.textContent = '去' + sys.map.getNode(route.to).name + ' · ' + route.cost + ' 分钟' + (route.fare ? ' ¥' + route.fare : '');
     }
@@ -85,7 +86,7 @@
     $('run-open').onclick = () => N.game.phoneUI.openRun();
     $('run-do').onclick = () => {
       if (busy()) return;
-      if (!cfg.run.points.includes(state().nodeId)) moveTo($('run-do').dataset.to);
+      if (!sys.phone.runStatus(state()).here) moveTo($('run-do').dataset.to);
       else finish(sys.phone.runCheckin(state()));
     };
     $('sel-goto').addEventListener('change', () => preview($('sel-goto').value));

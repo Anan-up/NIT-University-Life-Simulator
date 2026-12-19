@@ -38,6 +38,7 @@
 
   let toastTimer = null;
   function toast(msg, type) {
+    NLGG.audioUI?.feedback(type);
     const el = document.getElementById('toast');
     if (!el) return;
     el.className = 'toast ' + (type || '');
@@ -61,6 +62,10 @@
     NLGG.systems.map.init($('#map'), NLGG.data.mapData);
 
     buildCollegeSelect();
+    for(const q of NLGG.data.challenges){
+      $('#sel-challenge').add(new Option('挑战 · '+q.name,q.id));
+    }
+    describeChallenge();
     bindEvents();
 
     renderCampusMap();
@@ -141,6 +146,10 @@
     const stars = '●'.repeat(m.difficulty) + '○'.repeat(Math.max(0, 5 - m.difficulty));
     const loadLabel = { light: '轻', normal: '适中', heavy: '重' }[m.courseLoad] || m.courseLoad;
     const gp = m.gradPaths || {};
+    const school = NLGG.data.academics.schools[m.collegeId];
+    const room = NLGG.systems.map.getNode('teach_' + school.building);
+    const campus = NLGG.data.dorms.campuses[room.campus].name;
+    const subjects = NLGG.data.academics.subjects[m.id];
 
     box.innerHTML =
       '<div class="s1-info-top">' +
@@ -149,6 +158,8 @@
         '<span class="tag">' + m.durationYears + ' 年制</span>' +
       '</div>' +
       '<div class="s1-info-desc">' + esc(m.desc) + '</div>' +
+      '<div class="s1-info-sub"><b>专业课 · ' + esc(campus + ' ' + room.name) + (school.shared ? '（模拟合班）' : '') + '</b></div>' +
+      '<div class="s1-info-sub">模拟课程 · ' + esc(subjects[0] + ' / ' + subjects[2]) + '</div>' +
       '<div class="s1-info-sub">难度 <span class="s1-stars">' + stars + '</span> · 课业' + loadLabel + ' · ' + esc(m.examStyle) + '</div>' +
       '<div class="s1-info-sub">去向倾向：考研 ' + pct(gp.kaoyan) + ' / 就业 ' + pct(gp.job) + ' / 考公 ' + pct(gp.civil) + '</div>' +
       (m.durationYears !== 4
@@ -258,6 +269,7 @@
 
     const seedInput = $('#inp-seed').value.trim();
     state.seed = seedInput || NLGG.systems.assign.DEFAULT_SEED;
+    $('#inp-seed').value=state.seed;
 
     const result = NLGG.systems.assign.assign({
       collegeId: state.collegeId,
@@ -284,6 +296,7 @@
 
   function renderResult(r) {
     const assign = NLGG.systems.assign;
+    const challenge=NLGG.data.challenges.find(q=>q.id===$('#sel-challenge').value);
 
     $('#result-mode').textContent =
       (r.poolMode === 'union' ? '主池 + 兼容池' : '主表池') + ' · ' +
@@ -326,7 +339,8 @@
       '</div>';
     }).join('');
 
-    const json = JSON.stringify(assign.toOutput(r), null, 2);
+    const json = JSON.stringify({...assign.toOutput(r),poolMode:r.poolMode,
+      fixedDormId:r.poolSource==='fixed'?r.dorm:null,challengeId:challenge?.id||null}, null, 2);
     state.lastOutputJson = json;
 
     body.innerHTML =
@@ -348,8 +362,9 @@
             '&gender=' + encodeURIComponent(r.gender) +
             '&seed=' + encodeURIComponent(r.seed) +
             '&mode=' + encodeURIComponent(r.poolMode || 'primary') +
+            (challenge?'&challenge='+encodeURIComponent(challenge.id):'')+
             (r.poolSource === 'fixed' ? '&fixed=' + encodeURIComponent(r.dorm) : '') +
-            '">带此档案进入校园（阶段 3）→</a>' +
+            '">进入校园 · '+(challenge?esc(challenge.name):'标准模式')+' →</a>' +
           '<div class="s1-reason">' + esc(r.reason) + (r.ruleNote ? '<small>' + esc(r.ruleNote) + '</small>' : '') + '</div>' +
           '<div class="s1-used"><span>本次楼号池</span>' + poolChips +
             '<em>（' + (r.poolSource === 'fixed' ? '指定楼号' : '从 ' + r.usedPool.length + ' 栋中抽 1 栋') + '）</em></div>' +
@@ -360,7 +375,7 @@
         '</div>' +
         '<div class="s1-json-wrap">' +
           '<div class="s1-json-head">' +
-            '<span>输出 JSON（6 个核心字段 + seed + dormHistory）</span>' +
+            '<span>开局档案 JSON · 含种子和模式</span>' +
             '<button id="btn-copy" class="btn" type="button">复制</button>' +
           '</div>' +
           '<pre class="s1-json" id="result-json">' + esc(json) + '</pre>' +
@@ -545,7 +560,29 @@
 
   // —————————————————— 事件绑定 ——————————————————
 
+  function describeChallenge(){
+    const q=NLGG.data.challenges.find(v=>v.id===$('#sel-challenge').value);
+    $('#challenge-preview').innerHTML=q?
+      '<b>挑战徽章 · '+esc(q.badge)+'</b><p>'+esc(q.rule)+'</p>失败后仍可继续游戏。':
+      '<b>标准模式</b><p>自由体验四年校园生活。相同种子和报到设置可复现开局，校园跑可任选操场。</p>';
+  }
+
   function bindEvents() {
+    const invalidate=()=>{
+      if(!state.lastResult)return;
+      state.lastResult=null;
+      $('#result-body').hidden=true;
+      $('#result-empty').hidden=false;
+      $('#result-mode').textContent='请重新分配';
+      NLGG.systems.map.setPlayerNode(null);
+    };
+    $('#sel-challenge').onchange=()=>{
+      describeChallenge();
+      if(state.lastResult)renderResult(state.lastResult);
+    };
+    for(const id of ['sel-college','sel-major','sel-poolmode','sel-fixed']){
+      $('#'+id).addEventListener('change',invalidate);
+    }
     $('#sel-college').addEventListener('change', function (e) {
       state.collegeId = e.target.value;
       refreshCollegeUI();
@@ -558,6 +595,7 @@
 
     document.querySelectorAll('.s1-gender-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if(state.gender!==btn.getAttribute('data-gender'))invalidate();
         setGender(btn.getAttribute('data-gender'));
       });
     });
@@ -573,6 +611,7 @@
     });
 
     $('#inp-seed').addEventListener('input', function (e) {
+      invalidate();
       state.seed = e.target.value;
     });
 
@@ -581,9 +620,10 @@
     });
 
     $('#btn-random-seed').addEventListener('click', function () {
-      const s = String(Math.floor(1000 + Math.random() * 9000));
+      const s = NLGG.util.newSeed();
       $('#inp-seed').value = s;
       state.seed = s;
+      if(state.lastResult)doAssign();
     });
 
     $('#btn-assign').addEventListener('click', doAssign);

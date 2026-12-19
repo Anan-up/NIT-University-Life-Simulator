@@ -552,7 +552,7 @@
             n.favor.initial < 0 || n.favor.initial > n.favor.max) {
           errors.push('NPC ' + n.id + ' 的 favor { initial, max } 非法');
         }
-        if (!nodeIndex[n.homeNodeId]) errors.push('NPC ' + n.id + ' 的 homeNodeId 不存在：' + n.homeNodeId);
+        if (n.homeNodeId !== '@dorm' && !nodeIndex[n.homeNodeId]) errors.push('NPC ' + n.id + ' 的 homeNodeId 不存在：' + n.homeNodeId);
         if (!n.schedule || !n.schedule.length) errors.push('NPC ' + n.id + ' 缺少出现时间表 schedule');
         (n.schedule || []).forEach(function (s) {
           if (s.nodeId !== '@dorm' && !nodeIndex[s.nodeId]) errors.push('NPC ' + n.id + ' 的 schedule 引用了不存在的地点：' + s.nodeId);

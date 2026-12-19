@@ -118,7 +118,7 @@ for (const ev of list) {
     assert.equal(record.choiceIndex,i);
     assert.equal(record.result,ch.result);
     assert(st.log.some(l=>l.eventId===label && l.text.includes(ch.result)),label);
-    assert.equal(st.phone.seq,seq);
+    assert.equal(st.phone.seq-seq,st.phone.msgs.filter(m=>Number(m.id.slice(1))>seq && m.kind==='achievement').length);
     const notifications=st.phone.msgs.filter(m=>m.eventId===label);
     assert.equal(notifications.length,1);
     assert(notifications[0].read && notifications[0].text.includes(ch.result),label);

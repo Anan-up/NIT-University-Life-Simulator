@@ -38,6 +38,7 @@
   let suppressAutoSave = false;   // 地址栏 #demo 演示模式不写自动存档，避免覆盖真实进度
 
   function toast(msg, type) {
+    NLGG.audioUI?.feedback(type);
     const el = document.getElementById('toast');
     if (!el) return;
     el.className = 'toast ' + (type || '');
@@ -135,6 +136,7 @@
         majorId: q.get('major'),
         gender: q.get('gender') || '男',
         seed: q.get('seed') || '2026',
+        challengeId: q.get('challenge'),
         mode: q.get('mode') === 'union' ? 'union' : 'primary',
         fixedDormId: q.get('fixed') || null
       });
@@ -201,13 +203,16 @@
 
   // —————————————————— 渲染总入口 ——————————————————
 
-  function renderAll() {
+  function renderAll(audioHint) {
     if (!current) return;
+    NLGG.audioUI?.sync(current,audioHint);
     renderTime();
     renderProfile();
+    renderCareer();
     renderAttrs();
     renderMapStatus();
     NLGG.game.mobilityUI.render(current);
+    renderCourse();
     renderSettle();
     renderNpcs();
     renderActs();
@@ -263,7 +268,18 @@
     avatar.textContent = p.gender;
     avatar.className = 's2-avatar ' + (p.gender === '女' ? 'is-female' : 'is-male');
     $('#player-major').textContent = p.majorName || p.major;
-    $('#player-college').textContent = (p.collegeName || p.college) + ' · ' + p.gender + '生 · seed ' + p.seed;
+    const challenge=NLGG.systems.challenge.description(p);
+    $('#player-college').textContent = (p.collegeName || p.college) + ' · ' + p.gender + '生 · '+(challenge?'挑战模式':'标准模式');
+    $('#game-seed').value=p.seed;
+    const box=$('#challenge-status');
+    box.hidden=!challenge;
+    if(challenge){
+      box.dataset.status=challenge.status;
+      const phase={active:'进行中',failed:'挑战失败',passed:'挑战成功'}[challenge.status];
+      box.innerHTML='<b>'+esc(challenge.name)+' · '+phase+'</b><p>'+esc(challenge.progress)+'</p>'+
+        (challenge.reason?'<p>'+esc(challenge.reason)+(p.ended?'。':'，可继续游戏。')+'</p>':'')+
+        '<details><summary>规则与徽章</summary>'+esc(challenge.rule)+'<p>徽章 · '+esc(challenge.badge)+'</p></details>';
+    }
     $('#player-dorm').textContent = p.dormNo + '# · ' + p.dormName;
     $('#player-dorm-campus').textContent = p.campusName;
     $('#player-node').textContent = NLGG.game.state.nodeName();
@@ -303,7 +319,7 @@
     const curPlan = planOf(current.plan);
     const ext = [
       ['cert', '证书'], ['internship', '实习'], ['kaoyan', '考研'],
-      ['job', '就业'], ['civil', '考公'], ['startup', '创业'], ['thesis', '毕设']
+      ['job', '就业'], ['civil', '考公'], ['startup', '创业'], ['teacher','教资'], ['thesis', '毕设']
     ];
     $('#s3-attrs-ext').innerHTML = ext.map(function (e) {
       const v = a[e[0]] || 0;
@@ -401,7 +417,7 @@
       if (r.persisted && global.location.search) {
         const url = new URL(global.location.href);
         if (url.searchParams.has('college') || url.searchParams.has('fresh')) {
-          ['college','major','gender','seed','mode','fixed','fresh'].forEach(k => url.searchParams.delete(k));
+          ['college','major','gender','seed','mode','fixed','fresh','challenge'].forEach(k => url.searchParams.delete(k));
           try { global.history.replaceState(null, '', url.href); } catch (_) { /* 受限的 file 协议 */ }
         }
       }
@@ -422,6 +438,7 @@
 
   function fmtDeltas(deltas) {
     return Object.keys(deltas || {}).filter(function (k) { return deltas[k]; }).map(function (k) {
+      if(k==='favor')return '好感 '+(deltas[k]>0?'+':'')+deltas[k];
       return NLGG.systems.settlement.describe(k, deltas[k]);
     }).join(' · ');
   }
@@ -495,7 +512,14 @@
       return;
     }
 
-    const opts = NLGG.game.engine.optionsAt();
+    const member=NLGG.systems.life.summary(current).member;
+    const opts = NLGG.game.engine.optionsAt().filter(o=>{
+      const id=o.activity.id;
+      if(id==='act_life_plant')return !current.life.dorm.plant;
+      if(id==='act_life_join'||id==='act_life_found')return !member && current.life.club.role!=='left';
+      if(id==='act_life_plan'||id==='act_life_sponsor')return member;
+      return true;
+    });
     if (!opts.length) {
       const notMyDorm = node.type === 'dorm' && node.id !== current.dorm;
       box.innerHTML = '<div class="s3-act-empty">' + (notMyDorm
@@ -514,7 +538,7 @@
         '<div class="s2-act-icon" style="background:' + cat.color + '18;color:' + cat.color + '">' + esc(act.icon) + '</div>' +
         '<div class="s2-act-main">' +
           '<div class="s2-act-top">' +
-            '<b>' + esc(act.name) + '</b>' +
+            '<b>' + esc(act.name + (ok && act.id === 'act_class' ? ' · ' + (NLGG.game.engine.context().scheduledClass?.name || act.name) : '')) + '</b>' +
             '<span class="tag">' + esc(cat.name) + '</span>' +
             (ok
               ? '<span class="pill ok">可执行</span>'
@@ -532,6 +556,19 @@
 
   // —————————————————— 人物面板 / 事件弹窗 ——————————————————
 
+  function taskRow(id,full=false){
+    const q=NLGG.systems.economy?.status(current,id);
+    if(!q)return '';
+    const {step,done,line,total}=q;
+    const age=step&&step.grade>current.grade?'大'+['','一','二','三','四'][step.grade]+'开放 · ':'';
+    const wait=done.at(-1)?.position===current.timeIndex?'下个时段起 · ':'';
+    const detail=step?age+wait+'好感 ≥ '+step.favor+' · '+q.task:'全部完成，毕业时查看寄语';
+    const expected=full&&step?'<small>奖励　'+esc(fmtDeltas(step.reward))+'</small>':'';
+    const history=full?done.map(d=>'<small>✓ '+esc(d.title)+'　'+esc(fmtDeltas(d.reward))+'</small>').join(''):'';
+    return '<div class="bond-task"><b>'+done.length+'/'+total+'　'+esc(step?.title||'同行纪念')+'</b>'+
+      '<span>'+esc(detail)+'</span>'+expected+(full?'<small>'+esc(line.where)+'</small>'+history:'')+'</div>';
+  }
+
   function renderNpcs() {
     const box = $('#s3-npcs');
     const cnt = $('#s3-npc-count');
@@ -544,7 +581,7 @@
     const list = NLGG.game.engine.presentNpcs();
     if (cnt) cnt.textContent = list.length ? (list.length + ' 人') : '无人';
     if (!list.length) {
-      box.innerHTML = '<div class="s4-npc-empty">这里暂时没有熟人。去图书馆找林知夏、活动中心找苏晴、食堂或校门口找罗老板，回宿舍还能碰到室友许嘉。</div>';
+      box.innerHTML = '<div class="s4-npc-empty">这里暂时没有熟人。去图书馆找林知夏、活动中心找苏晴、食堂或校门口找罗老板，回宿舍还能碰到许嘉、陈晨和方杰。</div>';
       return;
     }
     const talkGain = (NLGG.data.npcs.interaction && NLGG.data.npcs.interaction.talkFavor) || 2;
@@ -560,7 +597,7 @@
             '<span class="s4-npc-role">' + esc(npc.role) + ' · ' + esc(it.tierName) + '</span>' +
             '<span class="s4-npc-favor tier-' + it.tier + '">好感 ' + Math.round(it.favor) + '</span></div>' +
           '<div class="s4-favor-bar"><i style="width:' + pct + '%"></i></div>' +
-          '<div class="s4-npc-line">' + esc(it.line) + '</div>' +
+          '<div class="s4-npc-line">' + esc(it.line) + '</div>' + taskRow(npc.id) +
         '</div>' +
         '<button class="s4-npc-talk" type="button" data-talk="' + esc(npc.id) + '" ' + (it.canTalk ? '' : 'disabled') +
           ' title="' + esc(it.canTalk ? ('和' + npc.name + '聊两句（好感 +' + talkGain + '）') : it.talkReason) + '">' +
@@ -569,14 +606,75 @@
     }).join('');
   }
 
+  function showLife() {
+    if (!current || busy) return;
+    if (NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
+    if (current.pendingEvent) return showEventModal(current.pendingEvent);
+    $('#toast')?.classList.remove('show');
+    const sys=NLGG.systems, x=sys.life.summary(current), c=x.club;
+    const mates=NLGG.data.campusLife.mates, here=current.nodeId===current.dorm;
+    const people=NLGG.game.engine.presentNpcs();
+    const cards=mates.map(id=>{
+      const npc=sys.npc.get(id), p=people.find(v=>v.npc.id===id);
+      const chat=p && !current.ended?'<button type="button" data-mate="'+id+'" '+(p.canTalk?'':'disabled')+'>'+
+        (p.canTalk?'聊两句':'刚聊过')+'</button>':'';
+      return '<div class="mate"><i style="background:'+npc.avatar.color+'">'+esc(npc.avatar.glyph)+'</i>'+
+        '<div><b>'+esc(npc.name)+' · '+esc(npc.character)+'</b><small>'+esc(npc.routine)+'</small></div>'+
+        '<div>好感 '+sys.npc.favorOf(current,id)+chat+'</div></div>';
+    }).join('');
+    const go=(id,label)=>'<button type="button" data-life-go="'+id+'">'+label+'</button>';
+    const group=id=>'<button type="button" data-life-chat="'+id+'">'+(id==='dorm'?'宿舍群':'社团群')+' ↗</button>';
+    const plant=x.plant?'窗台有绿植 · 复习心情额外 +1':'在自己宿舍可花 ¥18 摆一盆绿植';
+    const clubTitle=x.name+' · '+x.role;
+    const clubSite=['nw_club','e_club'].includes(current.nodeId)?current.nodeId:'e_club';
+    const ids=!x.member?(c.role==='left'?[]:['act_life_join','act_life_found']):
+      [...(c.planned?(c.sponsored?[]:['act_life_sponsor']):['act_life_plan']),'act_club'];
+    function action(id,site) {
+      if(current.ended)return '';
+      const act=sys.life.adjust(sys.activity.get(id),x);
+      if(current.nodeId!==site) return '';
+      const ev=sys.activity.evaluate(act,NLGG.game.engine.context());
+      return '<button type="button" data-life-act="'+id+'" '+(ev.ok?'':'disabled')+'>'+esc(act.name)+
+        ' · '+(ev.ok?'精力 −'+act.cost.energy:esc(ev.reasons[0]))+'</button>';
+    }
+    const sign=!x.fair?'大一上第 3 周招新，可加入或创办社团。':
+      !x.member?(c.role==='left'?'你已退出社团，曾经的活动仍计入毕业成就。':'还可前往活动中心补报或创办。'):
+      c.sponsored?'展板赞助已到位，下一步举办影展。':c.planned?'影展待举办，可先拉一次物料赞助。':
+      '每周可策划一场影展。活跃度达到 40，参加活动的社交和心情基础收益各增加 1。';
+    const report=Object.keys(current.firedEvents).map(id=>sys.event.get(id)).filter(e=>e?.phone?.group==='dorm')
+      .map(e=>esc(e.title)).join('、');
+    const html='<div class="life-sheet"><div class="life-head"><h2>宿舍与社团</h2><button type="button" data-close>关闭</button></div>'+
+      '<div class="life-head"><b>'+current.dormNo+'# 学生公寓 · '+x.atmosphere+' '+x.score+'/100</b>'+group('dorm')+'</div>'+
+      cards+'<p>好感达到 40 后，帮这位室友可额外获得 2 点心情。氛围达到 40，宿舍复习和开黑也会多 1 点心情。'+plant+'。</p>'+
+      (current.ended?'':here?(x.plant?'':action('act_life_plant',current.dorm)):go(current.dorm,'回宿舍'))+
+      (report?'<details><summary>宿舍回忆</summary><p>'+report+'</p></details>':'')+
+      '<div class="life-head club-head"><b>'+esc(clubTitle)+'</b>'+group('club')+'</div>'+
+      '<div class="life-meter"><span style="width:'+c.activity+'%"></span></div>'+
+      '<b>活跃度 '+c.activity+'/100　办展 '+c.hosted+' 场　赞助 '+c.sponsors+' 次</b><p>'+sign+'</p>'+
+      (!current.ended&&ids.length&&x.fair?(clubSite===current.nodeId?
+        '<div class="life-actions">'+ids.map(id=>action(id,clubSite)).join('')+'</div>':go(clubSite,'前往大学生活动中心')):'')+'</div>';
+    showModal(html);
+    const el=$('.life-sheet');
+    el.querySelectorAll('[data-mate]').forEach(b=>b.onclick=()=>{doTalk(b.dataset.mate);showLife();});
+    el.querySelectorAll('[data-life-chat]').forEach(b=>b.onclick=()=>{
+      closeModal();NLGG.game.phoneUI.openChat(b.dataset.lifeChat);
+    });
+    el.querySelectorAll('[data-life-go]').forEach(b=>b.onclick=()=>{
+      closeModal();moveTo(b.dataset.lifeGo);
+    });
+    el.querySelectorAll('[data-life-act]').forEach(b=>b.onclick=()=>{
+      closeModal();doAct(b.dataset.lifeAct);
+    });
+  }
+
   function doTalk(npcId) {
     if (busy || !current) return;
     const r = NLGG.game.engine.talkTo(npcId);
     if (!r.ok) { toast(r.reason || '现在聊不了', 'err'); return; }
-    renderAll();
+    renderAll('social');
     autosave();
     const fv = r.favor ? ('好感 ' + (r.delta > 0 ? '+' : '') + r.delta + '（' + r.favorBefore + ' → ' + r.favorAfter + '）') : '';
-    toast('和' + r.npc.name + '聊了两句 · ' + fv +
+    toast((r.quest?'完成「'+r.quest+'」 · ':'和' + r.npc.name + '聊了两句 · ') + fv +
       (r.tierChanged ? ' · 关系变为「' + NLGG.systems.npc.tierName(r.tier) + '」' : ''), 'ok');
   }
 
@@ -609,7 +707,7 @@
       return;
     }
     const ctx = pending.ctx || {};
-    const typeMeta = es.types()[ev.type] || { name: ev.type };
+    const typeMeta = ev.story ? {name:'专业实践'} : es.types()[ev.type] || { name: ev.type };
     const npc = ev.npc ? NLGG.systems.npc.get(ev.npc) : null;
     const when = (ctx.termLabel || '') +
       (ctx.weekIndex != null ? (' · 第' + ctx.weekIndex + '周') : '') +
@@ -626,19 +724,20 @@
       '<div class="s4-ev-choices">';
 
     ev.choices.forEach(function (ch, i) {
-      if (ev.more && i === ev.more.start) {
+      if (ev.more && !['ev_g3_branch','ev_g1_club_fair'].includes(ev.id) && i === ev.more.start) {
         html += '<details><summary class="s4-choice" style="display:list-item;cursor:pointer">' +
           esc(ev.more.text) + ' ▾</summary>';
       }
       const reason = es.choiceReason(ch, current, ctx);
-      const meta = choiceMetaText(ch);
+      const adjusted=NLGG.systems.life.choice(ev,ch,current);
+      const meta = choiceMetaText(NLGG.systems.economy?.choice(current,ev,adjusted)||adjusted);
       html += '<button class="s4-choice" type="button" data-choice="' + i + '" ' + (reason ? 'disabled' : '') + '>' +
         '<span class="s4-choice-text">' + esc(ch.text) + '</span>' +
         (meta ? '<span class="s4-choice-meta">' + esc(meta) + '</span>' : '') +
         (reason ? '<span class="s4-choice-reason">' + esc(reason) + '</span>' : '') +
       '</button>';
     });
-    if (ev.more) html += '</details>';
+    if (ev.more && !['ev_g3_branch','ev_g1_club_fair'].includes(ev.id)) html += '</details>';
     html += '</div>';
     showModal(html, { locked: true });
 
@@ -650,6 +749,7 @@
         const idx = parseInt(btn.getAttribute('data-choice'), 10);
         const res = NLGG.game.engine.resolveEvent(idx);
         if (!res.ok) { toast(res.reason || '选择失败', 'err'); return; }
+        NLGG.audioUI?.choice(ev.id,idx);
         renderAll();
         autosave();
         showEventResult(res, pending);
@@ -704,7 +804,7 @@
     const summary = NLGG.systems.npc.summary(current);
     const html = '<div class="s3m-kicker">人物志 · ' + summary.total + ' 位 · 常驻 ' + summary.permanent + ' 位</div>' +
       '<div class="s3m-title">身边的人</div>' +
-      '<p class="s3m-sub">好感分档：陌生（< 40）→ 熟络（40~74）→ 铁杆（≥ 75）。当面聊天 +2 好感，事件选项也会改变好感。</p>' +
+      '<p class="s3m-sub">好感分档：陌生（< 40）→ 熟络（40~74）→ 铁杆（≥ 75）。聊天 +2 好感。五位常驻人物各有三段任务，先当面聊天，再按提示行动。完成第二段且好感达到 40 后，相关友好选项额外增加心情。</p>' +
       '<div class="s4-roster">' + list.map(function (it) {
         const npc = it.npc;
         const max = (npc.favor && npc.favor.max) || 100;
@@ -716,7 +816,7 @@
           '<div class="s4-roster-main">' +
             '<div class="s4-roster-top"><b>' + esc(npc.name) + '</b>' +
               '<span class="role">' + esc(npc.role) + (npc.permanent ? ' · 常驻' : ' · 阶段人物') + '</span>' + tags + '</div>' +
-            '<div class="s4-roster-intro">' + esc(npc.intro) + '</div>' +
+            '<div class="s4-roster-intro">' + esc(npc.intro) + '</div>' + taskRow(npc.id,true) +
             '<div class="s4-favor-bar"><i style="width:' + pct + '%"></i></div>' +
           '</div>' +
           '<div class="s4-roster-right"><b>' + Math.round(it.favor) + ' / ' + max + '</b>' + esc(it.tierName) +
@@ -756,6 +856,45 @@
     if (termRep) showTermModal(termRep);
   }
 
+  function renderCourse() {
+    const bar = $('#course-strip');
+    const en = NLGG.game.engine;
+    const a = current.academics;
+    bar.hidden = !a || !!current.ended;
+    if (bar.hidden) return;
+    const c = en.context().scheduledClass;
+    const here = c && c.nodeId === current.nodeId;
+    const quote = c && !here && NLGG.systems.move.preview(current,c.nodeId);
+    const next = a.grid.flat().find(cell => cell && cell.dayIndex*3 + (cell.slot === 'morning' ? 0 : 1) >
+      (current.dayIndex == null ? 15 : current.dayIndex*3 + NLGG.data.academics.slots.indexOf(current.slotKey)));
+    const info = c || next;
+    const stamp = info && info.dayLabel + (info.slot === 'morning' ? ' 08:00' : ' 14:00');
+    const subtitle = c ? c.place + ' · ' + (here ? '已在教室' : quote?.ok ? '通勤 ' + quote.cost + ' 分钟' : quote?.error || '路线不可用') :
+      next ? '下节课 · ' + stamp + ' · ' + next.name + ' · ' + next.place : '本周课程已结束';
+    bar.innerHTML = '<div><strong>' + esc(c ? stamp + ' · ' + c.type + ' · ' + c.name : '本时段无课') +
+      '</strong><small>' + esc(subtitle) + '</small></div>' +
+      '<button type="button" id="open-schedule">课表</button>' +
+      (c ? '<button type="button" id="go-class">' + (here ? '开始上课' : '前往上课') + '</button>' : '');
+    $('#open-schedule').onclick = () => { if (!busy) NLGG.game.phoneUI.openSchedule(); };
+    if (c) $('#go-class').onclick = goClass;
+  }
+
+  function goClass() {
+    if (busy || !current || current.ended) return;
+    const en = NLGG.game.engine, ctx = en.context(), c = ctx.scheduledClass;
+    if (!c) return;
+    if (NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
+    if (current.pendingEvent) return showEventModal(current.pendingEvent);
+    const sys = NLGG.systems.activity;
+    const trip = current.nodeId === c.nodeId ? null : NLGG.systems.move.preview(current,c.nodeId);
+    if (trip && !trip.ok) return toast(trip.error,'err');
+    const attrs = {...ctx.attrs,energy:ctx.attrs.energy - (trip?.energy || 0)};
+    const check = sys.evaluate(sys.get('act_class'),{...ctx,attrs,nodeId:c.nodeId});
+    if (!check.ok) return toast((trip?.energy ? '扣除路上精力后，' : '') + check.reasons[0],'err');
+    if (current.nodeId === c.nodeId) return doAct('act_class');
+    moveTo(c.nodeId,{thenAct:'act_class',course:c.id});
+  }
+
   function doAct(id) {
     if (busy || !current) return;
     if (current.ended) { toast('四年已经结束，点「重新报到」再来一次'); return; }
@@ -765,9 +904,9 @@
       if (res.pendingEvent) showEventModal(res.pendingEvent);
       return;
     }
-    renderAll();
+    renderAll(id);
     const isLate = !!(res.late && res.late.late);
-    toast('完成「' + res.activity.name + '」：' + (fmtDeltas(res.deltas) || '无属性变化') +
+    toast('完成「' + (res.course?.name || res.activity.name) + '」：' + (fmtDeltas(res.deltas) || '无属性变化') +
       (isLate ? '（早八迟到）' : '') + (res.pendingEvent ? ' · 触发事件' : ''), isLate ? 'err' : 'ok');
     handleReports(res);
     autosave();
@@ -793,8 +932,11 @@
     const body = $('#s3-modal-body');
     if (!modal || !body) return;
     modalLocked = !!(opts && opts.locked);
+    modal.querySelector('.s3-modal-box').classList.toggle('grad-box',!!opts?.report);
     body.innerHTML = html;
     modal.hidden = false;
+    NLGG.game.campusUI?.reveal(body);
+    modal.querySelector('.s3-modal-box').scrollTop=0;
     const closeBtn = body.querySelector('[data-close]');
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
   }
@@ -835,34 +977,74 @@
   }
 
   function showEndingModal() {
-    const e = current.ending || { name: '未匹配结局', tone: 'gray', desc: '', epilogue: '' };
-    const finalRep = (current.recentReports || []).find(function (r) { return r.type === 'final'; });
-    const a = current.attrs;
-    const stats = [
-      ['绩点', Number(a.gpa).toFixed(2)], ['精力', Math.round(a.energy)], ['心情', Math.round(a.mood)],
-      ['金钱', '¥' + Math.round(a.money)], ['社交', Math.round(a.social)], ['体质', Math.round(a.fitness)],
-      ['考研', Math.round(a.kaoyan)], ['就业', Math.round(a.job)], ['考公', Math.round(a.civil)],
-      ['创业', Math.round(a.startup)], ['证书', Math.round(a.cert)], ['毕设', Math.round(a.thesis)]
-    ];
-    const endPlan = planOf(current.plan);
-    const html =
-      '<div class="s3m-kicker">毕业结算 · 四年结局</div>' +
-      '<div class="s3m-ending-name tone-' + (e.tone || 'gray') + '">' + esc(e.name) + '</div>' +
-      '<p class="s3m-sub">' + esc(e.desc || '') + '</p>' +
-      '<div class="s5-ending-plan">毕业去向：<b>' + esc(endPlan ? endPlan.label : '未分流') + '</b>' +
-        (endPlan && endPlan.progress ? '<span class="s5-chip s5-plan" data-plan="' + esc(endPlan.id) + '">' + esc(endPlan.label) + '进度 ' + Math.round(a[endPlan.progress] || 0) + '</span>' : '') +
-        '<span class="s5-chip">毕设进度 ' + Math.round(a.thesis || 0) + '</span>' +
-      '</div>' +
-      '<div class="s3m-quote">' + esc(e.epilogue || '') + '</div>' +
-      (finalRep ? '<ul class="s3m-lines">' + finalRep.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
-      '<div class="s3m-grid">' + stats.map(function (s) {
-        return '<div class="s3m-stat"><span>' + s[0] + '</span><b>' + s[1] + '</b></div>';
-      }).join('') + '</div>' +
-      '<div class="s3m-actions">' +
-        '<a class="btn" href="assign.html">再来四年（重新报到）</a>' +
-        '<button class="btn primary" type="button" data-close>继续看看</button>' +
-      '</div>';
-    showModal(html);
+    if (!current?.ended) return;
+    $('#toast')?.classList.remove('show');
+    const report = NLGG.systems.career.graduate(current,true);
+    const ui = NLGG.game.graduationUI;
+    showModal(ui.page(report),{report:true});
+    const button=$('#save-report');
+    $('#open-share').onclick=()=>NLGG.game.shareUI.open(report,current.collection);
+    button.onclick=async function(){
+      button.disabled=true;
+      try { await ui.download(report); }
+      catch(e) { $('#grad-status').textContent='导出失败，请重试。'+e.message; }
+      finally { button.disabled=false; }
+    };
+  }
+
+  function renderCareer() {
+    const panel=$('#career-panel');
+    const x=NLGG.systems.career.status(current);
+    const title=current.ended?'查看毕业报告':x?esc(x.p.label)+' · '+x.c.done.length+'/'+x.t.tasks.length+' 项':'生涯路线';
+    panel.innerHTML='<button class="career-launch" id="open-career" type="button"><span>'+title+
+      '</span><span aria-hidden="true">→</span></button>'+(x?'<small>'+esc(x.label)+
+      (x.open?'':' · '+esc(x.availableAt)+'开放')+'</small>':'');
+    $('#open-career').onclick=openCareer;
+  }
+
+  function openCareer() {
+    if (busy || !current) return;
+    if (NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
+    if (current.ended) return showEndingModal();
+    if (current.pendingEvent) return showEventModal(current.pendingEvent);
+    const sys=NLGG.systems, x=sys.career.status(current);
+    const header='<div class="s3m-kicker">南理工四年 · 生涯路线</div>';
+    const close='<button class="btn" type="button" data-close>返回校园</button>';
+    if (!x) {
+      const overview=NLGG.data.timeline.plans.filter(p=>p.progress).map(p=>'<li><b>'+esc(p.label)+
+        '</b><div>'+esc(NLGG.data.career.tracks[p.id].tasks.map(t=>t.name).join(' → '))+'</div></li>').join('');
+      showModal(header+'<h2 class="s3m-title">'+(current.plan==='undecided'?'暂未确定去向':'大三上学期选择去向')+
+        '</h2><p class="s3m-sub">'+(current.plan==='undecided'?'本局不绑定路线任务，仍可参加校园活动并获得综合类结局。':
+        '第 5 学期第 1 周触发分流。选定后，在这里按顺序完成任务。')+'</p><ol class="path-list">'+overview+'</ol>'+close);
+      return;
+    }
+    const {c,t,p,task,nodeId}=x;
+    const here=nodeId===current.nodeId;
+    const quote=here?null:sys.move.preview(current,nodeId);
+    const rows=t.tasks.map(q=>{
+      const done=c.done.find(d=>d.id===q.id);
+      const stage=done?'已完成':q===task && x.ready?'进行中':NLGG.data.timeline.terms[q.term-1].label+'第'+q.week+'周起';
+      return '<li class="'+(done?'done':q===task?'active':'')+'"><b>'+esc(done?.name||q.name)+'</b><span>'+stage+'</span></li>';
+    }).join('');
+    const cost=NLGG.data.career.energy;
+    const error=!x.open?x.availableAt+'开放':!x.ready?'进度已满':
+      !here&&!quote?.ok?(quote?.error||'暂无路线'):current.attrs.energy<cost+(quote?.energy||0)?'精力不足，请先休息':'';
+    const place=sys.map.getNode(nodeId).name;
+    const hint=here?'已在此处':quote?.ok?'通勤 '+quote.cost+' 分钟 · 路费 ¥'+quote.fare:'';
+    const gain=x.ready?sys.settlement.applyActivity(current.attrs,sys.activity.get(x.actionId)).deltas[p.progress]:0;
+    showModal(header+'<h2 class="s3m-title">'+esc(p.label)+' · '+x.value+' / 100</h2>'+
+      '<p class="s3m-sub">'+(c.legacy?'旧档按进度判定，无需补任务。':'按顺序完成全部任务，')+'目标进度 '+x.target+
+      '。任务结束后可继续训练。每次行动占用当前时段。</p>'+
+      '<ol class="path-list tasks">'+rows+'</ol><div class="path-action"><b>'+esc(x.label)+'</b> · '+esc(place)+
+      '<div>'+esc(hint)+' · 1 时段 · 精力 −'+(cost+(quote?.energy||0))+(gain?' · '+esc(p.label)+' +'+gain:'')+'</div></div>'+
+      '<div class="s3m-actions">'+close+'<button class="btn primary" id="do-career" type="button" '+
+      (error?'disabled':'')+'>'+esc(error||(here?(x.finished?'继续训练':'开始任务'):'前往并执行'))+'</button></div>');
+    $('#do-career').onclick=()=>{
+      if (error || busy || x.actionId!==sys.career.status(current)?.actionId) return;
+      closeModal();
+      if (here) doAct(x.actionId);
+      else moveTo(nodeId,{thenAct:x.actionId,career:true});
+    };
   }
 
   // —————————————————— 阶段5：存档 / 读档 / 重开 / 结算面板 ——————————————————
@@ -904,7 +1086,7 @@
       '<div class="s5-save-meta">' +
         '<b>' + esc((m.collegeName || '—') + ' · ' + (m.majorName || '—')) + '</b>' + planChip + endChip + '<br>' +
         esc(m.termLabel || ('第 ' + (m.termIndex || 1) + ' 学期')) + ' · ' + esc(m.slotText || '—') +
-        ' · 进度 ' + esc(m.progress || '—') +
+        ' · 进度 ' + esc(m.progress || '—') + (m.challenge?' · 挑战 '+esc(m.challenge):'') +
         ' · 绩点 ' + (m.gpa != null ? Number(m.gpa).toFixed(2) : '—') +
         ' · 金钱 ¥' + Math.round(m.money || 0) +
         '<span class="s5-save-time">' + esc(fmtSavedAt(rec.savedAt)) + ' · v' + esc(rec.version) + ' · ' + Math.round((rec.bytes || 0) / 1024) + ' KB</span>' +
@@ -1042,6 +1224,8 @@
         majorId: current.major,
         gender: current.gender,
         seed: current.seed,
+        challengeId: current.challenge?.id,
+        fixedDormId: current.poolSource==='fixed'?current.dormHistory[0]?.dormId:null,
         mode: current.poolMode === 'union' ? 'union' : 'primary'
       });
       if (!r.ok) { toast(r.error || '重开失败', 'err'); return; }
@@ -1174,6 +1358,7 @@
     if (NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
     const res = NLGG.game.engine.moveTo(targetId);
     if (!res.ok) { toast(res.error || '移动失败', 'err'); return; }
+    NLGG.audioUI?.depart(current,res.lastMove);
 
     busy = true;
     $('#map').classList.add('is-moving');
@@ -1201,7 +1386,11 @@
       autosave();
       toast('到达 ' + toNode.name + ' · 用时 ' + res.cost + ' 分钟' + (res.crossCampus ? '（跨校区）' : ''), 'ok');
       if (opts && opts.thenAct) {
-        setTimeout(function () { doAct(opts.thenAct); }, 140);
+        if (opts.career) {
+          if (NLGG.systems.career.status(current)?.actionId===opts.thenAct) doAct(opts.thenAct);
+        } else if (opts.course) {
+          if (NLGG.game.engine.context().scheduledClass?.id === opts.course) doAct(opts.thenAct);
+        } else setTimeout(function () { doAct(opts.thenAct); }, 140);
       }
     }
 
@@ -1212,6 +1401,19 @@
   // —————————————————— 事件绑定 ——————————————————
 
   function bindDomEvents() {
+    $('#copy-seed').onclick=async()=>{
+      const field=$('#game-seed');
+      try{
+        await navigator.clipboard.writeText(field.value);
+        toast('种子已复制 · '+field.value,'ok');
+      }catch{
+        field.focus();field.select();
+        let copied=false;
+        try{copied=document.execCommand('copy');}catch{}
+        toast(copied?'种子已复制':'已选中种子，请复制选中文本');
+      }
+    };
+    $('#open-life').onclick=showLife;
     const back = $('#btn-back-dorm');
     if (back) {
       back.addEventListener('click', function () {
@@ -1315,12 +1517,14 @@
     if (el) {
       el.textContent = 'v' + NLGG.meta.version + ' · ' + NLGG.meta.phase +
         ' · 自检 ' + r.errors.length + ' 错误 / ' + r.warnings.length + ' 提示' +
-        ' · ' + s.activities + ' 活动 / ' + s.events + ' 事件 / ' + s.npcs + ' NPC / ' + s.plans + ' 去向 / ' + s.timeSlots + ' 时间槽 / ' + s.weeks + ' 周';
+        ' · ' + s.activities + ' 活动 / ' + s.events + ' 校园事件 + ' + Object.keys(NLGG.data.academics.stories).length + ' 专业故事 / ' + s.npcs + ' NPC / ' + s.plans + ' 去向 / ' + s.timeSlots + ' 时间槽 / ' + s.weeks + ' 周';
     }
   }
 
   // 阶段8：暴露给手机界面的回调（手机内消费 / 打卡后刷新 HUD 并写自动存档）
   NLGG.game.ui = {
+    goClass: goClass,
+    openCareer: openCareer,
     refresh: function () { renderAll(); },
     autosave: function () { autosave(); }
   };

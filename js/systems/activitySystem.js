@@ -69,7 +69,7 @@
 
       get: function (id) {
         if (!cfg) return null;
-        return cfg.list.find(function (a) { return a.id === id; }) || null;
+        return cfg.list.find(function (a) { return a.id === id; }) || NLGG.systems.career?.action(id) || null;
       },
 
       categories: function () { return cfg ? cfg.categories : {}; },
@@ -94,6 +94,17 @@
         const reasons = [];
         const c = ctx || {};
         if (!act) return { ok: false, reasons: ['活动不存在'] };
+
+        if (act.life) {
+          const reason=NLGG.systems.life?.reason(act.id,c.life);
+          if (reason) reasons.push(reason);
+        }
+        if (act.career && c.careerTask !== act.id) reasons.push('该生涯任务尚未开放或已完成');
+        if (act.id === 'act_class' && c.scheduledClass !== undefined) {
+          const course = c.scheduledClass;
+          if (!course) reasons.push('本时段无课');
+          else if (course.nodeId !== c.nodeId) reasons.push(course.name + '在' + course.place);
+        }
 
         // 1) 学期门槛（优先）与年级门槛
         if (act.terms && c.termIndex != null && !inTerms(act, c.termIndex)) {
@@ -160,7 +171,7 @@
             reasons.push('精力不足（需要 ' + cost.energy + '，当前 ' + Math.round(c.attrs.energy) + '）');
           }
           if (cost.money > 0 && c.attrs.money < cost.money) {
-            reasons.push('金钱不足（需要 ¥' + cost.money + '，当前 ¥' + Math.round(c.attrs.money) + '）');
+            reasons.push('金钱不足（需要 ¥' + cost.money + '，当前 ¥' + Math.round(c.attrs.money) + '），可先兼职或选免费活动。');
           }
         }
 
@@ -186,7 +197,8 @@
       },
 
       preview: function (activityId, ctx) {
-        const act = this.get(activityId);
+        const base=this.get(activityId);
+        const act = NLGG.systems.life?.adjust(base,ctx?.life) || base;
         if (!act) return { ok: false, reasons: ['活动不存在'] };
         const r = this.evaluate(act, ctx);
         return {
@@ -203,7 +215,8 @@
        * @returns {{ok:boolean, reasons?:string[], activity?:object, attrs?:object, deltas?:object, clamped?:string[], before?:object}}
        */
       execute: function (activityId, ctx) {
-        const act = this.get(activityId);
+        const base=this.get(activityId);
+        const act = NLGG.systems.life?.adjust(base,ctx?.life) || base;
         if (!act) return { ok: false, reasons: ['活动不存在'] };
         const c = ctx || {};
         const ev = this.evaluate(act, c);

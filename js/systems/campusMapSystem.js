@@ -339,7 +339,7 @@
       if(closed)ctx.closePath();
       ctx.stroke();
     }
-    function drawBackdrop(ctx,bounds){
+    function drawBackdrop(ctx,bounds,clean){
       const {width,height}=data.base;
       ctx.save();
       if(image)ctx.drawImage(image,0,0,width,height);
@@ -357,6 +357,7 @@
           line(ctx,c.poly,true);ctx.globalAlpha=.09;ctx.fillStyle=c.color;ctx.fill();ctx.restore();
         }
         ctx.save();
+        if(clean){ctx.restore();continue;}
         ctx.translate(...c.label);ctx.fillStyle=c.color;
         ctx.beginPath();ctx.roundRect(-86,-24,172,48,24);ctx.fill();
         ctx.fillStyle='white';ctx.font='bold 29px "Microsoft YaHei", sans-serif';

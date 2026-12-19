@@ -120,6 +120,8 @@
       // 阶段5：旧存档 / 缺字段时从 flags 反推毕业去向
       if (s.plan === undefined) s.plan = null;
       if (event() && event().syncPlan) event().syncPlan(s);
+      NLGG.systems.career?.ensure(s);
+      NLGG.systems.life?.ensure(s);
       // 阶段8：手机状态（消息 / 未读 / 已解锁 App / 各 App 互动数据），旧档缺省时补齐
       if (phoneSys() && phoneSys().ensure) phoneSys().ensure(s);
       if (NLGG.systems.mobility) NLGG.systems.mobility.ensure(s);
@@ -127,6 +129,7 @@
 
     /** 阶段8：事件触发 → 推送到手机通知中心（无 phoneSystem 时静默跳过） */
     function notifyPhoneEvent(s, ev, trig, record) {
+      NLGG.systems.economy?.milestone(s,ev.id);
       const ps = phoneSys();
       if (!ps || !ps.onEventTriggered) return;
       try { ps.onEventTriggered(s, ev, { record, forced: !!(trig && trig.forced) }); } catch (e) { /* 手机异常不影响主循环 */ }
@@ -183,6 +186,9 @@
      */
     function applyEventFollowups(s, rr, ctx) {
       if (!rr || !rr.ok) return null;
+      if(NLGG.systems.economy)NLGG.systems.economy.onEvent(s,rr,ctx);
+      else NLGG.systems.collection?.spend(s,rr.deltas.money,ctx);
+      NLGG.systems.challenge?.check(s,ctx);
       if ((rr.flags || []).indexOf('moved_dorm') < 0) return null;
       const dm = NLGG.systems.dorm;
       const mv = NLGG.systems.move;
@@ -274,6 +280,7 @@
       s.dayIndex = slot.kind === 'weekend' ? null : slot.dayIndex;
       s.dayLabel = slot.dayLabel;
       s.slotKey = slot.slot;
+      NLGG.systems.academics?.ensure(s);
       if (NLGG.systems.mobility) {
         NLGG.systems.mobility.syncWeather(s);
         // 主循环切学期即清零，无需等待手机界面第一次渲染。
@@ -298,6 +305,7 @@
       const cur = t.now();
       if (!cur) return;
       if (!out.events) out.events = [];
+      NLGG.systems.challenge?.slot(s,cur);
 
       // 0) 阶段4：槽结束前判定事件（属性已落账、迟到次数已更新）
       triggerEventForSlot(s, cur, out);
@@ -316,7 +324,10 @@
 
       if (cur.kind === 'weekend') {
         const run = NLGG.systems.mobility && phoneSys().settleRun(s, isLastWeek);
+        const low=NLGG.systems.economy?.closeMonth(s,cur);
         const repW = settlement().settleWeek(s, cur);
+        NLGG.systems.economy?.week(s,repW);
+        if(low)repW.lines.unshift(low);
         if (run) repW.lines.splice(1, 0, '校园跑 ' + run.weekCount + '/' + run.weekTarget + ' 次' +
           (run.weekCount >= run.weekTarget ? '（已达标）' : '（未达标）') +
           ' · 学期 ' + run.km + '/' + run.termTargetKm + ' km');
@@ -328,7 +339,10 @@
         });
       }
       if (isLastWeek) {
+        const classes=s.termStats.classes;
         const repT = settlement().settleTerm(s, cur);
+        NLGG.systems.economy?.term(s,classes,repT);
+        NLGG.systems.challenge?.check(s,cur);
         out.reports.push(repT);
         addReport(s, repT);
         pushLog(s, { kind: 'term', text: '【学期结算】' + repT.title + '：' + fmtDeltas(repT.deltas) });
@@ -425,15 +439,30 @@
         paused = {};                       // 阶段8：重新 init（读档 / 重开）时清空暂停
 
         state.attrs = settlement().normalizeAttrs(state.attrs);
+        // 旧档可能保留别名，地点活动与实际通勤统一使用地图主 ID。
+        const canonical = id => NLGG.systems.map?.getNode(id)?.id || id;
+        for (const k of ['nodeId','dorm','spawnNode']) {
+          if (state[k]) state[k] = canonical(state[k]);
+        }
+        if (state.lastMove) {
+          for (const k of ['from','to']) {
+            if (state.lastMove[k]) state.lastMove[k] = canonical(state.lastMove[k]);
+          }
+        }
         ensureStats(state);
+        NLGG.systems.economy?.ensure(state);
+        NLGG.systems.challenge?.init(state);
         time().init(timeline());
-        time().seek(state.timeIndex || 0);
+        time().seek(state.ended ? time().total() : state.timeIndex || 0, !!state.ended);
         if (state.ended) {
           state.timeIndex = time().total();
           state.slotKey = 'graduated';
+          NLGG.systems.academics?.ensure(state);
+          NLGG.systems.career?.graduate(state,true);
         } else {
           syncFromSlot(state);
         }
+        NLGG.systems.collection?.init(state);
         inited = true;
         return state;
       },
@@ -466,6 +495,7 @@
           collegeId: state.college, majorId: state.major, gender: state.gender, seed: state.seed,
           collegeName: state.collegeName || state.college, collegeShort: state.collegeShort || '',
           majorName: state.majorName || state.major, dormNo: state.dormNo || '',
+          challenge: NLGG.systems.challenge?.description(state)?.name || '',
           termIndex: state.termIndex, termLabel: state.termLabel,
           weekIndex: stt.weekIndex, weekTotal: stt.weekTotal,
           slotKey: stt.slotKey, slotText: slotText,
@@ -534,6 +564,9 @@
           kind: slot ? slot.kind : 'action',
           nodeId: state.nodeId,
           dormNodeId: state.dorm,
+          scheduledClass: NLGG.systems.academics?.current(state, slot),
+          careerTask: NLGG.systems.career?.status(state)?.actionId,
+          life: NLGG.systems.life?.summary(state),
           attrs: state.attrs,
           collegeId: state.college,
           gender: state.gender,
@@ -591,7 +624,7 @@
       /** 当前地点（或指定地点）的活动评估列表：可做的排前面，不可用的带原因 */
       optionsAt: function (nodeId) {
         if (!state) return [];
-        const target = nodeId || state.nodeId;
+        const target = NLGG.systems.map?.getNode(nodeId)?.id || nodeId || state.nodeId;
         const ctx = this.context();
         const ctxAt = Object.assign({}, ctx, { nodeId: target });
         const cur = time().now();
@@ -599,6 +632,7 @@
           return activity().locationsOf(act.id, ctxAt).indexOf(target) >= 0;
         });
         const out = list.map(function (act) {
+          act = NLGG.systems.life?.adjust(act,ctxAt.life) || act;
           const ev = activity().evaluate(act, ctxAt);
           const reasons = ev.reasons.slice();
           const n = activity().timeCost(act);
@@ -628,7 +662,10 @@
         if (!inited || !state) return { ok: false, error: '游戏尚未初始化' };
         if (state.ended) return { ok: false, error: '四年已经结束' };
         if (state.pendingEvent) return { ok: false, error: '有待处理的事件，请先做出选择', pendingEvent: state.pendingEvent };
-        return NLGG.systems.move.move(state, nodeId);
+        const move = NLGG.systems.move.move(state, nodeId);
+        if (move.ok) NLGG.systems.challenge?.travel(state,move);
+        if (move.ok) NLGG.systems.collection?.sync(state,{move});
+        return move;
       },
 
       /** 阶段4：切换事件结算模式（true=自动选第一个可用项，false=挂起等玩家选择） */
@@ -667,6 +704,10 @@
         if (state.pendingFinal) {
           state.pendingFinal = false;
           const t = time();
+          // 周结和学期结算已完成，只补推进和最后到期的手机订单。
+          const last = t.now();
+          t.next();
+          notifyPhoneSlot(state, last);
           const repF = settlement().settleFinal(state);
           reports.push(repF);
           addReport(state, repF);
@@ -675,6 +716,7 @@
           state.timeIndex = t.total();
           state.slotKey = 'graduated';
         }
+        NLGG.systems.collection?.sync(state,{slot:p.ctx,event:res.event,manual:true});
         return Object.assign({}, res, {
           reports: reports,
           pendingEvent: null,
@@ -712,6 +754,15 @@
           state.attrs = ap.attrs;
           deltas = ap.deltas || {};
         }
+        const quests=NLGG.systems.economy?.progress(state,'talk',npcId)||[];
+        if(quests.length){
+          r.favorAfter=state.npcFavor[npcId];r.delta=r.favorAfter-r.favorBefore;
+          r.tier=npc().tierOf(r.favorAfter);r.tierChanged=r.tierBefore!==r.tier;
+          Object.assign(r.favor,{after:r.favorAfter,delta:r.delta,tierAfter:r.tier,tierChanged:r.tierChanged});
+          r.quest=quests[0].title;
+          r.moodDelta=(deltas.mood||0)+(quests[0].reward.mood||0);
+          deltas.mood=r.moodDelta;
+        }
         const tierName = npc().tierName(r.tier);
         const favorDelta = r.delta > 0 ? ('+' + r.delta) : String(r.delta);
         pushLog(state, {
@@ -720,6 +771,7 @@
           text: '和' + r.npc.name + '（' + r.npc.role + '）聊了两句：' + r.line +
             '｜好感 ' + favorDelta + '（' + r.favorBefore + ' → ' + r.favorAfter + '，' + tierName + '）'
         });
+        NLGG.systems.collection?.sync(state);
         return Object.assign({}, r, { attrs: state.attrs, deltas: deltas });
       },
 
@@ -738,7 +790,7 @@
         const cur = t.now();
         if (!cur) return { ok: false, reasons: ['时间轴尚未初始化'] };
 
-        const act = activity().get(activityId);
+        let act = activity().get(activityId);
         if (!act) return { ok: false, reasons: ['活动不存在：' + activityId] };
 
         const n = activity().timeCost(act);
@@ -748,6 +800,7 @@
         const ex = activity().execute(activityId, this.context());
         if (!ex.ok) return { ok: false, reasons: ex.reasons, activity: act };
 
+        act = ex.activity;
         let attrs = ex.attrs;
         const deltas = Object.assign({}, ex.deltas);
         let late = null;
@@ -777,15 +830,22 @@
         state.actionsDone = (state.actionsDone || 0) + 1;
         if (late && late.late) state.lateCount = (state.lateCount || 0) + 1;
         bumpStats(state, act, cur, late);
+        NLGG.systems.career?.record(state,cur,act.id);
+        NLGG.systems.life?.onActivity(state,act.id);
+        const course = act.id === 'act_class' ? NLGG.systems.academics?.attend(state,cur,late) : null;
 
-        let text = slotShort(cur) + ' · ' + act.name + '：' + fmtDeltas(deltas);
+        let text = slotShort(cur) + ' · ' + (course ? course.name + ' · ' + course.place : act.name) + '：' + fmtDeltas(deltas);
         if (late && late.late) {
           text += '｜早八迟到（概率 ' + Math.round(late.risk * 100) + '%，掷点 ' + late.roll.toFixed(3) + '）';
         }
         pushLog(state, { kind: 'act', activityId: act.id, late: !!(late && late.late), text: text });
 
         const out = { reports: [], events: [] };
+        if(deltas.money&&NLGG.systems.economy)phoneSys().cardLog(state,act.name,deltas.money);
+        else NLGG.systems.collection?.spend(state,deltas.money);
+        NLGG.systems.economy?.progress(state,act.id);
         for (let i = 0; i < n; i++) finishSlot(state, out);
+        NLGG.systems.collection?.sync(state,{slot:cur,action:act.id,course,late,events:out.events});
 
         return {
           ok: true,
@@ -793,6 +853,7 @@
           deltas: deltas,
           attrs: state.attrs,
           late: late,
+          course: course,
           reports: out.reports,
           events: out.events,
           pendingEvent: state.pendingEvent || null,
@@ -812,6 +873,7 @@
         pushLog(state, { kind: 'wait', text: slotShort(cur) + ' · 跳过本时段（什么都没做）' });
         const out = { reports: [], events: [] };
         finishSlot(state, out);
+        NLGG.systems.collection?.sync(state,{slot:cur,wait:true,events:out.events});
         return {
           ok: true,
           waited: true,

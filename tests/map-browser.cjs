@@ -44,7 +44,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
     pt=await point(1197,714);await p.mouse.move(...pt);await p.mouse.down();await p.mouse.move(pt[0]-62,pt[1]-32,{steps:5});await p.mouse.up();
     assert((await view()).x>before.x);assert.equal(await state(),'d22');
     console.log('PASS 调试模式、滚轮定点缩放、拖拽不触发移动');
-    for(const [id,x,y,text] of [['se_teach14',1197,714,'去上课'],['se_lib',1265,1012,'图书馆自习'],['d19',1669,942,'你的宿舍'],['e_gate',1733,831,'兼职'],['nw_gate',375,324,'兼职'],['teach_20',1809,630,'去上课']]){
+    for(const [id,x,y,text] of [['se_teach14',1197,714,'去上课'],['se_lib',1265,1012,'图书馆自习'],['d19',1669,942,'你的宿舍'],['e_gate',1706,775,'兼职'],['se_gate',1683,895,'兼职'],['nw_gate',375,324,'兼职'],['teach_20',1809,630,'去上课']]){
       if(id!=='se_teach14')await btn('reset');
       pt=await point(x,y);await p.mouse.click(...pt);
       assert.equal(await state(),id);

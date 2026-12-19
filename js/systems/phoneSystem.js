@@ -127,8 +127,11 @@
     }
 
     function pushRaw(state, phone, opts) {
-      const slot = nowSlot();
       const o = opts || {};
+      const now = nowSlot();
+      // 延迟结算的消息按实际触发时段显示，不能把上一天的选择标为今天。
+      const slot = now && Number.isInteger(o.at) && o.at !== now.position
+        ? NLGG.systems.time.peek(o.at - now.position) || now : now;
       phone.seq = (phone.seq || 0) + 1;
       const msg = {
         id: 'm' + phone.seq,
@@ -138,7 +141,7 @@
         ...(o.eventId ? { eventId:o.eventId } : {}),
         title: String(o.title || '通知'),
         text: String(o.text || ''),
-        at: slot ? slot.position : (state && state.timeIndex) || 0,
+        at: o.at ?? slot?.position ?? state?.timeIndex ?? 0,
         atLabel: o.atLabel || (slot ? fmtSlot(slot) : ((state && state.termLabel) || '开学')),
         read: !!o.read,
         goto: o.goto || null
@@ -166,6 +169,7 @@
       Object.keys(phone.groups || {}).forEach(function (gid) {
         const g = phone.groups[gid];
         if (g && Array.isArray(g.msgs) && g.msgs.length > GROUP_MAX) g.msgs = g.msgs.slice(-GROUP_MAX);
+        if (g?.msgs) g.unread=Math.min(g.msgs.length,Math.max(0,g.unread||0));
       });
       if (phone.card.log.length > CARD_LOG_MAX) phone.card.log.length = CARD_LOG_MAX;
       if (phone.run.log.length > RUN_LOG_MAX) phone.run.log.length = RUN_LOG_MAX;
@@ -237,7 +241,11 @@
       // 新档欢迎通知（两条未读，给红点一个初始状态）
       if (first || phone.fresh) {
         phone.fresh = false;
-        (c.welcome || []).forEach(function (w) { pushRaw(state, phone, w); });
+        (c.welcome || []).forEach(function (w) {
+          const course = w.app === 'edu' && NLGG.systems.academics?.generate(state,state.termIndex || 1)?.grid[0][0];
+          pushRaw(state, phone, course ? {...w,goto:'edu',
+            text:state.majorName + '模拟课表已发布。周一早八 ' + course.name + ' · ' + course.place} : w);
+        });
       }
 
       trim(phone);
@@ -314,7 +322,7 @@
     function timetableOf(state) {
       const c = conf() || {};
       const grade = clamp(state.grade || 1, 1, 4);
-      const grid = (c.timetable && c.timetable[grade]) || [];
+      const grid = NLGG.systems.academics?.ensure(state)?.grid || (c.timetable && c.timetable[grade]) || [];
       const slot = nowSlot();
       let now = null;
       if (slot && slot.kind === 'action' && typeof slot.dayIndex === 'number') {
@@ -337,7 +345,7 @@
       const list = [];
       for (let t = done; t >= 1; t--) {
         const grade = Math.floor((t - 1) / 2) + 1;
-        const grid = (conf().timetable && conf().timetable[grade]) || [];
+        const grid = NLGG.systems.academics?.generate(state,t)?.grid || (conf().timetable && conf().timetable[grade]) || [];
         const names = [];
         grid.forEach(function (day) {
           (day || []).forEach(function (cell) {
@@ -428,6 +436,7 @@
       if (!g) return '';
       if (g.id === 'class') return (state.majorName || '本专业') + ' · 班级群';
       if (g.id === 'dorm') return (state.dormNo ? state.dormNo + '#' : '宿舍') + ' 宿舍群';
+      if(g.id==='club' && state.life?.club.kind) return NLGG.data.campusLife.clubs[state.life.club.kind]+' · 社团群';
       return g.name;
     }
 
@@ -437,7 +446,8 @@
         const st = phone.groups[g.id] || { msgs: [], unread: 0 };
         const last = st.msgs.length ? st.msgs[st.msgs.length - 1] : null;
         return {
-          id: g.id, name: groupName(state, g), desc: g.desc, icon: g.icon,
+          id: g.id, name: groupName(state, g), desc: g.id==='club' && state.life ?
+            NLGG.data.campusLife.roles[state.life.club.role]+' · 活跃度 '+state.life.club.activity : g.desc, icon: g.icon,
           unread: st.unread || 0, count: st.msgs.length,
           last: last ? { from: last.mine ? '我' : last.from, text: last.text, atLabel: last.atLabel } : null
         };
@@ -471,7 +481,7 @@
         const r = rng(state, 'reply|' + gid + '|' + key + '|' + st.msgs.length)();
         if (r < 0.65) {
           const pool = (conf().groupReplyPool || ['哈哈', '收到']);
-          const whoPool = gid === 'class' ? ['班长', '学委', '同学'] : (gid === 'dorm' ? ['室友老陈', '室友阿杰', '室友大刘'] : ['社长', '学姐', '社员']);
+          const whoPool = gid === 'class' ? ['班长', '学委', '同学'] : (gid === 'dorm' ? ['陈晨', '方杰', '许嘉'] : ['社长', '学姐', '社员']);
           const who = whoPool[Math.floor(rng(state, 'who|' + gid + '|' + st.msgs.length)() * whoPool.length) % whoPool.length];
           const line = pool[Math.floor(rng(state, 'line|' + gid + '|' + st.msgs.length)() * pool.length) % pool.length];
           st.msgs.push({ from: who, text: line, mine: false, at: slotPos(state), atLabel: fmtSlot(nowSlot()) });
@@ -490,12 +500,15 @@
       const wk = slot.termIndex + '-' + slot.weekIndex;
       ((cfgObj.groups) || []).forEach(function (g) {
         const st = phone.groups[g.id];
+        if (g.id==='club' && state.life && ['left','none'].includes(state.life.club.role)) return;
         const pool = (cfgObj.groupWeekly && cfgObj.groupWeekly[g.id]) || [];
         if (!st || !pool.length) return;
         const r = rng(state, 'weekly|' + g.id + '|' + wk)();
-        const item = pool[Math.floor(r * pool.length) % pool.length];
+        let i = Math.floor(r * pool.length) % pool.length;
+        if ((g.id==='club'||g.id==='dorm') && st.msgs.at(-1)?.text===pool[i].text) i=(i+1)%pool.length;
+        const item = pool[i];
         st.msgs.push({ from: item.from, text: item.text, mine: false, at: slot.position, atLabel: fmtSlot(slot) });
-        st.unread = (st.unread || 0) + 1;
+        st.unread = Math.min(GROUP_MAX,(st.unread || 0) + 1);
         if (st.msgs.length > GROUP_MAX) st.msgs = st.msgs.slice(-GROUP_MAX);
       });
     }
@@ -533,13 +546,14 @@
     }
 
     function buyPost(state, id) {
+      if (state.ended) return { ok:false, msg:'已毕业，不能再进行这项操作' };
       const phone = ensure(state);
       const post = ((conf() || {}).wallPosts || []).find(function (p) { return p.id === id; });
       if (!post || post.board !== 'market' || !post.price) return { ok: false, msg: '商品不存在' };
       if (phone.wall.bought.indexOf(id) >= 0) return { ok: false, bought: true, msg: '已经买过了' };
       if (phone.card.lost) return { ok: false, msg: '校园卡已挂失，先解挂再付款' };
       const money = (state.attrs && state.attrs.money) || 0;
-      if (money < post.price) return { ok: false, msg: '校园卡余额不足（还差 ¥' + Math.ceil(post.price - money) + '）' };
+      if (money < post.price) return { ok: false, msg: '余额不足，可选食堂简餐或兼职（还差 ¥' + Math.ceil(post.price - money) + '）' };
 
       const ap = NLGG.systems.settlement.applyDeltas(state.attrs, { money: -post.price, mood: 2 });
       state.attrs = ap.attrs;
@@ -553,6 +567,7 @@
     }
 
     function claimPost(state, id) {
+      if (state.ended) return { ok:false, msg:'已毕业，不能再进行这项操作' };
       const phone = ensure(state);
       const post = ((conf() || {}).wallPosts || []).find(function (p) { return p.id === id; });
       if (!post || post.board !== 'lost') return { ok: false, msg: '帖子不存在' };
@@ -574,7 +589,10 @@
       if (!cfg) return conf().run;
       const c = cfg.run;
       const weeks = NLGG.systems.time.termMeta(state.termIndex).weeks.length;
-      return Object.assign({}, c, {termTargetKm: weeks * c.weekTarget * c.kmPerRun});
+      const dailyPoint=NLGG.systems.challenge?.point(state,c.points);
+      const fixed=state.challenge?.id==='runner' && !!dailyPoint;
+      return Object.assign({}, c, {termTargetKm: weeks * c.weekTarget * c.kmPerRun,
+        dailyPoint,fixed,points:fixed?[dailyPoint]:c.points});
     }
 
     function runGate(s, run, c, weekCount) {
@@ -686,6 +704,7 @@
       }
       trim(phone);
       emit(phone);
+      NLGG.systems.collection?.sync(state);
       return {
         ok: true, km: phone.run.km, weekCount: phone.run.weeks[wk], weekTarget: weekTarget,
         msg: '打卡 +' + kmNow + ' km（本周 ' + phone.run.weeks[wk] + '/' + weekTarget + '）'
@@ -718,6 +737,7 @@
     }
 
     function orderFood(state, payload) {
+      if (state.ended) return { ok:false, msg:'已毕业，不能再进行这项操作' };
       const phone = ensure(state);
       const p = payload || {};
       const cfgFood = conf().food || {};
@@ -740,7 +760,9 @@
       }
 
       const money = (state.attrs && state.attrs.money) || 0;
-      if (money < price) return { ok: false, msg: '校园卡余额不足（还差 ¥' + Math.ceil(price - money) + '）' };
+      const total = NLGG.systems.time?.total();
+      if (total && pos + etaSlots > total) return { ok:false, msg:'毕业前无法送达，未扣款' };
+      if (money < price) return { ok: false, msg: '余额不足，可选食堂简餐或兼职（还差 ¥' + Math.ceil(price - money) + '）' };
 
       const ap = NLGG.systems.settlement.applyDeltas(state.attrs, { money: -price });
       state.attrs = ap.attrs;
@@ -797,6 +819,7 @@
     }
 
     function appealOrder(state, orderId, action) {
+      if (state.ended) return { ok:false, msg:'已毕业，不能再进行这项操作' };
       const phone = ensure(state);
       const o = (phone.food.orders || []).find(function (x) { return x.id === orderId; });
       if (!o) return { ok: false, msg: '订单不存在' };
@@ -819,7 +842,7 @@
         const ap = NLGG.systems.settlement.applyDeltas(state.attrs, { money: refund });
         state.attrs = ap.attrs;
         o.state = 'refunded';
-        cardLog(state, '外卖赔付 · ' + o.name, refund);
+        if(ap.deltas.money)cardLog(state, '外卖赔付 · ' + o.name, ap.deltas.money);
         push(state, { app: 'food', kind: 'notice', title: '客服赔付到账', text: '「' + o.name + '」申诉成功，赔付 ¥' + refund + ' 已退回校园卡。', goto: 'food' });
         return { ok: true, refund: refund, msg: '申诉成功，赔付 ¥' + refund };
       }
@@ -832,22 +855,24 @@
 
     /* —————————————————— 校园卡 —————————————————— */
 
-    function cardLog(state, text, delta) {
+    function cardLog(state, text, delta, slot) {
       const phone = ensure(state);
       if (!phone) return;
       const bal = Math.round((state.attrs && state.attrs.money) || 0);
       phone.card.log.unshift({
-        t: fmtSlot(nowSlot()),
+        t: fmtSlot(slot||nowSlot()),
         text: String(text || '消费'),
         delta: Math.round((Number(delta) || 0) * 100) / 100,
         balance: bal
       });
       if (phone.card.log.length > CARD_LOG_MAX) phone.card.log.length = CARD_LOG_MAX;
+      if(state.economy)state.economy.ledger.unshift({...phone.card.log[0],position:slot?.position??state.timeIndex});
+      NLGG.systems.collection?.spend(state,delta,slot);
     }
 
     function cardInfo(state) {
       const phone = ensure(state);
-      const entries = (phone.card.log || []).map(function (x) { return Object.assign({}, x); });
+      const entries = (state.economy?.ledger || phone.card.log || []).map(function (x) { return Object.assign({}, x); });
       const spent = Math.abs(entries.reduce(function (s, x) { return s + (x.delta < 0 ? x.delta : 0); }, 0));
       const income = entries.reduce(function (s, x) { return s + (x.delta > 0 ? x.delta : 0); }, 0);
       return {
@@ -885,18 +910,38 @@
 
     /* —————————————————— 引擎生命周期钩子 —————————————————— */
 
+    function appendChat(state,gid,from,text,eventId) {
+      const group=ensure(state).groups[gid], slot=nowSlot();
+      if(!group)return;
+      group.msgs.push({from,text,mine:false,at:slotPos(state),atLabel:fmtSlot(slot),...(eventId?{eventId}:{})});
+      group.unread=Math.min(GROUP_MAX,(group.unread||0)+1);
+    }
+
+    function postGroup(state,gid,from,text) {
+      const g=groupMeta(gid);
+      if(!g)return;
+      appendChat(state,gid,from,text);
+      return push(state,{app:'wechat',group:gid,goto:'wechat',title:groupName(state,g),text,kind:'notice'});
+    }
+
     /** 事件触发 → 推送到手机（辅导员通知/事件提醒），由 game.js 调用 */
     function onEventTriggered(state, ev, opts) {
       if (!state || !ev) return null;
       const desc = String(ev.desc || '').replace(/\s+/g, ' ').trim();
       const route = ev.phone || {app:'wechat', group:'counselor'};
       const record = opts && opts.record;
+      const prior=state.phone?.msgs.find(m=>m.eventId===ev.id && m.at===slotPos(state));
+      if(prior)return prior;
+      if (route.group==='class' || route.group==='dorm' || route.group==='club') {
+        const who=route.group==='class'?'学委':NLGG.systems.npc?.get(ev.npc)?.name || '宿舍长';
+        appendChat(state,route.group,who,ev.title+' · '+(record?eventResult(record):desc),ev.id);
+      }
       return push(state, {
         app:route.app, group:route.group, kind:'event', eventId:ev.id,
         title:'事件提醒 · ' + ev.title,
         text:record ? eventResult(record) :
           (desc.length > 66 ? desc.slice(0, 66) + '…' : desc) + (opts?.forced ? '（周末补触发）' : ''),
-        goto:route.app
+        goto:ev.id==='ev_g3_branch' ? 'career' : route.app
       });
     }
 
@@ -910,6 +955,8 @@
       const msg = phone?.msgs.find(m => m.kind === 'event' && m.eventId === record.id && m.at === record.position);
       if (!msg) return;
       msg.text = eventResult(record);
+      const chat = phone.groups?.[msg.group]?.msgs.find(m => m.eventId === record.id && m.at === record.position);
+      if (chat) chat.text = record.title + ' · ' + msg.text;
       emit(phone);
     }
 
@@ -925,9 +972,12 @@
       // 新学期提醒：每个学期一条（按 slot.termIndex 去重）
       if (phone.marks.lastTermNotice !== slot.termIndex) {
         phone.marks.lastTermNotice = slot.termIndex;
+        const plan = NLGG.systems.academics?.generate(state,slot.termIndex);
+        const practice = plan?.grid.flat().find(c=>c?.kind === 'practice');
         pushRaw(state, phone, {
           app: 'edu', kind: 'notice', title: '新学期 · ' + (slot.termLabel || ('第' + slot.termIndex + '学期')),
-          text: '课表与选课已更新，点开教务系统看看本周的课表和可选课程。', goto: 'edu'
+          text: practice ? '本学期实践课 · ' + practice.dayLabel + (practice.slot === 'morning' ? '上午' : '下午') +
+            ' · ' + practice.name + ' · ' + practice.place : '课表与选课已更新，点开教务系统看看本周的课表和可选课程。', goto: 'edu'
         });
       }
 
@@ -984,6 +1034,7 @@
 
       groupMeta: groupMeta,
       groupName: groupName,
+      postGroup:postGroup,
       groupList: groupList,
       groupMessages: groupMessages,
       sendGroup: sendGroup,

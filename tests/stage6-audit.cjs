@@ -30,7 +30,7 @@ if (!global.localStorage) {
   'js/config/activities.js',
   'js/config/events.js',
   'js/config/npcs.js',
-  'js/config/timeline.js',
+  'js/config/academics.js', 'js/config/career.js', 'js/config/timeline.js', 'js/config/campusLife.js',
   'js/systems/dormSystem.js',
   'js/systems/mapSystem.js',
   'js/systems/moveSystem.js',
@@ -43,7 +43,7 @@ if (!global.localStorage) {
   'js/systems/assignSystem.js',
   'js/dev/validator.js',
   'js/game/state.js',
-  'js/game/game.js',
+  'js/systems/academicSystem.js', 'js/systems/careerSystem.js', 'js/systems/campusLifeSystem.js', 'js/game/game.js',
   'js/dev/stage6Tests.js'
 ].forEach(function (f) { require(path.join(ROOT, f)); });
 

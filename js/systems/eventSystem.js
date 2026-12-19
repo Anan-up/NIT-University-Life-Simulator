@@ -77,9 +77,9 @@
 
       get: function (id) {
         if (!cfg || !cfg.list) return null;
-        const ev = cfg.list.find(function (e) { return e.id === id; }) || null;
+        const ev = cfg.list.find(function (e) { return e.id === id; }) || NLGG.systems.academics?.eventById(id) || null;
         if (!ev) return null;
-        // 五种毕业去向保留旧存档的 0~4 索引。界面在第三项展开剩余三个选项。
+        // 旧版五个选项保留原索引，教资追加在末尾。
         const start = ev.choices.findIndex(ch => ch.options);
         if (start < 0) return ev;
         return Object.assign({}, ev, {
@@ -179,6 +179,7 @@
       matches: function (ev, ctx, state, opts) {
         if (!ev || !ctx) return false;
         const c = ctx;
+        if (ev.story && !NLGG.systems.academics?.eligible(state,c,ev)) return false;
         const gate = opts && opts.recap ? ev.recap : ev;
         if (!gate) return false;
 
@@ -419,6 +420,8 @@
         const key = this._firstDueKey(state, ctx);
         if (key) return { event: key.event, forced: key.forced, kind: 'key' };
 
+        const practice = NLGG.systems.academics?.eventFor(state,ctx);
+        if (practice && this.canFire(practice,ctx,state).ok) return {event:practice,forced:false,kind:'chain'};
         const chain = this._pickChain(state, ctx);
         if (chain) return { event: chain, forced: false, kind: 'chain' };
 
@@ -447,6 +450,8 @@
       /** 选项可用性：主要检查 require.minAttrs / flags（如「报辅导班」要 ¥300） */
       choiceReason: function (choice, state, ctx) {
         if (!choice) return '选项不存在';
+        if(NLGG.data.economy && choice.effects?.money<0 && state?.attrs.money < -choice.effects.money)
+          return '金钱不足（需要 ¥'+(-choice.effects.money)+'），请选择省钱选项。';
         const req = choice.require;
         if (!req) return '';
         const attrs = (state && state.attrs) || (ctx && ctx.attrs) || {};
@@ -509,6 +514,7 @@
         if (infoBefore && (infoBefore.count || 0) >= this.maxTimesOf(ev)) {
           return { ok: false, reason: '事件「' + ev.title + '」已达触发上限' };
         }
+        if (ev.story && !this.matches(ev,ctx,state)) return {ok:false,reason:'未满足专业实践条件'};
         const chosenAt = ctx?.position ?? state.timeIndex;
         if (infoBefore?.lastSlot != null && chosenAt - infoBefore.lastSlot < this.cooldownOf(ev)) {
           return { ok:false, reason:'事件仍在冷却中' };
@@ -517,7 +523,9 @@
         if (ev.grade !== (ctx?.grade ?? state.grade) || ev.term !== (ctx?.termIndex ?? state.termIndex)) {
           return { ok:false, reason:'非本学年或学期事件' };
         }
-        const ch = ev.choices && ev.choices[index];
+        const base = ev.choices && ev.choices[index];
+        const adjusted=NLGG.systems.life?.choice(ev,base,state)||base;
+        const ch=NLGG.systems.economy?.choice(state,ev,adjusted)||adjusted;
         if (!ch) return { ok: false, reason: '选项不存在：' + index };
         const reason = this.choiceReason(ch, state, ctx);
         if (reason) return { ok: false, reason: reason };
@@ -591,6 +599,8 @@
           npc: ev.npc || null
         };
         state.eventHistory.push(record);
+        NLGG.systems.career?.onEvent(state,record);
+        NLGG.systems.life?.onEvent(state,record);
         if (state.eventHistory.length > 120) state.eventHistory.shift();
 
         // 6) 本周事件计数（防刷屏：随机事件每周上限）

@@ -22,13 +22,19 @@
   // 构建信息：阶段 0 只暴露版本号与加载清单，方便控制台排查
   NLGG.meta = {
     name: '南理工四年：大学生活模拟器',
-    version: '0.11.1',
-    phase: 'phase10',
-    builtAt: '2026-12-18',
+    version: '0.21.0',
+    phase: 'P3-18',
+    builtAt: '2026-12-19',
     loaded: []   // 每个配置文件加载后会 push 自己的名字
   };
 
   const util = {
+    // 只在主动点击生成时取随机字节。游戏内各序列仍由固定种子派生。
+    newSeed() {
+      const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const bytes=global.crypto.getRandomValues(new Uint8Array(4));
+      return 'NLG-2026-'+Array.from(bytes,b=>alphabet[b%32]).join('');
+    },
     /** 限制数值到 [min, max] */
     clamp(v, min, max) {
       return Math.min(max, Math.max(min, v));
@@ -105,12 +111,12 @@
   NLGG.ATTR_KEYS = [
     'gpa', 'energy', 'mood', 'money', 'social', 'fitness',
     // 扩展项（阶段3 起结算；阶段5 去向系统继续使用）
-    'cert', 'internship', 'kaoyan', 'job', 'civil', 'startup', 'thesis'
+    'cert', 'internship', 'kaoyan', 'job', 'civil', 'startup', 'teacher', 'thesis'
   ];
 
   // 属性中文名：结算报告 / 界面 / 测试统一从这里取，避免各处写错
   NLGG.ATTR_LABELS = {
     gpa: '绩点', energy: '精力', mood: '心情', money: '金钱', social: '社交', fitness: '体质',
-    cert: '证书', internship: '实习', kaoyan: '考研', job: '就业', civil: '考公', startup: '创业', thesis: '毕设'
+    cert: '证书', internship: '实习', kaoyan: '考研', job: '就业', civil: '考公', startup: '创业', teacher: '教资', thesis: '毕设'
   };
 })(window);

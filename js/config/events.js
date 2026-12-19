@@ -59,7 +59,7 @@
       course_checked:'查到选课结果', test_reschedule:'预约缓测', one_round:'一局之约', pickup_shelf:'外卖架编号',
       swan_reply:'约好交换明信片', seat_map:'空位共享', lab_template:'实验室传家表', mock_teacher:'模拟试讲',
       mock_civil:'行测模考', photo_full:'全员入镜', photo_military:'重排军训队形', photo_empty:'校园翻页卡',
-      autumn_hunt:'参加秋招', cet4_prep:'备考四六级', club_joined:'加入社团', club_leader:'社团负责人',
+      spring_hunt:'参加春招', autumn_hunt:'参加秋招', cet4_prep:'备考四六级', club_joined:'加入社团', club_leader:'社团负责人',
       club_left:'离开社团', contest_award:'竞赛获奖', contest_joined:'组队参赛', crush:'心动瞬间',
       defense_pass:'答辩通过', dispute_mediated:'兼职纠纷已协调', farewell_early:'提前告别', farewell_high:'聊到关灯',
       farewell_photo:'散伙饭合影', helped_rollcall:'点名互助', intern_big:'大公司实习', intern_small:'小公司实习',
@@ -123,6 +123,7 @@
         4: [
           { topic:'毕业照', id:'ev_g4_photo' },
           { topic: '秋招', id: 'ev_g4_autumn' },
+          { topic: '春招', id: 'ev_g4_spring' },
           { topic: '毕设选题', id: 'ev_g4_thesis' },
           { topic: '答辩', id: 'ev_g4_defense' },
           { topic: '毕业散伙饭', id: 'ev_g4_farewell' }
@@ -287,10 +288,10 @@
         ], tags:['大三','教资','考公']
       },
       {
-        id:'ev_g4_photo', title:'毕业照，倒计时十秒', type:'chain', grade:4, term:8,
-        weekRange:[2,3], slots:['morning','afternoon'], locationIds:['se_gate','nw_club',...FIELDS,...TEACH],
-        once:true, chance:0.8, weight:10, phone:{app:'wechat',group:'class'}, npc:'npc_he',
-        require:{preEvents:['ev_g4_defense'],flags:['defense_pass'],minAttrs:{energy:1}},
+        id:'ev_g4_photo', title:'毕业照，倒计时十秒', type:'key', grade:4, term:8,
+        weekRange:[2,2], slots:['morning','afternoon'], locationIds:['se_gate','nw_club',...FIELDS,...TEACH],
+        once:true, chance:1, weight:10, phone:{app:'wechat',group:'class'}, npc:'npc_he',
+        require:{preEvents:['ev_g4_defense'],flags:['defense_pass']},
         desc:'何满架好三脚架，十秒倒计时刚开始，班长突然喊「少一个人！」全班数了两遍。少的正是还在相机后面的何满。',
         choices:[
           { text:'给他留个位置，一起冲进镜头', effects:{mood:6,energy:-1}, favor:{npc_he:6}, flags:['photo_full'], result:'第一张只拍到他的半只鞋。第二张全班都往边上挤，何满稳稳站在正中间。后来班群头像用了第一张。' },
@@ -538,7 +539,7 @@
         require: { preEvents: ['ev_g2_contest_invite'], flags: ['contest_joined'] },
         desc: '答辩结束一周，顾南把获奖名单甩进群里，后面跟了一句：「看看有没有咱们。」',
         choices: [
-          { text: '挤到屏幕前找队名', effects: { cert: 2, gpa: 0.02, mood: 4 }, favor: { npc_gu: 6 }, flags: ['contest_award'], result: '三等奖，队名在名单中间。顾南说：「明年还来。」' },
+          { text: '挤到屏幕前找队名', effects: { money:120, cert: 2, gpa: 0.02, mood: 4 }, favor: { npc_gu: 6 }, flags: ['contest_award'], result: '三等奖，队名在名单中间，奖金已打到校园卡。顾南说：「明年还来。」' },
           { text: '让顾南先看', effects: { cert: 1, energy: -2, mood: -1 }, favor: { npc_gu: 2 }, result: '没进决赛。顾南拍拍你：「第一次正常，方案留着我还能改。」' }
         ],
         tags: ['大二', '竞赛', '后续']
@@ -546,17 +547,18 @@
 
       // ============================ 大三：分流 ============================
       {
-        id: 'ev_g3_branch', title: '毕业去向分流', type: 'key', grade: 3, term: 5,
+        id: 'ev_g3_branch', title: '毕业去向分流', type: 'key', grade: 3, term: 5, phone:{app:'edu'}, 
         weekRange: [1, 1], slots: ['evening'], locationIds: ['@dorm', 'se_lib'],
         npc: 'npc_chen', once: true, chance: 1, weight: 100,
-        desc: '班里一半人开始背考研书，一半人在改简历，还有人已经在校外看好了一间小工作室。辅导员发了一张表，要填「毕业去向意向」。',
+        desc: '室友在改简历，隔壁在练试讲。辅导员发来「毕业去向意向表」，群里第一个问题是“能不能多选？”本局选定后，去「我的档案」推进路线任务。暂不决定将保留综合类结局。',
         choices: [
           { text: '考研', effects: { gpa: 0.04, energy: -8, mood: -2 }, flags: ['plan_kaoyan'], result: '你买了全套参考资料，在书桌角贴了一张倒计时。' },
           { text: '就业', effects: { social: 3, energy: -5 }, flags: ['plan_job'], result: '你打开招聘网站，第一次认真写简历。' },
-          { text: '考公、创业或暂不决定', options: [
+          { text: '考公、教资、创业或暂不决定', options: [
             { text: '考公 / 考编', effects: { gpa: 0.02, energy: -6 }, flags: ['plan_civil'], result: '你下载了岗位表，行测的常识题让你怀疑人生。' },
             { text: '创业 / 自由职业', effects: { startup: 6, social: 2, energy: -4, mood: 1 }, flags: ['plan_startup'], result: '你在「其他」一栏写下「创业 / 自由职业」。辅导员看了你一眼，说：「想清楚就好。」' },
-            { text: '先不定，走一步看一步', effects: { mood: 2 }, flags: ['plan_undecided'], result: '表格上你留了空白。有些事，拖着拖着就来不及了。' }
+            { text: '先不定，走一步看一步', effects: { mood: 2 }, flags: ['plan_undecided'], result: '表格上你留了空白。有些事，拖着拖着就来不及了。' },
+            { text: '教资 · 走上讲台', effects: { teacher: 3, energy: -4 }, flags: ['plan_teacher'], result: '你借了间空教室。第一排坐着三个室友，全都举手说没听懂。' }
           ] }
         ],
         tags: ['大三', '分流']
@@ -672,6 +674,16 @@
         tags: ['大四', '就业']
       },
       {
+        id:'ev_g4_spring', title:'春招，简历又更新了', type:'key', grade:4, term:8,
+        weekRange:[1,1], slots:['morning','afternoon'], locationIds:['se_center','se_gate'],
+        once:true, chance:1, weight:100, phone:{app:'wechat',group:'class'},
+        desc:'学委把春招岗位表发到班群。你在桌面找到了「秋招最终版」「最终版2」和「这次真的是最终版」。这次，简历上可以写进毕设了。',
+        choices:[
+          {text:'带上项目去补录面试',effects:{job:5,energy:-6},flags:['spring_hunt'],result:'你把项目演示给招聘老师看，收到了下一轮面谈邀请。'},
+          {text:'把岗位表分享给室友',effects:{social:2,mood:1},result:'室友翻到第三页，发现了自己一直在等的岗位。'}
+        ], tags:['大四','春招']
+      },
+      {
         id: 'ev_g4_move_out', title: '毕业前的退宿', type: 'key', grade: 4, term: 8,
         weekRange: [2, 2], slots: ['morning', 'afternoon'], locationIds: ['@dorm'], once: true, chance: 1, weight: 100,
         desc: '四年攒下的东西堆了一地。室友说：「别扔，留给学弟吧。」',
@@ -695,6 +707,7 @@
       },
       {
         id: 'ev_g4_final_offer', title: '手里有两个选择', type: 'key', grade: 4, term: 8,
+        require:{flags:['plan_job']},
         weekRange: [3, 3], slots: ['evening'], locationIds: ['@dorm', 'se_canteen2', 'se_gate'],
         once: true, chance: 1, weight: 100,
         desc: '一个离家近、工资一般；一个去外地、给得不少。屏幕的亮光照着你的脸。',
@@ -707,7 +720,7 @@
       {
         id: 'ev_g4_farewell', title: '毕业散伙饭', type: 'key', grade: 4, term: 8,
         weekRange: [3, 3], slots: ['evening'], locationIds: ['se_canteen2', 'se_gate', '@dorm'],
-        npc: 'npc_roommate', once: true, chance: 1, weight: 100,
+        npc: 'npc_roommate', once: true, chance: 1, weight: 100, phone:{app:'wechat',group:'dorm'},
         desc: '食堂二楼，许嘉把四双筷子排得整整齐齐。有人问「下次什么时候聚？」四个人同时打开课表，又一起把手机扣在桌上。下学期已经没有课表了。',
         choices: [
           { text: '陪大家聊到食堂关灯', effects: { mood: 9, energy: -7, money: -60 }, favor: { npc_roommate: 8, npc_su: 4, npc_lin: 4 }, flags: ['farewell_high'], result: '你们聊到食堂关灯，室友红着眼说「以后常联系」。' },

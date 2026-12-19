@@ -90,6 +90,8 @@
         const fromNode = nodeOf(fromId);
         const toNode = nodeOf(toId);
         if (!fromNode || !toNode) return null;
+        fromId = fromNode.id;
+        toId = toNode.id;
         const p = map.path(fromId, toId);
         if (!p) return null;
         const fromDorm = dorm ? dorm.get(fromId) : null;
@@ -205,6 +207,7 @@
         if (teachId) {
           const t = nodeOf(teachId);
           if (!t || t.type !== 'teach') return null;
+          teachId = t.id;
           minutes = dorm.commuteMinutes(dormId, teachId);
         } else {
           const near = api.nearestTeach(dormId);
@@ -267,7 +270,8 @@
 
         const toNode = nodeOf(toNodeId);
         if (!toNode) return { ok: false, code: 'no_node', error: '地点不存在：' + toNodeId };
-        if (toNodeId === state.nodeId) {
+        toNodeId = toNode.id;
+        if (toNodeId === nodeOf(state.nodeId)?.id) {
           return { ok: false, code: 'same', error: '你已经在这里了' };
         }
 

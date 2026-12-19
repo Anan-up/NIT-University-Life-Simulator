@@ -57,7 +57,7 @@
     gradeNodes: [
       { id: 'gn_g1', grade: 1, termIndex: 1, title: '适应期', subtitle: '先活下来', desc: '军训、早八、社团招新，把课表和作息跑顺。', highlight: ['ev_g1_military', 'ev_g1_first8', 'ev_g1_club_fair'] },
       { id: 'gn_g2', grade: 2, termIndex: 3, title: '专业课', subtitle: '难度陡增', desc: '专业课压上来，四六级和竞赛开始分流人群。', highlight: ['ev_g2_major_hell', 'ev_g2_cet4', 'ev_g2_contest_invite'] },
-      { id: 'gn_g3', grade: 3, termIndex: 5, title: '分岔路口', subtitle: '选一条路', desc: '实习、考研、考公、就业、创业，第一次为「以后」做决定。', highlight: ['ev_g3_branch', 'ev_g3_intern'] },
+      { id: 'gn_g3', grade: 3, termIndex: 5, title: '分岔路口', subtitle: '选一条路', desc: '考研、考公、就业、教资、创业，第一次为「以后」做决定。', highlight: ['ev_g3_branch', 'ev_g3_intern'] },
       { id: 'gn_g4', grade: 4, termIndex: 7, title: '收尾', subtitle: '交卷', desc: '毕设、秋招、答辩、退宿，把四年收进一页纸。', highlight: ['ev_g4_thesis', 'ev_g4_autumn', 'ev_g4_defense'] }
     ],
 
@@ -210,7 +210,7 @@
           { id: 't8w2', index: 2, theme: '退宿与散伙饭', tag: '生活', weather: '多云', note: '宿舍楼下的行李堆成了小山。' },
           { id: 't8w3', index: 3, theme: '毕业', tag: '毕业', weather: '晴', note: '凤凰花开，少年远行。' }
         ],
-        keyEventIds: ['ev_g4_defense', 'ev_g4_move_out', 'ev_g4_final_offer', 'ev_g4_farewell']
+        keyEventIds: ['ev_g4_defense', 'ev_g4_spring', 'ev_g4_photo', 'ev_g4_move_out', 'ev_g4_final_offer', 'ev_g4_farewell']
       }
     ],
 
@@ -224,7 +224,8 @@
       { id: 'job', label: '就业', flag: 'plan_job', color: '#1d4ed8', progress: 'job', desc: '改简历、投岗位、跑面试，毕业前拿到 offer。' },
       { id: 'civil', label: '考公', flag: 'plan_civil', color: '#0f766e', progress: 'civil', desc: '行测申论、岗位表、笔试面试，一步一步来。' },
       { id: 'startup', label: '创业 / 自由', flag: 'plan_startup', color: '#7c3aed', progress: 'startup', desc: '不投简历也不进考场，自己给自己发工牌。' },
-      { id: 'undecided', label: '暂未确定', flag: 'plan_undecided', color: '#64748b', progress: null, desc: '先走一步看一步，答案留给大四。' }
+      { id: 'undecided', label: '暂未确定', flag: 'plan_undecided', color: '#64748b', progress: null, desc: '先走一步看一步，答案留给大四。' },
+      { id: 'teacher', label: '教资', flag: 'plan_teacher', color: '#be5c30', progress: 'teacher', desc: '从笔试到普通话，再把十分钟试讲练到自然。' }
     ],
 
     /**
@@ -239,22 +240,28 @@
         when: [
           { attr: 'gpa', op: '<', value: 1.9 }, { attr: 'fitness', op: '<', value: 45 }, { attr: 'social', op: '<', value: 35 },
           { attr: 'kaoyan', op: '<', value: 40 }, { attr: 'civil', op: '<', value: 40 }, { attr: 'job', op: '<', value: 40 },
-          { attr: 'startup', op: '<', value: 40 }, { attr: 'cert', op: '<', value: 45 }
+          { attr: 'teacher', op: '<', value: 40 }, { attr: 'startup', op: '<', value: 40 }, { attr: 'cert', op: '<', value: 45 }
         ],
         desc: '四年里最熟练的事，是把闹钟关掉。',
         epilogue: '毕业照上你笑得很松弛。简历写不满一页，但你确实睡够了四年。'
       },
       {
         id: 'end_kaoyan_top', name: '学术新星', tone: 'gold', priority: 92,
-        when: [{ attr: 'kaoyan', op: '>=', value: 70 }, { attr: 'gpa', op: '>=', value: 3.2 }],
+        when: [{ plan: 'kaoyan' }, { attr: 'kaoyan', op: '>=', value: 70 }, { attr: 'gpa', op: '>=', value: 3.2 }],
         desc: '图书馆四楼的那个位置，最后成了你的。',
         epilogue: '录取通知下来那天，你在自习室坐了很久。有人问你秘诀，你说「就是每天去」。'
       },
       {
         id: 'end_kaoyan', name: '考研上岸', tone: 'gold', priority: 88,
-        when: [{ attr: 'kaoyan', op: '>=', value: 55 }],
+        when: [{ plan: 'kaoyan' }, { attr: 'kaoyan', op: '>=', value: 55 }],
         desc: '一年的冲刺，换来一张录取通知书。',
         epilogue: '你把考研资料打包卖给学弟，扉页上写着「加油」。'
+      },
+      {
+        id: 'end_teacher', name: '教资上岸', tone: 'gold', priority: 87,
+        when: [{plan:'teacher'}, {attr:'teacher',op:'>=',value:65}],
+        desc: '最后一次试讲结束，第一排的室友终于没有举手说听不懂。',
+        epilogue: '你还留着第一次备课的那张纸，上面写着「别背稿，看着学生」。'
       },
       {
         id: 'end_social', name: '社牛本牛', tone: 'gold', priority: 86,
@@ -269,8 +276,8 @@
         epilogue: '工作室不大，招牌是自己写的。第一个客户付款那天，你把截图发给了室友。'
       },
       {
-        id: 'end_civil', name: '上岸体制', tone: 'blue', priority: 84,
-        when: [{ attr: 'civil', op: '>=', value: 65 }],
+        id: 'end_civil', name: '考公上岸', tone: 'blue', priority: 84,
+        when: [{ plan: 'civil' }, { attr: 'civil', op: '>=', value: 65 }],
         desc: '行测、申论、面试，一步步走完。',
         epilogue: '你把准考证和笔记本收进箱子，给家里打了个电话。'
       },
@@ -282,13 +289,13 @@
       },
       {
         id: 'end_bigtech', name: '大厂打工人', tone: 'gold', priority: 82,
-        when: [{ attr: 'job', op: '>=', value: 80 }, { attr: 'cert', op: '>=', value: 30 }],
+        when: [{ plan: 'job' }, { attr: 'job', op: '>=', value: 80 }, { attr: 'cert', op: '>=', value: 30 }],
         desc: '实习、笔试、终面，一路刷进大厂。',
         epilogue: 'offer 上的薪资数字让你看了三遍。你在群里发了个「谢谢大家」。'
       },
       {
-        id: 'end_job', name: '稳稳就业', tone: 'blue', priority: 78,
-        when: [{ attr: 'job', op: '>=', value: 40 }],
+        id: 'end_job', name: '就业 Offer', tone: 'blue', priority: 78,
+        when: [{ plan: 'job' }, { attr: 'job', op: '>=', value: 40 }],
         desc: '不算惊艳，但毕业前就有了去处。',
         epilogue: '你签了本地一家公司，通勤半小时，周末能回家吃饭。'
       },

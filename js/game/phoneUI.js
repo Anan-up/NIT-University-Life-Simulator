@@ -48,6 +48,7 @@
     function cfg() { return (NLGG.data && NLGG.data.phone) || { apps: [], groups: [], appsMap: {} }; }
 
     function appOf(id) {
+      if (id==='collection') return {id,name:'图鉴',color:'#106757',soft:'#e0f5ea'};
       return (cfg().apps || []).find(function (a) { return a.id === id; }) ||
         { id: id, name: id, icon: '?', color: '#64748b', soft: '#f8fafc', sub: '' };
     }
@@ -81,6 +82,7 @@
     /* —————————————————— 手机提示条 —————————————————— */
 
     function phToast(msg, type) {
+      NLGG.audioUI?.feedback(type);
       const el = document.getElementById('phone-toast');
       if (!el) return;
       el.className = 'phone-toast ' + (type || '');
@@ -100,7 +102,11 @@
       ['#phone-badge', '#phone-fab-badge'].forEach(function (sel) {
         const el = $(sel);
         if (!el) return;
-        if (total > 0) { el.hidden = false; el.textContent = txt; }
+        if (total > 0) {
+          const grew = total > Number(el.textContent || 0);
+          el.hidden = false; el.textContent = txt;
+          if (grew) NLGG.game.campusUI?.pulse(el);
+        }
         else { el.hidden = true; el.textContent = '0'; }
       });
       const btn = $('#btn-phone');
@@ -206,6 +212,7 @@
       const p = P();
       const st = statusNow();
       const total = totalUnread(s);
+      const bookUnread = p.unreadOf(s,'collection');
       const apps = (cfg().apps || []).map(function (a) {
         if (p.isUnlocked && !p.isUnlocked(s, a.id)) return '';
         let un = p.unreadOf(s, a.id);
@@ -218,7 +225,9 @@
         '</button>';
       }).join('');
       const all = p.list(s);
-      const recent = all.slice(0, 3).map(miniMsg).join('');
+      // 同时获得多枚毕业成就时，仍保留毕业报告入口。
+      const report = s.ended && all.find(m=>m.goto==='career' && m.title==='毕业报告已生成');
+      const recent = (report?[report,...all.filter(m=>m.id!==report.id)]:all).slice(0,3).map(miniMsg).join('');
       const when = (st.termLabel || s.termLabel || '') + ' · 第' + (st.weekIndex || 1) + '周 ' +
         (st.isWeekend ? '周末' : ((st.dayLabel || '') + ' · ' + (st.slotName || '')));
       return '<div class="ph-scroll">' +
@@ -229,7 +238,10 @@
           '</div>' +
           '<button class="ph-pill' + (total ? ' is-alert' : '') + '" type="button" data-view="messages">未读 ' + total + '</button>' +
         '</div>' +
-        '<div class="ph-apps">' + apps + '</div>' +
+        '<div class="ph-apps">' + apps +
+        '<button class="ph-app" type="button" data-open-app="collection" style="--c:#106757;--soft:#e0f5ea">'+
+        '<span class="ph-app-icon">册</span><span class="ph-app-name">图鉴</span><span class="ph-app-sub">收藏大厅</span>'+
+        (bookUnread?'<span class="ph-dot">'+bookUnread+'</span>':'')+'</button></div>' +
         '<div class="ph-section"><span>通知中心</span><button class="ph-link" type="button" data-view="messages">共 ' + all.length + ' 条 →</button></div>' +
         '<div class="ph-minis">' + (recent || '<div class="ph-empty">还没有通知。</div>') + '</div>' +
         '<p class="ph-home-tip">手机打开时时间已暂停，收起手机后继续游戏。</p>' +
@@ -275,13 +287,20 @@
         const cell = row[si];
         const isNow = tt.now && tt.now.d === day && tt.now.s === si;
         return '<div class="ph-course' + (isNow ? ' is-now' : '') + '">' +
-          '<span class="ph-course-slot">' + esc(sn) + (isNow ? ' · 正在上' : '') + '</span>' +
+          '<span class="ph-course-slot">' + esc(sn) + (isNow ? ' · 当前时段' : '') + '</span>' +
           (cell
-            ? '<b>' + esc(cell.name) + '</b><span>' + esc(cell.place) + ' · ' + esc(cell.teacher) + '</span>'
+            ? '<b>' + esc(cell.name) + '</b><span>' + esc(cell.place) + ' · ' + esc(cell.type || cell.teacher) + '</span>' +
+              (cell.kind === 'practice' && !NLGG.systems.academics.storyDone(s)
+                ? '<span class="ph-special">专业故事 · 完成实践课后有机会触发</span>' : '') +
+              (isNow ? '<button class="ph-btn ph-btn-main" type="button" data-act="attend-course">' + (s.nodeId === cell.nodeId ? '开始上课' : '前往上课') + '</button>' : '')
             : '<span class="ph-course-empty">没课，可以自习或休息</span>') +
         '</div>';
       }).join('');
-      return '<div class="ph-card"><div class="ph-sub">第 ' + (s.termIndex || 1) + ' 学期 · 大' + (s.grade || 1) + '课表</div>' +
+      const a = s.academics;
+      const progress = a ? '<div class="ph-study">' + esc(s.majorName) + ' · ' +
+        esc(NLGG.systems.map.getNode(a.homeNodeId).name) + (a.shared ? '（模拟合班）' : '') +
+        '<br>累计到课 ' + a.progress.attended + ' 次 · 实践 ' + a.progress.practice + ' 次 · 迟到 ' + a.progress.late + ' 次</div>' : '';
+      return '<div class="ph-card"><div class="ph-sub">第 ' + (s.termIndex || 1) + ' 学期 · 模拟课表</div>' + progress +
         '<div class="ph-day-row">' + chips + '</div>' +
         (st.isWeekend ? '<p class="ph-hint">今天是周末，没有排课。工作日再来看看当天课表吧。</p>' : '') +
         '<div class="ph-courses">' + cards + '</div></div>';
@@ -433,6 +452,7 @@
 
     function renderRun(s) {
       const r = P().runStatus(s);
+      const point = NLGG.systems.map.getNode(r.rules.dailyPoint)?.name;
       const pct = Math.max(0, Math.min(100, r.pct));
       const logs = r.log.length
         ? r.log.map(function (x) {
@@ -450,9 +470,10 @@
             '<div><b>' + r.kmPerRun + ' km</b><span>每次里程</span></div>' +
           '</div>' +
           '<button class="ph-btn ph-btn-main" type="button" data-act="run"' + (r.reason || r.ranThisSlot ? ' disabled' : '') + '>' +
-            (r.reason || '打卡 +' + r.kmPerRun + ' km') +
+            (r.rules.fixed && r.reason==='请先到操场'?'请前往'+esc(point):r.reason || '打卡 +' + r.kmPerRun + ' km') +
           '</button>' +
-          '<p class="ph-hint">在地图上任选一处橙旗操场，每次用时 ' + r.rules.minutes + ' 分钟，精力 −' + r.rules.energy + '。每天限 ' + r.rules.dailyLimit + ' 次，每周限 ' + r.rules.weeklyLimit + ' 次。周达标体质 +' + r.rules.weekFitness + '，学期达标体质 +' + r.rules.termFitness + '。</p>' +
+          '<p class="ph-hint"><b>' + (r.rules.fixed?'今日指定':'今日推荐')+' · '+esc(point)+'</b><br>'+
+          (r.rules.fixed?'仅限今日指定操场':'可任选一处橙旗操场')+'，每次用时 ' + r.rules.minutes + ' 分钟，精力 −' + r.rules.energy + '。每天限 ' + r.rules.dailyLimit + ' 次，每周限 ' + r.rules.weeklyLimit + ' 次。周达标体质 +' + r.rules.weekFitness + '，学期达标体质 +' + r.rules.termFitness + '。</p>' +
         '</div>' +
         '<div class="ph-section"><span>最近打卡</span></div>' +
         '<ul class="ph-list">' + logs + '</ul>' +
@@ -533,9 +554,26 @@
       return String(1000 + (parseInt(digits.slice(-4) || '2026', 10) % 9000));
     }
 
+    let ledgerFilter='all',ledgerPage=0;
     function renderCard(s) {
       const c = P().cardInfo(s);
-      const rows = c.entries.length ? c.entries.map(function (e) {
+      const selected=c.entries.filter(e=>ledgerFilter==='all'||(ledgerFilter==='out'?e.delta<0:e.delta>0));
+      const pages=Math.max(1,Math.ceil(selected.length/12));
+      ledgerPage=Math.min(ledgerPage,pages-1);
+      const totals=selected.slice(ledgerPage*12,ledgerPage*12+12);
+      const shops=s.economy&&!s.ended?Object.entries(NLGG.data.economy.shop).map(([id,item])=>{
+        const bought=s.economy.orders[id+'-'+s.termIndex];
+        return '<button type="button" data-act="campus-buy" data-id="'+id+'" '+(bought?'disabled':'')+'>'+
+          '<b>'+item.name+'　'+(bought?'已办理':'¥'+item.price)+'</b><small>'+item.hint+'</small></button>';
+      }).join(''):'';
+      const rule=NLGG.data.economy,q=rule?.scholarship;
+      const week=s.weeksFinished||0;
+      const next=rule?rule.weeksPerMonth-week%rule.weeksPerMonth:0;
+      const forecast=rule&&!s.ended?
+        '<div class="bill-plan">每周生活费 ¥'+NLGG.data.timeline.settlement.week.allowance+' · '+
+        (next===1?'本周末':next+' 周后')+'检查月末余额'+
+        '<small>发放前低于 ¥'+rule.low+' 会吃土。学期绩点 ≥ '+q.gpa+' 且上课 ≥ '+q.classes+' 节可获 ¥'+q.amount+'。</small></div>':'';
+      const rows = totals.length ? totals.map(function (e) {
         return '<li class="' + (e.delta < 0 ? 'is-out' : 'is-in') + '">' +
           '<span class="ph-card-text">' + esc(e.text) + '<small>' + esc(e.t) + '</small></span>' +
           '<b>' + (e.delta > 0 ? '+' : '') + e.delta + '</b>' +
@@ -555,7 +593,17 @@
           '<div><b>' + c.entries.length + '</b><span>流水条数</span></div>' +
         '</div>' +
         '<button class="ph-btn" type="button" data-act="card-lost">' + (c.lost ? '解挂校园卡' : '挂失校园卡') + '</button>' +
-        '<div class="ph-section"><span>消费记录</span></div>' +
+        forecast+
+        (shops?'<div class="bill-buy">'+shops+'</div><div class="bill-foot">每学期各一次'+
+          (NLGG.data.timeline.plans.find(p=>p.id===s.plan)?.progress?' · 每项去向进度 +1':'')+'</div>':'')+
+        (c.balance<60?'<div class="bill-tip">余额偏低，可选步行、食堂简餐或校门口兼职。</div>':'')+
+        (s.economy?.legacy?'<div class="bill-foot">旧档累计仅含留存流水和升级后的新交易</div>':'')+
+        '<div class="bill-filter"><b>收支账单</b>'+['全部','支出','入账'].map((label,i)=>{
+          const id=['all','out','in'][i];
+          return '<button type="button" data-act="bill-filter" data-id="'+id+'" aria-pressed="'+(ledgerFilter===id)+'">'+label+'</button>';
+        }).join('')+'</div>'+
+        (pages>1?'<div class="bill-pager"><button data-act="bill-prev" '+(!ledgerPage?'disabled':'')+'>上一页</button>'+
+          (ledgerPage+1)+' / '+pages+'<button data-act="bill-next" '+(ledgerPage+1>=pages?'disabled':'')+'>下一页</button></div>':'')+
         '<ul class="ph-card-log">' + rows + '</ul>' +
       '</div>';
     }
@@ -594,6 +642,14 @@
         html = renderHome(s);
       }
       scr.innerHTML = html;
+      if (s.ended) {
+        for (const btn of scr.querySelectorAll('[data-act]')) {
+          if (['buy','claim','order-canteen','order-delivery','appeal','giveup'].includes(btn.dataset.act)) {
+            btn.disabled = true;
+            btn.textContent = '已毕业';
+          }
+        }
+      }
 
       const scrollEl = scr.querySelector('.ph-scroll');
       if (scrollEl) {
@@ -621,13 +677,19 @@
       const s = S();
       if (!s || !id) return;
       const p = P();
+      if(id==='collection'){
+        NLGG.game.collectionUI.open('hall');
+        if(!isOpen && p.markAppRead(s,id))saveSoon();
+        return;
+      }
       if (p.isUnlocked && !p.isUnlocked(s, id)) { phToast('这个 App 还没解锁', 'err'); return; }
       view = 'app';
       appId = id;
       openGroup = groupId || '';
       crash = null;
       draft = '';
-      if (id === 'edu') crash = null;
+      if(id==='card'){ledgerFilter='all';ledgerPage=0;}
+      if (id === 'edu') { sub.edu = 'timetable'; sub.eduDay = -1; }
       p.markAppRead(s, id);
       if (openGroup) p.groupMessages(s, openGroup);
       saveSoon();
@@ -642,6 +704,7 @@
       if (!String(value || '').trim()) { phToast('说点什么吧', 'err'); return; }
       const res = p.sendGroup(s, openGroup, value);
       if (!res.ok) { phToast(res.msg || '发送失败', 'err'); return; }
+      NLGG.audioUI?.sync(s,'social');
       draft = '';
       if (res.msg) phToast(res.msg, 'ok');
       saveSoon();
@@ -662,6 +725,7 @@
         renderScreen();
       };
 
+      if (name === 'attend-course') return NLGG.game.ui.goClass();
       if (name === 'edu-day') {
         sub.eduDay = parseInt(el.getAttribute('data-day'), 10) || 0;
         renderScreen();
@@ -703,6 +767,19 @@
       }
       if (name === 'appeal') { ok(p.appealOrder(s, id, 'appeal'), true); return; }
       if (name === 'giveup') { ok(p.appealOrder(s, id, 'giveup'), true); return; }
+      if(name==='campus-buy'){
+        const result=NLGG.systems.economy.buy(s,id);
+        if(result.ok){ledgerFilter='all';ledgerPage=0;}
+        ok(result,true);return;
+      }
+      if(name==='bill-filter'||name==='bill-prev'||name==='bill-next'){
+        if(name==='bill-filter'){ledgerFilter=id;ledgerPage=0;}
+        else ledgerPage+=name==='bill-prev'?-1:1;
+        renderScreen();
+        const bar=document.querySelector('.bill-filter');
+        if(bar)bar.closest('.ph-scroll').scrollTop=bar.offsetTop-bar.closest('.ph-scroll').offsetTop;
+        return;
+      }
       if (name === 'card-lost') { ok(p.toggleCardLost(s), false); return; }
     }
 
@@ -735,6 +812,8 @@
         const m = p.list(s).find(function (x) { return x.id === mid; });
         p.markRead(s, mid);
         saveSoon();
+        if (m?.goto === 'career') { closePhone(); NLGG.game.ui.openCareer(); return; }
+        if (m?.goto === 'collection') { closePhone(); NLGG.game.collectionUI.open(); return; }
         if (m && m.goto) openApp(m.goto, m.group || '');
         else renderScreen();
         return;
@@ -792,6 +871,14 @@
     return {
       init: init,
       open: openPhone,
+      openChat: function (group) {
+        if (!isOpen) openPhone();
+        openApp('wechat',group);
+      },
+      openSchedule: function () {
+        if (!isOpen) openPhone();
+        openApp('edu');
+      },
       openRun: function () { if (!isOpen) openPhone(); openApp('run'); },
       close: closePhone,
       toggle: toggle,

@@ -259,10 +259,14 @@
   function choose(strategy, en) {
     const st = en.state();
     const ctx = en.context();
+    const task = NLGG.systems.career?.status(st);
+    if (strategy==='study' && task?.ready && !task.finished && st.attrs.energy>=20)
+      return {act:NLGG.systems.activity.get(task.actionId),target:task.nodeId};
     const actSys = NLGG.systems.activity;
     const cands = [];
     actSys.list().forEach(function (act) {
-      const locs = actSys.locationsOf(act.id, { dormNodeId: st.dorm });
+      const locs = act.id === 'act_class' && ctx.scheduledClass !== undefined
+        ? (ctx.scheduledClass ? [ctx.scheduledClass.nodeId] : []) : actSys.locationsOf(act.id, ctx);
       if (!locs.length) return;
       // 选离当前位置最近（按通勤分钟）的合法地点
       let target = null, bestCost = Infinity;
@@ -382,7 +386,7 @@
       '周一上午在宿舍：只有「睡懒觉」可做，其余 ' + blockedDorm.length + ' 个被时段拦截（例：' + (blockedDorm[0] ? blockedDorm[0].reasons[0] : '') + '）');
 
     // 移动到教学楼
-    const mv = en.moveTo('se_teach3');
+    const mv = en.moveTo(en.context().scheduledClass?.nodeId || 'se_teach3');
     check(checks, mv.ok && mv.cost > 0 && st.slotMinutes === mv.cost && en.status().slotKey === 'morning',
       '移动到 10# 教学楼：通勤 ' + mv.cost + ' 分钟，钟点变为 ' + mv.clock.hhmm + '，仍是上午');
 
@@ -558,7 +562,8 @@
         'ev_g2_major_hell', 'ev_g2_cet4', 'ev_g2_big_homework', 'ev_g2_club_election',
         'ev_g3_branch', 'ev_g3_intern', 'ev_g3_lab_recruit',
         'ev_g4_thesis', 'ev_g4_autumn', 'ev_g4_interview', 'ev_g4_defense', 'ev_g4_move_out',
-        'ev_g4_final_offer', 'ev_g4_farewell'];
+        'ev_g4_spring','ev_g4_photo', 'ev_g4_farewell'];
+      if(st.plan==='job') mustKeys.push('ev_g4_final_offer');
       const missingKeys = mustKeys.filter(function (id) { return !st.firedEvents || !st.firedEvents[id]; });
       const keyCnt = hist.filter(function (h) { return h.type === 'key'; }).length;
       check(checks, missingKeys.length === 0,
@@ -756,7 +761,7 @@
     const st = en.state();
     const ns = NLGG.systems.npc;
 
-    check(checks, r.ok && ns.list().length === 11 && ns.summary(st).permanent >= 3,
+    check(checks, r.ok && ns.list().length === 13 && ns.summary(st).permanent >= 3,
       'NPC 配置：共 ' + ns.list().length + ' 位，常驻 ' + ns.summary(st).permanent + ' 位（含室友 / 学霸同学 / 社团学姐）');
     const coreRoles = ['roommate', 'study', 'club'].map(function (rk) {
       return ns.list().find(function (n) { return n.permanent && n.roleKey === rk; });
@@ -825,8 +830,8 @@
 
     // 人物志数据
     const all = en.allNpcs();
-    check(checks, all.length === 11 && all.every(function (x) { return typeof x.favor === 'number' && !!x.tierName && !!x.line; }),
-      '人物志：11 位 NPC 均有好感 / 档位 / 台词');
+    check(checks, all.length === 13 && all.every(function (x) { return typeof x.favor === 'number' && !!x.tierName && !!x.line; }),
+      '人物志：13 位 NPC 均有好感 / 档位 / 台词');
 
     return summarize('NPC 与好感（常驻核心 / 在场 / 聊天冷却 / 分档 / 上下限）', checks);
   }
@@ -846,7 +851,7 @@
 
     // —— 去向分流配置与「选项 → state.plan」——
     const plans = tl.plans || [];
-    check(checks, plans.map(function (p) { return p.id; }).join(',') === 'kaoyan,job,civil,startup,undecided',
+    check(checks, plans.map(function (p) { return p.id; }).join(',') === 'kaoyan,job,civil,startup,undecided,teacher',
       '去向分流：' + plans.map(function (p) { return p.label; }).join(' / '));
     const branch = es.get('ev_g3_branch');
     const branchFlags = {};
@@ -854,7 +859,7 @@
     check(checks, !!branch && plans.every(function (p) { return branchFlags[p.flag]; }),
       '分流事件 ev_g3_branch 覆盖全部去选项（' + (branch ? branch.choices.length : 0) + ' 个选项）');
 
-    const expectedPlans = ['kaoyan', 'job', 'civil', 'startup', 'undecided'];
+    const expectedPlans = ['kaoyan', 'job', 'civil', 'startup', 'undecided', 'teacher'];
     const gotPlans = [];
     expectedPlans.forEach(function (pid, i) {
       startPlayer();

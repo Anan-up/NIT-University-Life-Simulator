@@ -119,7 +119,7 @@ console.log('PASS 当日天气持久化、雨夜、换日与旧档补齐');
 const rows=[];
 for (const seed of [2026,2037]) {
   for (const mode of Object.keys(C.modes)) {
-    s=fresh(seed);assert(S.move.changeDorm(s,'d22').ok);
+    s=E.start({collegeId:'biz',majorId:'m_biz',gender:'男',seed}).state;assert(S.move.changeDorm(s,'d22').ok);
     assert(M.choose(s,mode,!!C.modes[mode].price).ok);
     const q=S.move.preview(s,'nw_teach1');
     const trip=E.moveTo('nw_teach1');

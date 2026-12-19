@@ -133,12 +133,12 @@
     const b = stl.bounds();
     const keys = NLGG.ATTR_KEYS;
 
-    check(checks, keys.length === 13 && keys.every(function (k) { return !!b[k] && b[k].min < b[k].max; }),
-      '属性表 ' + keys.length + ' 项（含阶段5 新增 startup），上下限齐全');
+    check(checks, keys.length === 14 && keys.every(function (k) { return !!b[k] && b[k].min < b[k].max; }),
+      '属性表 ' + keys.length + ' 项（含教资独立进度 teacher），上下限齐全');
 
     const base = stl.normalizeAttrs({});
-    const hi = stl.applyDeltas(base, { gpa: 9999, energy: 9999, mood: 9999, money: 999999, social: 9999, fitness: 9999, cert: 9999, internship: 9999, kaoyan: 9999, job: 9999, civil: 9999, startup: 9999, thesis: 9999 });
-    const lo = stl.applyDeltas(base, { gpa: -9999, energy: -9999, mood: -9999, money: -9999, social: -9999, fitness: -9999, cert: -9999, internship: -9999, kaoyan: -9999, job: -9999, civil: -9999, startup: -9999, thesis: -9999 });
+    const hi = stl.applyDeltas(base, { gpa: 9999, energy: 9999, mood: 9999, money: 999999, social: 9999, fitness: 9999, cert: 9999, internship: 9999, kaoyan: 9999, job: 9999, civil: 9999, startup: 9999, teacher: 9999, thesis: 9999 });
+    const lo = stl.applyDeltas(base, { gpa: -9999, energy: -9999, mood: -9999, money: -9999, social: -9999, fitness: -9999, cert: -9999, internship: -9999, kaoyan: -9999, job: -9999, civil: -9999, startup: -9999, teacher: -9999, thesis: -9999 });
     const hiBad = keys.filter(function (k) { return hi.attrs[k] !== b[k].max; });
     const loBad = keys.filter(function (k) { return lo.attrs[k] !== b[k].min; });
     check(checks, hiBad.length === 0 && loBad.length === 0,
@@ -146,7 +146,7 @@
     check(checks, lo.attrs.money === 0 && hi.attrs.gpa === 4,
       '金钱下限 0（不会负数）、绩点上限 4.0：money=' + lo.attrs.money + ' / gpa=' + hi.attrs.gpa);
 
-    // 30 个活动在满属性下逐一执行，结果不能越界
+    // 35 个活动在满属性下逐一执行，结果不能越界
     const full = { gpa: 4, energy: 100, mood: 100, money: 99999, social: 100, fitness: 100, cert: 100, internship: 100, kaoyan: 100, job: 100, civil: 100, startup: 100, thesis: 100 };
     const unlocks = ['club', 'parttime', 'contest_basic', 'cet4', 'cet6', 'contest', 'lab', 'intern', 'kaoyan', 'civil', 'job', 'kaoyan_sprint', 'thesis', 'autumn_recruit', 'kaoyan_exam', 'graduation', 'startup'];
     const badAct = [];
@@ -160,13 +160,13 @@
         });
       });
     });
-    check(checks, badAct.length === 0, '30 个活动 × 4 时段在满属性下执行：0 次越界' + (badAct.length ? '（' + badAct.slice(0, 4).join(',') + '）' : ''));
+    check(checks, badAct.length === 0, '35 个活动 × 4 时段在满属性下执行：0 次越界' + (badAct.length ? '（' + badAct.slice(0, 4).join(',') + '）' : ''));
 
     const end = fullRun().state.attrs;
     const endBad = keys.filter(function (k) { return end[k] < b[k].min - 1e-9 || end[k] > b[k].max + 1e-9; });
-    check(checks, endBad.length === 0, '跑完 4 年后 13 项属性仍在界内' + (endBad.length ? '（' + endBad.join(',') + '）' : ''));
+    check(checks, endBad.length === 0, '跑完 4 年后 14 项属性仍在界内' + (endBad.length ? '（' + endBad.join(',') + '）' : ''));
     return summarize('阶段6 · A2 属性边界', checks,
-      '13 项属性全部 clamp；极端增减、全部活动、整局结束时都没有负数 / 越界。');
+      '14 项属性全部 clamp；极端增减、全部活动、整局结束时都没有负数 / 越界。');
   }
 
   // —————————————————— A3 宿舍分配 ——————————————————
@@ -420,7 +420,7 @@
     const en = NLGG.game.engine;
     setup();
     const ev = S.event.get('ev_g3_branch');
-    check(checks, T.plans.length === 5 && ev && ev.choices.length === 5,
+    check(checks, T.plans.length === 6 && ev && ev.choices.length === 6,
       '去向 ' + T.plans.length + ' 个，分流事件「' + ev.title + '」选项 ' + ev.choices.length + ' 个');
 
     const flagToPlan = {};
@@ -429,7 +429,7 @@
       const f = (ch.flags || []).find(function (x) { return flagToPlan[x]; });
       return !!f;
     });
-    check(checks, covered, '5 个选项各写一个 plan_* 标记：' + ev.choices.map(function (c) { return (c.flags || []).join(''); }).join(' / '));
+    check(checks, covered, '6 个选项各写一个 plan_* 标记：' + ev.choices.map(function (c) { return (c.flags || []).join(''); }).join(' / '));
 
     const miss = [];
     ev.choices.forEach(function (ch, i) {
@@ -444,7 +444,7 @@
     check(checks, st.plan === 'kaoyan' && st.flags.indexOf('plan_kaoyan') >= 0,
       '整局自动选择第一个选项（考研）后 state.plan=' + st.plan);
     return summarize('阶段6 · A7 去向分流', checks,
-      '5 条去向 × 5 个选项一一对应，结算即写 plan 与 flag；整局流程里分流只触发一次。');
+      '6 条去向 × 6 个选项一一对应，结算即写 plan 与 flag；整局流程里分流只触发一次。');
   }
 
   // —————————————————— A8 存档读档 ——————————————————
@@ -511,8 +511,8 @@
 
     const prios = endings.map(function (e) { return e.priority; });
     const sorted = prios.slice().sort(function (a, b) { return b - a; });
-    check(checks, prios.join(',') === sorted.join(',') && endings.length === 10 && endings.filter(function (e) { return !e.when || !e.when.length; }).length === 1,
-      '10 条结局按 priority 严格降序，最后一条「' + endings[endings.length - 1].name + '」为兜底');
+    check(checks, prios.join(',') === sorted.join(',') && endings.length === 11 && endings.filter(function (e) { return !e.when || !e.when.length; }).length === 1,
+      '11 条结局按 priority 严格降序，最后一条「' + endings[endings.length - 1].name + '」为兜底');
 
     const BASE = { gpa: 2.2, energy: 60, mood: 50, money: 1000, social: 40, fitness: 50, cert: 0, internship: 0, kaoyan: 0, job: 0, civil: 0, startup: 0, thesis: 0 };
     function buildFor(when) {
@@ -536,7 +536,7 @@
       const res = stl.evaluateEndings(endings, b.attrs, { flags: b.flags, plan: b.plan });
       if (!res || res.id !== e.id) miss.push(e.id + '→' + (res ? res.id : 'null'));
     });
-    check(checks, miss.length === 0, '10 条结局按阈值逐条可达' + (miss.length ? '（' + miss.join(',') + '）' : ''));
+    check(checks, miss.length === 0, '11 条结局按阈值逐条可达' + (miss.length ? '（' + miss.join(',') + '）' : ''));
 
     const lowButKaoyan = Object.assign({}, BASE, { gpa: 1.5, fitness: 30, social: 20, kaoyan: 60 });
     const e1 = stl.evaluateEndings(endings, lowButKaoyan, { flags: [], plan: 'kaoyan' });
@@ -559,7 +559,7 @@
     check(checks, a.ending.id === b.ending.id && JSON.stringify(a.attrs) === JSON.stringify(b.attrs),
       '同种子重打结局可复现：' + a.ending.id + ' / ' + b.ending.id + '，属性完全一致');
     return summarize('阶段6 · A9 结局判定', checks,
-      '10 条结局可达且顺序稳定；摆烂守卫、创业去向约束、兜底与同种子复现全部通过。');
+      '11 条结局可达且顺序稳定；摆烂守卫、创业去向约束、兜底与同种子复现全部通过。');
   }
 
   // —————————————————— B1 无限刷属性 ——————————————————
@@ -569,8 +569,8 @@
     const A = S.activity;
     setup();
     const zeroTime = A.list().filter(function (a) { return A.timeCost(a) < 1 || !(a.cost && a.cost.time >= 1); });
-    check(checks, zeroTime.length === 0 && A.list().length === 30,
-      '30 个活动全部消耗 ≥1 个时间槽（没有 0 槽刷子）');
+    check(checks, zeroTime.length === 0 && A.list().length === 35,
+      '35 个活动全部消耗 ≥1 个时间槽（没有 0 槽刷子）');
 
     // 任意活动执行一次，时间必须前进 cost.time
     const en = NLGG.game.engine;
@@ -717,7 +717,7 @@
       tested++;
       if (r.ok && (r.attrs.money < 0 || r.attrs.energy < 0)) bad++;
     });
-    check(checks, bad === 0 && tested === 30, '30 个活动在 0 精力 / 0 金钱下：买不起的直接不可用，可执行的也不会把资源扣成负数');
+    check(checks, bad === 0 && tested === 35, '35 个活动在 0 精力 / 0 金钱下：买不起的直接不可用，可执行的也不会把资源扣成负数');
 
     let evBad = 0;
     NLGG.data.events.list.forEach(function (ev) {

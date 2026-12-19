@@ -20,6 +20,7 @@ S.save.init({prefix:'test_run_',version:2}); P.init(N.data.phone);
 
 const D=N.data, CM=D.campusMap, CS=S.campusMap, BASE=CM.base, M=D.mapData;
 const W=BASE.width,H=BASE.height;
+assert.deepEqual(N.mapGeometry.exportData(CM),require('../docs/mapData.json'),'当前覆盖层与本版校准文件一致');
 const groups = [];
 function group(name, fn) {
   const checks = [];
@@ -53,7 +54,7 @@ group('A1 · 热区与节点一一对应', function (ok) {
   ok(badField === 0, '每个热区都有 buildingId / name / campus / rect（缺字段 ' + badField + '）');
 });
 
-group('A2 · 热区几何合法（anchor 在区内、不越界、不重叠）', function (ok) {
+group('A2 · 热区边界及覆盖层点击优先级', function (ok) {
   const badAnchor = hotspots.filter(function (h) { return !CS.contains(h, h.anchor[0], h.anchor[1]); }).map(function (h) { return h.buildingId; });
   ok(badAnchor.length === 0, '81 个 anchor 都落在自己热区内（越界 ' + badAnchor.length + (badAnchor.length ? '：' + badAnchor.join(',') : '') + '）');
   const oob = hotspots.filter(function (h) {
@@ -61,17 +62,30 @@ group('A2 · 热区几何合法（anchor 在区内、不越界、不重叠）', 
     return r[0] < 0 || r[1] < 0 || r[0] + r[2] > W || r[1] + r[3] > H;
   }).map(function (h) { return h.buildingId; });
   ok(oob.length === 0, '热区都在世界 ' + W + '×' + H + ' 内（越界 ' + oob.length + '）');
+  function scan(spots,active){
   const overlaps = [];
-  for(const a of hotspots)for(const b of hotspots){
+  for(const a of spots)for(const b of spots){
     if(a.id>=b.id)continue;
     const [ax,ay,aw,ah]=a.rect,[bx,by,bw,bh]=b.rect;
     let area=0;
     for(let x=Math.max(ax,bx);x<Math.min(ax+aw,bx+bw);x++)
       for(let y=Math.max(ay,by);y<Math.min(ay+ah,by+bh);y++)
-        if(CS.contains(a,x,y)&&CS.contains(b,x,y))area++;
+        if(CS.contains(a,x,y)&&CS.contains(b,x,y)){
+          area++;
+          if(active){
+            const expected=aw*ah<=bw*bh?a:b;
+            assert.equal(CS.hitTest(x,y)?.id,expected.id,'重叠区应按较小热区优先命中');
+          }
+        }
     if(area)overlaps.push(a.id+' / '+b.id+' '+area+' px²');
   }
-  ok(!overlaps.length,'所有热区逐像素采样，无争用 '+overlaps.join(', '));
+  return overlaps;
+  }
+  const overlaps=scan(M.buildingSpots,false);
+  ok(!overlaps.length,'原始热区逐像素采样，无争用 '+overlaps.join(', '));
+  const shared=scan(hotspots,true);
+  if(shared.length)console.warn('注意：当前覆盖层有重叠，点击优先选中较小热区。'+shared.join(', '));
+  ok(hotspots.every(h=>hotspots.filter(o=>CS.contains(o,h.x,h.y)).length===1),'覆盖层的所有中心点均无争用');
   const shapes = { rect: 0, ellipse: 0, poly: 0 };
   hotspots.forEach(function (h) { const s = h.shape || 'rect'; shapes[s] = (shapes[s] || 0) + 1; });
   ok(shapes.rect>0 && shapes.ellipse===3 && shapes.poly>=48, '三种形状与三个操场（当前 ' + JSON.stringify(shapes) + '）');
@@ -84,7 +98,7 @@ group('A3 · 楼号与热区',ok=>{
   ok(hotspots.every(h=>CS.hitTest(h.x,h.y)?.id===h.id),'所有锚点唯一命中对应建筑');
   ok(!CS.hitTest(900,80)&&!CS.hitTest(1200,967),'校徽、湖中空白不命中');
   ok(hotspots.filter(h=>h.campus).every(h=>CS.contains(M.campusBounds.find(c=>c.id===h.campus),h.x,h.y)),'所有落点均在所属校区范围内');
-  for(const [id,x,y,k] of [['d19',1669,942,50],['d20',1634,962,49],['d21',1589,979,48],['se_teach14',1197,714,30],['se_lib',1265,1012,36],['nw_gate',375,324,null],['e_gate',1733,831,null],['d22',1884,571,61],['teach_20',1809,630,59]]){
+  for(const [id,x,y,k] of [['d19',1669,942,50],['d20',1634,962,49],['d21',1589,979,48],['se_teach14',1197,714,30],['se_lib',1265,1012,36],['nw_gate',375,324,null],['e_gate',1706,775,null],['se_gate',1683,895,null],['d22',1884,571,61],['teach_20',1809,630,59]]){
     const h=CS.hitTest(x,y);ok(h?.id===id&&h.legend===k,id+' 命中 '+x+', '+y);
   }
   ok(S.map.getNode('teach_14').id==='se_teach14'&&S.map.findNode('14号教学楼').college==='计算机与软件学院'&&S.map.findNode('14#').id==='d14','14 教与 14# 宿舍分开');
@@ -106,11 +120,11 @@ group('B1 · 路网与跨区',ok=>{
     if(a===b)continue;total++;
     const plan=S.map.path(a.id,b.id),px=CS.pixelPath(a.id,b.id),draw=CS.routeForNodes(plan.nodes);
     const len=draw.slice(1).reduce((sum,[x,y],i)=>sum+Math.hypot(x-draw[i][0],y-draw[i][1]),0);
-    const cost=plan.segments.reduce((sum,s)=>sum+Math.max(1,Math.ceil(CS.pixelPath(s.from,s.to).length/M.pixelsPerMinute)),0);
-    if(Math.abs(px.length-len)>1e-6||Math.round(len)!==plan.distance||cost!==plan.minutes||
+    const cost=plan.segments.reduce((sum,s)=>sum+Math.max(1,Math.ceil(M.pixelPath(s.from,s.to).length/M.pixelsPerMinute)),0);
+    if(Math.abs(px.length-len)>1e-6||Math.round(M.pixelPath(a.id,b.id).length)!==plan.distance||cost!==plan.minutes||
       S.map.pathMinutes(b.id,a.id)!==cost||draw[0].join()!=a.anchor.join()||draw.at(-1).join()!=b.anchor.join())bad++;
   }
-  ok(!bad,total+' 条路线的动画、距离和分段计费一致，反向对称，错误 '+bad);
+  ok(!bad,total+' 条路线的动画匹配覆盖层，分段计费匹配原路网，反向对称，错误 '+bad);
 });
 group('C1 · 宿舍出生点', function (ok) {
   const spots = CS.dormSpots();
