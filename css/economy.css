@@ -1,0 +1,18 @@
+.bond-task {display:grid; gap:3px; margin:6px 0; padding:7px 9px; background:#edf7f3; color:#235d54; border-left:3px solid #369680; border-radius:3px 8px 8px 3px; font:12px/1.55 system-ui; white-space:normal; overflow-wrap:anywhere}
+.bond-task small {color:#466269;font-size:11px}
+.bill-buy {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.bill-buy button,.bill-filter button,.bill-pager button {border:0;border-radius:9px;cursor:pointer;font:inherit;color:#106257;background:#e4f4ee;padding:6px;min-width:0}
+.bill-buy button {text-align:left;display:grid;gap:3px;padding:10px 7px;font-size:11px;border:1px solid #d5e9e2}
+.bill-buy small,.bill-foot {font-size:10px;color:#506575}
+.bill-foot {margin:5px 0}
+.bill-plan {margin:10px 0 6px;font-size:11px;line-height:1.55;color:#136c5a;font-weight:600}
+.bill-plan small {display:block;font-size:10px;color:#546976;font-weight:400}
+.bill-tip {font-size:11px;background:#fff2d9;color:#874415;padding:6px;border-radius:6px}
+.bill-filter,.bill-pager {display:flex;align-items:center;gap:4px;margin:10px 0;font-size:11px}
+.bill-filter b {margin-right:auto;font-size:12px}
+.bill-filter button[aria-pressed=true] {background:#11796d;color:white}
+.bill-pager {justify-content:space-between}
+.bill-buy button:disabled,.bill-pager button:disabled {cursor:default;opacity:.62}
+.ph-card-log .ph-card-text {white-space:normal;overflow-wrap:anywhere}
+.ph-card-log .ph-card-text small {font-size:9px}
+.ph-card-log li {font-variant-numeric:tabular-nums}

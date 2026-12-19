@@ -1,0 +1,30 @@
+body:has(#s3-modal:not([hidden]) .life-sheet) #toast {display:none}
+.life-launch,.life-sheet button {
+  font:inherit; font-size:12px; font-weight:650; background:#edf3ff; color:#214e99;
+  border:1px solid #c9dcfa; border-radius:8px; padding:7px 10px; cursor:pointer;
+}
+.life-launch {display:flex;justify-content:space-between;width:100%;font-size:13px;padding:9px 12px}
+.life-launch::after {content:'→'}
+.life-launch:hover,.life-sheet button:hover {background:#dfeaff}
+.life-sheet button:disabled {color:#68778c;background:#f3f5f8;border-color:#e0e5ed;cursor:default}
+.life-sheet {font-size:13px; color:#263d60; line-height:1.55; overflow-wrap:anywhere}
+.life-sheet p,.mate small {font-size:12px;color:#526883;line-height:1.55}
+.life-sheet p {margin:8px 0}
+.life-head,.life-actions {display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.life-head {justify-content:space-between;margin:0 0 10px}
+.life-head h2 {margin:0;font-size:21px}
+.mate {display:grid;grid-template-columns:34px 1fr auto;gap:9px;align-items:center;border-top:1px solid #e4e9f0;padding:9px 0}
+.mate i {width:34px;line-height:34px;border-radius:50%;font-style:normal;font-weight:700;color:#fff;text-align:center}
+.mate small {display:block}
+.mate div:last-child {display:flex;gap:6px;align-items:center;color:#34645f;font-size:12px}
+.life-sheet details {margin-top:9px}
+.life-sheet summary {cursor:pointer}
+.club-head {margin-top:16px;border-top:1px solid #dce4ed;padding-top:12px}
+.life-meter {height:6px;border-radius:6px;background:#e9eff5;overflow:hidden;margin:9px 0}
+.life-meter span {display:block;height:100%;background:#258478}
+@media(max-width:510px) {
+  .mate div:last-child {flex-direction:column;gap:3px}
+  .mate {gap:6px;grid-template-columns:27px 1fr auto}
+  .mate i {width:27px;line-height:27px}
+  .life-sheet button {padding:6px 8px}
+}

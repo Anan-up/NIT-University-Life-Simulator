@@ -1,0 +1,58 @@
+#career-panel {margin:12px 0 8px}
+.career-launch {
+  display:flex; justify-content:space-between; align-items:center; width:100%; cursor:pointer;
+  background:#e6f4ef; border:1px solid #bfdfd5; border-radius:9px; padding:9px 12px;
+  font:inherit; font-size:13px; font-weight:700; color:#105d55;
+}
+.career-launch:hover { background:#d8efe6 }
+#career-panel small {display:block; margin:5px 2px; color:#445e6d; font-size:12px}
+.path-list {list-style:none;padding:0;margin:12px 0;line-height:1.65;font-size:13px}
+.path-list li {padding:9px 12px;border-bottom:1px solid #e8eefa;color:#435572}
+.path-list b {color:#173554}
+.path-list.tasks li {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tasks .done b,.tasks .done span {color:#16665f}
+.tasks .active {background:#edf5ff;border-radius:8px;color:#2155ac}
+.path-action {background:#f8f7f1;border-radius:8px;padding:12px;color:#70512b;font-size:13px;line-height:1.75}
+.s3-modal .grad-box {padding:0;max-width:820px;background:#fffdf7;overscroll-behavior:contain}
+.grad {color:#13354b;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+.grad-tools {position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 18px;background:#fff;border-bottom:1px solid #e5e9eb}
+.grad-tools b {margin-right:auto;font-size:16px;white-space:nowrap}
+.grad-tools .btn {flex:0 0 auto;width:auto;margin:0;white-space:nowrap}
+.path-action + .s3m-actions {margin-top:14px}
+.grad-tools .btn.primary {background:#126960;color:#fff;border-color:#126960}
+#grad-status:not(:empty) {padding:10px 20px;color:#b22222}
+.grad header {position:relative;background:#13354b;padding:32px 5% 30px;color:#ffd68e;font-size:14px;letter-spacing:.06em}
+.grad header h2 {color:white;margin:12px 0;font-size:clamp(26px,3vw,38px);line-height:1.25}
+.grad header p {position:relative;max-width:70%;color:#e7f1f5;margin:3px 0;letter-spacing:0}
+.grad svg {position:absolute;bottom:0;right:0;width:31%}
+.grad-paper {padding:20px 5% 26px}
+.grad-paper p {margin:6px 0}
+.grad-route {color:#126960;font-weight:700}
+.grad blockquote {margin:10px 0 20px;color:#4e6771;font-size:15px}
+.grad h3 {color:#126960;font-size:18px;margin:24px 0 12px;border-left:4px solid #126960;padding-left:10px;line-height:1.2}
+.grad dl {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
+.grad dl div {background:#e9f1ed;padding:9px;border-radius:5px}
+.grad dt {font-size:12px;color:#486473}
+.grad dd {margin:0;font-weight:700;font-variant-numeric:tabular-nums;font-size:16px}
+.grad-note {display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.grad-note b {color:#126960}
+.grad ol {list-style:none;padding:0;margin:0}
+.grad li {display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid #d7e1db}
+.grad time {color:#126960;font-size:13px;font-weight:600}
+.grad time:before {content:'';display:inline-block;background:#126960;width:7px;height:7px;margin-right:10px;border-radius:50%}
+.grad li span {display:block;color:#4e6771;font-size:14px}
+.grad footer {padding-top:26px;text-align:center;color:#126960;font-size:13px}
+@media(max-width:730px) {
+  .grad dl {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grad dd {font-size:14px}
+  .grad li {grid-template-columns:1fr;gap:0}
+  .grad header p {max-width:none}
+  .grad svg {width:24%;bottom:auto;top:0;opacity:.5}
+  .grad header div,.grad header h2 {position:relative}
+  .grad-tools {padding:10px;gap:5px}
+  .grad-tools b {font-size:14px}
+}
+@media(max-width:440px) {
+  .grad dl {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grad-tools .btn {font-size:12px;padding:7px 9px}
+}
