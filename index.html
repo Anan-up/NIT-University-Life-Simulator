@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/economy.css">
   <link rel="stylesheet" href="css/nit.css">
   <link rel="stylesheet" href="css/phoneHub.css">
+  <link rel="stylesheet" href="css/weekPlan.css">
 </head>
 <body class="play">
   <div class="app">
@@ -230,10 +231,19 @@
           </div>
           <div id="s3-settle" class="s3-settle" hidden></div>
           <div id="s3-acts" class="s3-acts"></div>
-          <div class="s3-act-foot">
-            <button class="btn" id="btn-wait" type="button">跳过本时段</button>
-            <span class="hint">消耗 1 个时段，照常结算</span>
-          </div>
+          <section id="week-plan" aria-label="本周计划">
+            <div id="plan-float" hidden></div>
+            <div class="plan-heading">
+              <strong>本周计划</strong>
+              <span id="plan-status" role="status">优先上课 · 交通和餐费照常扣除</span>
+            </div>
+            <div id="plan-goals" role="group" aria-label="本周倾向"></div>
+            <div class="plan-controls">
+              <button id="plan-start" type="button" title="自动通勤、上课和安排空档，可能产生交通和餐费。随时可暂停。">执行周计划</button>
+              <button id="plan-fast" type="button" title="仅跳过空档，遇课、事件、风险或周末即停">快进到关键点</button>
+              <button id="btn-wait" type="button" title="只跳过当前 1 个时段，照常结算">跳过一格</button>
+            </div>
+          </section>
         </section>
       </aside>
     </main>
@@ -309,6 +319,7 @@
   <script src="js/game/game.js"></script>
   <script src="js/game/mobilityUI.js"></script>
   <script src="js/game/graduationUI.js"></script>
+  <script src="js/game/weekPlanUI.js"></script>
   <script src="js/game/gameUI.js"></script>
   <script src="js/game/phoneUI.js"></script>
   <script src="js/game/collectionUI.js"></script>
