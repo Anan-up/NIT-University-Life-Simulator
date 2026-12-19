@@ -4,7 +4,7 @@
 
 > 目标：把阶段 2 的「抽象节点图」换成 **1:1 官方校园平面图 + 建筑热区 + 像素路网**，只改地图表现层与移动表现，时间、属性、事件、宿舍分配、通勤耗时计算全部沿用原逻辑。
 >
-> 版本：`0.8.0 / phase7` ｜ 新增 3 个文件：`assets/map/campus-official.jpg`、`js/config/campusMap.js`、`js/systems/campusMapSystem.js` ｜ 改造 2 个：`js/systems/mapSystem.js`、`js/config/mapData.js`（仅显示名/学院注释）
+> 版本：`0.8.0 / phase7` ｜ 新增 3 个文件：`assets/map/campus-handdrawn.png`、`js/config/campusMap.js`、`js/systems/campusMapSystem.js` ｜ 改造 2 个：`js/systems/mapSystem.js`、`js/config/mapData.js`（仅显示名/学院注释）
 
 ---
 
@@ -31,7 +31,7 @@ NLGG.data.campusMap = {
 
 ```js
 base: {
-  src: 'assets/map/campus-official.jpg',
+  src: 'assets/map/campus-handdrawn.png',
   width: 1070, height: 720,               // 底图原始像素（Canvas 按此 1:1 绘制，不缩放）
   world: { width: 1330, height: 720 },    // 世界坐标 = 底图 + 右侧 260px 东校区扩展区
   eastExt: { x: 1070, y: 150, w: 260, h: 570, title: '东校区（新公寓区）' },
@@ -306,7 +306,7 @@ var spawn = c.dormSpawn('19#');       // '19#' / '19' / 'd19' / 楼名或别名�
 
 | 文件 | 变更 |
 | --- | --- |
-| `assets/map/campus-official.jpg` | 新增：官方校园平面图（1070×720，中文标注，后勤服务中心官网） |
+| `assets/map/campus-handdrawn.png` | 新增：官方校园平面图（1070×720，中文标注，后勤服务中心官网） |
 | `js/config/campusMap.js` | 新增：底图 / 46 热区 / 34 路点 / 36 道路边 / 25 宿舍点 / 校准参数 |
 | `js/systems/campusMapSystem.js` | 新增：图片加载、命中测试、Dijkstra 像素寻路、宿舍出生点、校准拟合、绘制底图/扩展区/校准网格 |
 | `js/systems/mapSystem.js` | 改造：双渲染（真实底图 / 抽象图回退）、热区命中、像素折线动画、标签与悬停气泡、`?calibrate=1` |
