@@ -7,9 +7,33 @@
   const dialog=document.createElement('dialog');
   dialog.id='audio-settings';
   dialog.setAttribute('aria-labelledby','audio-heading');
-  dialog.innerHTML='<header><h2 id="audio-heading">声音设置</h2><button id="audio-close" type="button" aria-label="关闭声音设置" autofocus>×</button></header>'+
-    '<div class="au-track"><div class="au-disc" aria-hidden="true"></div><div class="au-title"><small id="audio-status"></small>'+
-    '<strong id="audio-song"></strong></div><button id="audio-mute" type="button"></button></div>'+
+  const icons={
+    prev:'M5 5h2v14H5zM19 5v14L8 12z',next:'M17 5h2v14h-2zM5 5l11 7-11 7z',
+    play:'M6 4l14 8-14 8z',pause:'M6 4h4v16H6zM14 4h4v16h-4z'
+  };
+  const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>';
+  dialog.innerHTML=`
+    <header><h2 id="audio-heading">校园音乐</h2>
+      <button id="audio-mute" type="button"></button>
+      <button id="audio-close" type="button" aria-label="关闭播放器" autofocus>×</button>
+    </header>
+    <div class="au-player">
+      <div class="au-track">
+        <div class="au-disc" aria-hidden="true"></div>
+        <div class="au-title" aria-live="polite"><small id="audio-status"></small><strong id="audio-song"></strong></div>
+      </div>
+      <div class="au-transport">
+        <button type="button" id="music-prev" aria-label="上一首" title="上一首">${icon('prev')}</button>
+        <button type="button" id="music-toggle"></button>
+        <button type="button" id="music-next" aria-label="下一首" title="下一首">${icon('next')}</button>
+      </div>
+    </div>
+    <div class="au-modes" role="group" aria-label="播放模式">
+      ${Object.entries(cfg.modes).map(([k,name])=>'<button type="button" data-music-mode="'+k+'">'+name+'</button>').join('')}
+    </div>
+    <details id="music-catalog"><summary class="au-caption"><b>播放列表</b><span id="music-note"></span></summary>
+    <div id="music-list" role="group" aria-label="曲目"></div></details>
+    <details id="audio-mixer"><summary>音量与音效</summary>`+
     '<section>'+Object.entries(channels).map(([key,name])=>'<label><span>'+name+'</span>'+
       '<input id="vol-'+key+'" type="range" min="0" max="100" step="1" data-volume="'+key+'">'+
       '<output for="vol-'+key+'"></output></label>').join('')+'</section>'+
@@ -17,16 +41,65 @@
     '<div class="au-preview"><span>试听</span><button type="button" data-listen="soft">消息</button>'+
     '<button type="button" data-listen="call">来电</button><button type="button" data-listen="dial">拨号</button>'+
     '<button type="button" data-listen="achievement_unlock">成就</button></div>'+
-    '<p id="audio-hint"></p>';
-  document.body.append(dialog);
+    '<p id="audio-hint"></p></details>';
+  const bar=open.closest('.topbar');
+  bar.after(dialog);
+  open.setAttribute('aria-controls',dialog.id);
+  open.setAttribute('aria-expanded','false');
+  const measure=()=>dialog.style.setProperty('--bar-h',Math.ceil(bar.getBoundingClientRect().height)+'px');
+  if(window.ResizeObserver)new ResizeObserver(measure).observe(bar);
+  else window.addEventListener('resize',measure);
   const el=id=>document.getElementById(id);
   const player=N.systems.audio=new N.systems.AudioManager(cfg,render);
+  const rows=player.trackIds.map((id,i)=>{
+    const spec=cfg.tracks[id];
+    const row=document.createElement('button');
+    row.type='button';
+    row.dataset.track=id;
+    row.innerHTML='<span class="au-index"></span><span class="au-name"></span><small></small>';
+    row.children[0].textContent=String(i+1).padStart(2,'0');
+    row.children[1].textContent=spec.title;
+    row.onclick=()=>player.selectTrack(id);
+    el('music-list').append(row);
+    return row;
+  });
+  const modes=dialog.querySelectorAll('[data-music-mode]');
+  for(const b of modes)b.onclick=()=>player.setMode(b.dataset.musicMode);
+  el('music-prev').onclick=()=>player.skip(-1);
+  el('music-next').onclick=()=>player.skip();
+  el('music-toggle').onclick=()=>player.toggleMusic();
   function render(){
     const s=player.settings;
     open.textContent=s.muted?'已静音':'声音';
     open.title='声音设置 · '+player.title;
     if(!dialog.open)return;
-    el('audio-status').textContent=player.state;
+    const {mode,paused}=player.music;
+    const playing=player.canPlayMusic&&!!player.current;
+    const toggle=el('music-toggle');
+    const missing=!player.available(player.trackId);
+    const action=paused||missing?'播放':'暂停';
+    toggle.title=action;
+    toggle.setAttribute('aria-label',action);
+    toggle.innerHTML=icon(action==='播放'?'play':'pause');
+    for(const b of modes){
+      b.setAttribute('aria-pressed',String(mode===b.dataset.musicMode));
+      if(b.dataset.musicMode==='auto'){
+        b.title=mode==='auto'?'场景自动':'恢复场景自动';
+        b.setAttribute('aria-label',b.title);
+      }
+    }
+    let count=0;
+    for(const row of rows){
+      const id=row.dataset.track;
+      row.disabled=!player.available(id);
+      row.setAttribute('aria-current',String(player.trackId===id&&!row.disabled));
+      row.lastElementChild.textContent=row.disabled?'暂不可用':cfg.tracks[id].tag||'校园';
+      if(!row.disabled)count++;
+    }
+    toggle.disabled=el('music-prev').disabled=el('music-next').disabled=!count;
+    dialog.classList.toggle('au-playing',playing&&player.current.started);
+    el('music-note').textContent=!count?'暂无可播放曲目':mode==='auto'?'点歌后锁定，不随场景切换':'点「场景自动」恢复跟随';
+    el('audio-status').textContent=(mode==='auto'?'场景自动':'手动锁定')+' · '+player.state;
     el('audio-song').textContent=player.title;
     el('audio-mute').textContent=s.muted?'取消静音':'静音';
     el('audio-mute').setAttribute('aria-pressed',String(s.muted));
@@ -43,10 +116,33 @@
       input.nextElementSibling.value=input.value+'%';
     }
     for(const b of dialog.querySelectorAll('[data-listen]'))b.disabled=s.muted;
-    el('audio-hint').textContent=player.persistent?'设置自动保存在此浏览器，所有存档共用。':'当前无法写入浏览器存储，设置仅本次有效。';
+    el('audio-hint').textContent=player.persistent&&player.musicPersistent?'设置自动保存在此浏览器，所有存档共用。':'当前无法写入浏览器存储，设置仅本次有效。';
   }
-  open.onclick=()=>{dialog.showModal();render();};
-  el('audio-close').onclick=()=>dialog.close();
+  // 桌面停靠侧栏，窄屏进入文档流。非模态显示，地图仍可操作。
+  function closePanel(focus=false){
+    dialog.close();
+    el('music-catalog').open=false;
+    el('audio-mixer').open=false;
+    open.setAttribute('aria-expanded','false');
+    if(focus)open.focus({preventScroll:true});
+  }
+  open.onclick=()=>{
+    if(dialog.open){closePanel();return;}
+    measure();
+    el('music-catalog').open=true;
+    el('audio-mixer').open=matchMedia('(min-width:1200px) and (min-height:860px)').matches;
+    dialog.show();
+    dialog.scrollTop=0;
+    open.setAttribute('aria-expanded','true');
+    render();
+  };
+  el('audio-close').onclick=()=>closePanel(true);
+  document.addEventListener('keydown',e=>{
+    if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closePanel(true);}
+  },true);
+  document.addEventListener('click',e=>{
+    if(dialog.open&&!e.composedPath().includes(dialog)&&!e.composedPath().includes(open))closePanel();
+  });
   let previousVolume=cfg.defaults.ambient;
   el('ambient-switch').onclick=()=>{
     const volume=player.settings.ambient;
@@ -65,10 +161,6 @@
     const name=e.target.dataset.listen;
     if(name==='achievement_unlock')player.playSFX(name);
     else if(name)player.playPhone(name);
-    if(e.target===dialog){
-      const r=dialog.getBoundingClientRect();
-      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
-    }
   };
   for(const type of ['click','touchend','keydown']){
     document.addEventListener(type,e=>{if(e.isTrusted)player.unlock();},{capture:true,passive:true});
@@ -95,7 +187,7 @@
   }
   document.addEventListener('click',e=>{
     const button=e.target.closest?.('button,a.btn,summary');
-    if(!button||button.disabled||button.matches('[data-listen],#audio-mute')||!player.active)return;
+    if(!button||button.disabled||button.matches('[data-listen],#audio-mute,[data-track],[data-music-mode],.au-transport button')||!player.active)return;
     clearTimeout(clickTimer);
     const confirm=button.matches('[data-choice],[data-do-restart],#btn-assign,#card-save,#save-report');
     clickTimer=setTimeout(()=>player.playSFX(confirm?'ui_confirm':'ui_click'),26);

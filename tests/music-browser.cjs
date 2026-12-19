@@ -1,0 +1,124 @@
+// P0_BROWSER 可指定本地 Chromium / Edge。本测试使用独立的临时浏览器上下文。
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url'),path=require('node:path');
+const start=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?college=cs&major=m_cs&seed=2026';
+(async()=>{
+  const b=await chromium.launch({headless:true,executablePath:process.env.P0_BROWSER||undefined,args:['--autoplay-policy=user-gesture-required']});
+  const errors=[];
+  try{
+    const page=async(width=1440,height=900,touch=false)=>{
+      const p=await b.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:touch,isMobile:touch});
+      p.setDefaultTimeout(6500);
+      p.on('pageerror',e=>errors.push(e.message));
+      await p.goto(start);
+      await p.evaluate(()=>{NLGG.data.audio.fadeMs=180;NLGG.data.audio.holdMs=450;});
+      return p;
+    };
+    const p=await page();
+    const click=s=>p.click(s);
+    const mode=m=>click('[data-music-mode='+m+']');
+    const choose=id=>click('[data-track='+id+']');
+    const playing=id=>p.waitForFunction(id=>{
+      const a=NLGG.systems.audio,v=a.current;
+      return v?.trackId===id&&v.started&&!v.el.paused&&v.el.currentTime>.03&&v.el.volume>0;
+    },id);
+    const prefs=()=>p.evaluate(()=>JSON.parse(localStorage.nit_music_v1));
+    const snapshot=()=>p.evaluate(()=>JSON.stringify(NLGG.game.engine.state()));
+    const finish=()=>p.evaluate(()=>{const e=NLGG.systems.audio.current.el;e.currentTime=e.duration-.14;});
+    const state=await snapshot();
+    assert(await p.evaluate(()=>!NLGG.systems.audio.unlocked&&!NLGG.systems.audio.current));
+    await click('#audio-open');
+    await playing('menu');
+    assert.equal(await p.locator('[data-track]').count(),6);
+    assert(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&
+      document.querySelector('#map').getBoundingClientRect().right<document.querySelector('#audio-settings').getBoundingClientRect().left));
+    for(const id of ['menu','campus','library','social','rain','dorm']){
+      await choose(id);await playing(id);
+      assert.equal(await p.getAttribute('[aria-current=true][data-track]','data-track'),id);
+      assert.deepEqual(await prefs(),{mode:'single',track:id,paused:false});
+      assert(await p.evaluate(()=>NLGG.systems.audio.current.el.loop));
+    }
+    assert.equal(await snapshot(),state);
+    console.log('PASS first gesture, 6 local tracks, active row, game state isolation');
+    await p.evaluate(()=>NLGG.game.engine.save('slot1'));
+    const r=await p.locator('#map').boundingBox();
+    await p.mouse.click(r.x+1265/2048*r.width,r.y+1012/1346*r.height);
+    await p.waitForFunction(()=>NLGG.systems.audio.room?.started);
+    assert.equal(JSON.parse(await snapshot()).nodeId,'se_lib');
+    assert.equal(await p.evaluate(()=>NLGG.systems.audio.scene),'library');
+    await playing('dorm');
+    assert(await p.isHidden('#audio-settings'));
+    await click('#audio-open');await click('#music-toggle');
+    assert(await p.evaluate(()=>{const a=NLGG.systems.audio;return a.current.el.paused&&!a.room.el.paused;}));
+    await click('#music-toggle');await playing('dorm');
+    await mode('auto');await playing('library');
+    await p.evaluate(()=>{const a=NLGG.systems.audio;a.lastSwitch=performance.now();a.playBGM('rain');});
+    await choose('social');
+    await p.waitForTimeout(550);
+    await playing('social');
+    await p.evaluate(()=>{const a=NLGG.systems.audio;a.fadeTo('ending');a.visibility(true);a.visibility(false);});
+    await playing('social');await mode('auto');await playing('dorm');
+    console.log('PASS real map click, independent pause, manual lock, queued scene, ending, restore');
+    await mode('list');await click('#music-next');await playing('menu');
+    await click('#music-prev');await playing('dorm');
+    assert.equal(await p.evaluate(()=>NLGG.systems.audio.current.el.loop),false);
+    await finish();await playing('menu');
+    await mode('shuffle');await finish();
+    await p.waitForFunction(()=>{const a=NLGG.systems.audio;return a.current?.started&&a.trackId!=='menu';});
+    await mode('list');await choose('rain');await playing('rain');
+    await click('#audio-close');await click('#btn-save');await click('[data-slot-op=load][data-slot=slot1]');
+    assert.equal(JSON.parse(await snapshot()).nodeId,JSON.parse(state).nodeId);
+    await playing('rain');
+    assert.deepEqual(await prefs(),{mode:'list',track:'rain',paused:false});
+    await click('#audio-open');await click('#music-toggle');
+    await p.reload();
+    assert(await p.evaluate(()=>!NLGG.systems.audio.unlocked&&!NLGG.systems.audio.current));
+    await click('#audio-open');
+    assert(await p.evaluate(()=>NLGG.systems.audio.music.paused&&!NLGG.systems.audio.current));
+    await click('#music-toggle');await playing('rain');
+    await p.reload();
+    assert(await p.evaluate(()=>!NLGG.systems.audio.current));
+    await click('#audio-open');await playing('rain');
+    await click('#audio-mute');await choose('campus');
+    assert(await p.evaluate(()=>NLGG.systems.audio.settings.muted&&!NLGG.systems.audio.current));
+    await click('#audio-mute');await playing('campus');
+    await p.evaluate(()=>{const a=NLGG.systems.audio;for(let i=0;i<24;i++)a.skip();});
+    await playing('campus');
+    assert(await p.evaluate(()=>[...NLGG.systems.audio.voices].filter(v=>v.channel==='bgm').length<=2));
+    await p.waitForFunction(()=>[...NLGG.systems.audio.voices].filter(v=>v.channel==='bgm').length===1);
+    await p.close();
+    console.log('PASS list wrap, actual end, shuffle, load, refresh, mute, fast skips');
+    const f=await page();
+    await f.evaluate(()=>{NLGG.data.audio.tracks.library.src='assets/audio/bgm/missing-track.mp3';});
+    await f.click('#audio-open');await f.click('[data-track=library]');
+    await f.waitForFunction(()=>{const a=NLGG.systems.audio;return a.current?.started&&a.trackId==='social';});
+    assert(await f.isDisabled('[data-track=library]'));
+    await f.click('#music-prev');
+    await f.waitForFunction(()=>NLGG.systems.audio.current?.trackId==='campus');
+    await f.close();
+    const bad=await page();
+    await bad.evaluate(()=>{for(const [id,song] of Object.entries(NLGG.data.audio.tracks))song.src='missing-'+id+'.mp3';});
+    await bad.click('#audio-open');await bad.click('[data-track=campus]');
+    await bad.waitForFunction(()=>document.querySelectorAll('[data-track]:disabled').length===6);
+    assert(await bad.isDisabled('#music-next'));
+    await bad.click('#audio-close');await bad.click('#btn-phone');
+    assert(await bad.isVisible('#phone-panel'));
+    await bad.close();
+    console.log('PASS single and full catalog failure, game remains interactive');
+    for(const [w,h] of [[390,844],[320,640]]){
+      const m=await page(w,h,true);
+      await m.tap('#audio-open');await m.tap('[data-track=library]');
+      await m.waitForFunction(()=>NLGG.systems.audio.current?.trackId==='library'&&NLGG.systems.audio.current.started);
+      assert(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#audio-settings').getBoundingClientRect().bottom<=innerHeight));
+      await m.tap('#music-catalog summary');await m.tap('#audio-mixer summary');
+      assert(await m.isHidden('#music-list')&&await m.isVisible('#vol-bgm'));
+      await m.evaluate(()=>window.scrollTo(0,500));
+      await m.waitForFunction(()=>scrollY>100);
+      await m.locator('#map').scrollIntoViewIfNeeded();
+      assert(await m.evaluate(()=>{const map=document.querySelector('#map'),r=map.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===map;}));
+      await m.close();
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS music player, touch 390/320, scrolling, no page errors');
+  }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

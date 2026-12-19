@@ -3,21 +3,23 @@
   const file=(folder,title,gain=1,limit=0)=>({
     title,src:'assets/audio/'+folder+'/'+title+'.mp3',gain,limit
   });
-  const music=(title,gain)=>file('bgm',title,gain);
+  const music=(title,gain,tag)=>({...file('bgm',title,gain),tag});
   const phone=(title,gain,limit)=>file('phone',title,gain,limit);
   const place=name=>file('ambient','ambient_'+name+'_loop');
   const campus=(name,gain,group='campus')=>({...file('sfx',name,gain),campus:true,group});
   N.data.audio={
     key:'nlgg_audio_v1',
+    playerKey:'nit_music_v1',
+    modes:{auto:'场景自动',list:'列表循环',single:'单曲循环',shuffle:'随机'},
     defaults:{master:.70,bgm:.44,ambient:.29,sfx:.61,phone:.53,muted:false},
     fadeMs:1250,holdMs:5500,
     tracks:{
-      menu:music('The Happy Troll',.62),
-      campus:music('竹林溪涧',.95),
-      library:music('杯中明月',.90),
-      social:music('皎洁的笑颜',.78),
-      rain:music('若我不曾见过太阳',.48),
-      dorm:music('屋顶上的东南山',1)
+      menu:music('The Happy Troll',.62,'日常'),
+      campus:music('竹林溪涧',.95,'散步'),
+      library:music('杯中明月',.90,'图书馆'),
+      social:music('皎洁的笑颜',.78,'社交'),
+      rain:music('若我不曾见过太阳',.48,'雨天'),
+      dorm:music('屋顶上的东南山',1,'宿舍')
     },
     scenes:{menu:'menu',daily:'menu',campus:'campus',walk:'campus',library:'library',study:'library',
       social:'social',club:'social',rain:'rain',night:'rain',low:'rain',farewell:'rain',
