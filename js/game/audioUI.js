@@ -82,7 +82,7 @@
 
   let clickTimer,feedbackTimer,phoneTimer,cheerTimer,phonePriority=0,lastAward=-Infinity;
   function cancelCues(){
-    clearTimeout(cheerTimer);
+    clearTimeout(cheerTimer);clearTimeout(busTimer);
     clearTimeout(campusTimer);
     clearTimeout(clickTimer);clearTimeout(phoneTimer);clearTimeout(feedbackTimer);
     phonePriority=0;lastAward=-Infinity;
@@ -164,7 +164,7 @@
       else cue('message',2);
     }
   }
-  let previous=null,campusTimer,bellAt=-Infinity,bellSlot=-1,curfewSlot=-1;
+  let previous=null,campusTimer,busTimer,bellAt=-Infinity,bellSlot=-1,curfewSlot=-1;
   function sound(name,next,delay){
     clearTimeout(campusTimer);
     if(!player.active||!player.settings.sfx||!player.settings.master)return;
@@ -173,9 +173,14 @@
   }
   function depart(s,move){
     if(!move)return;
-    if(move.mode==='bike')sound('bike_bell');
-    if(move.mode==='ebike')sound('ebike_beep');
-    if(move.mode==='bus')sound('bus_door_close','bus_start',1550);
+    // 一键上课可能在同一帧到达并推进时间。交通提示独立于上下课铃。
+    clearTimeout(busTimer);
+    if(move.mode==='bike')player.playSFX('bike_bell');
+    if(move.mode==='ebike')player.playSFX('ebike_beep');
+    if(move.mode==='bus'&&player.active&&player.settings.master&&player.settings.sfx){
+      player.playSFX('bus_door_close');
+      busTimer=setTimeout(()=>player.playSFX('bus_start'),1550);
+    }
     const [hh,mm]=N.data.mobility.curfew.split(':').map(Number);
     const remaining=hh*60+mm-N.data.mapData.clock.slotStarts.evening-s.slotMinutes;
     if(s.slotKey==='evening'&&curfewSlot!==s.timeIndex&&remaining<=(move.to===s.dorm?30:15)){

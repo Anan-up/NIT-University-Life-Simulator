@@ -22,7 +22,7 @@
   function $(sel) { return document.querySelector(sel); }
 
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return NLGG.util.displayText(s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
@@ -211,12 +211,12 @@
 
     $('#player-source').textContent = sourceLabel;
     const avatar = $('#player-avatar');
-    avatar.textContent = p.gender;
+    NLGG.portraits.player(avatar, p.gender);
     avatar.className = 's2-avatar ' + (p.gender === '女' ? 'is-female' : 'is-male');
     $('#player-major').textContent = p.majorName || p.major;
     $('#player-college').textContent = (p.collegeName || p.college) + ' · ' + p.gender + '生 · seed ' + p.seed;
 
-    $('#player-dorm').textContent = p.dormNo + '# · ' + p.dormName;
+    $('#player-dorm').textContent = p.dormName || (p.dormNo + '#学生公寓');
     $('#player-dorm-campus').textContent = p.campusName;
     $('#player-node').textContent = node ? node.name : p.nodeId;
     $('#player-campus').textContent = NLGG.game.state.currentCampusName();

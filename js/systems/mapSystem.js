@@ -326,6 +326,7 @@
       toolbar.querySelector('[data-map-action="debug"]').setAttribute('aria-pressed',String(calibrate));
       toolbar.querySelector('[data-map-action="bounds"]').setAttribute('aria-pressed',String(view.bounds));
       canvas.classList.toggle('map-debug',calibrate);
+      canvas.classList.toggle('zoomed',view.z>1);
       toolbar.querySelector('[data-map-action="minus"]').disabled=view.z<=1;
       toolbar.querySelector('[data-map-action="plus"]').disabled=view.z>=8;
     }
@@ -344,9 +345,16 @@
         '<button type="button" data-map-action="plus" aria-label="放大地图">+</button>'+
         '<button type="button" data-map-action="reset">全图</button><button type="button" data-map-action="me">我的位置</button>'+
         '<button type="button" data-map-action="bounds">校区边界</button><button type="button" data-map-action="debug">调试</button>'+
-        '<a href="'+campus.data().base.reference+'" target="_blank" rel="noopener">核对图 1 ↗</a>';
+        '<a href="'+campus.data().base.reference+'" target="_blank" rel="noopener">核对图 ↗</a>';
       readout=document.createElement('div');readout.className='map-readout';
-      canvas.before(toolbar);canvas.after(readout);
+      const key = document.getElementById('campus-key');
+      if (key) {
+        const controls = document.createElement('div');
+        controls.className = 'map-controls';
+        controls.append(key,toolbar);
+        canvas.before(controls);
+      } else canvas.before(toolbar);
+      canvas.after(readout);
       toolbar.addEventListener('click',ev=>{
         switch(ev.target.dataset.mapAction){
           case 'plus':zoomTo(view.z*1.5);break;
@@ -462,7 +470,10 @@
         const h = String(global.location.hash || '');
         if (/[?&]calibrate=1/.test(q) || /#calibrate/.test(h)) calibrate = true;
       }
-      if (!headless) campus.loadImage(function () { api.render(); });
+      if (!headless) {
+        canvas.setAttribute('aria-busy','true');
+        campus.loadImage(function () { canvas.removeAttribute('aria-busy'); api.render(); });
+      }
     }
 
     const api = {

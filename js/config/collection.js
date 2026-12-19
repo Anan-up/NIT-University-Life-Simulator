@@ -24,7 +24,7 @@
   add('mate','社交','伴','隔壁床的知己','与任一室友好感达到 60。',s=>data.campusLife.mates.some(id=>s.npcFavor[id]>=60));
   add('club','社交','社','社团创办人','创办校园影像社。',s=>s.life.club.kind==='own');
   add('show','社交','展','校园策展人','办展至少两次，社团活跃度达到 75。',s=>s.life.club.hosted>=2 && s.life.club.activity>=75);
-  add('map','交通','图','南理活地图','到过三校区，累计探访 12 处不同地点。',(s,c)=>c.places.length>=12 &&
+  add('map','交通','图','NIT 活地图','到过三校区，累计探访 12 处不同地点。',(s,c)=>c.places.length>=12 &&
     new Set(c.places.map(id=>N.systems.map.getNode(id)?.campus).filter(Boolean)).size>=3);
   add('cross','交通','行','跨校区特种兵','累计完成 10 次跨校区移动。',(s,c)=>c.cross>=10);
   add('bus','交通','车','校车乘客','实际乘坐一次校车。',(s,c)=>!!c.modes.bus);

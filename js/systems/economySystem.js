@@ -139,7 +139,11 @@
     const q=cfg.scholarship;
     if(rep.termIndex!==s.termsFinished||classes<q.classes||s.attrs.gpa<q.gpa)return;
     const msg=award(s,'study-'+rep.termIndex,'学期奖学金',q.amount);
-    if(msg)rep.lines.push(msg);
+    if(msg){
+      rep.lines.push(msg);
+      rep.deltas.money=s.attrs.money-rep.before.money;
+      rep.after=s.attrs;
+    }
   }
   function report(s){
     const e=s.economy,c=sys.phone.cardInfo(s);

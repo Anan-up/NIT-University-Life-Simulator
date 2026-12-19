@@ -23,7 +23,7 @@
   function $(sel) { return document.querySelector(sel); }
 
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return NLGG.util.displayText(s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
@@ -42,7 +42,7 @@
     const el = document.getElementById('toast');
     if (!el) return;
     el.className = 'toast ' + (type || '');
-    el.textContent = msg;
+    el.textContent = NLGG.util.displayText(msg);
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 3200);
@@ -257,7 +257,7 @@
     if (fill) fill.style.width = Math.round(stt.progress * 100) + '%';
     $('#s3-progress-text').textContent = stt.position + ' / ' + stt.total + ' 槽';
     const gn = stt.gradeNode;
-    $('#s3-grade-node').textContent = '大' + stt.grade + ' · ' + (gn ? gn.title : '');
+    $('#s3-grade-node').textContent = '大' + '一二三四'[stt.grade - 1] + ' · ' + (gn ? gn.title : '');
     $('#s3-grade-desc').textContent = gn ? gn.desc : '';
   }
 
@@ -265,7 +265,7 @@
     const p = current;
     $('#player-source').textContent = sourceLabel;
     const avatar = $('#player-avatar');
-    avatar.textContent = p.gender;
+    NLGG.portraits.player(avatar, p.gender);
     avatar.className = 's2-avatar ' + (p.gender === '女' ? 'is-female' : 'is-male');
     $('#player-major').textContent = p.majorName || p.major;
     const challenge=NLGG.systems.challenge.description(p);
@@ -280,7 +280,7 @@
         (challenge.reason?'<p>'+esc(challenge.reason)+(p.ended?'。':'，可继续游戏。')+'</p>':'')+
         '<details><summary>规则与徽章</summary>'+esc(challenge.rule)+'<p>徽章 · '+esc(challenge.badge)+'</p></details>';
     }
-    $('#player-dorm').textContent = p.dormNo + '# · ' + p.dormName;
+    $('#player-dorm').textContent = p.dormName || (p.dormNo + '#学生公寓');
     $('#player-dorm-campus').textContent = p.campusName;
     $('#player-node').textContent = NLGG.game.state.nodeName();
     $('#player-campus').textContent = NLGG.game.state.currentCampusName();
@@ -429,11 +429,11 @@
     const el = $('#map-status');
     if (!el || !current) return;
     const last = current.lastMove
-      ? ' ｜ 上一段：' + esc(current.lastMove.fromName) + ' → ' + esc(current.lastMove.toName) + '（' + current.lastMove.cost + ' 分钟）'
+      ? '上一段：' + current.lastMove.fromName + ' → ' + current.lastMove.toName + '（' + current.lastMove.cost + ' 分钟）'
       : '';
     el.innerHTML =
-      '当前位置：<b>' + esc(NLGG.game.state.nodeName()) + '</b> · <b>' + esc(NLGG.game.state.currentCampusName()) + '</b>' +
-      ' ｜ 本时段已用 ' + (current.slotMinutes || 0) + ' 分钟' + last;
+      '<b>' + esc(NLGG.game.state.nodeName()) + '</b> · 本时段已用 ' + (current.slotMinutes || 0) + ' 分钟';
+    el.title = last || '点击建筑前往';
   }
 
   function fmtDeltas(deltas) {
@@ -453,10 +453,10 @@
     box.hidden = false;
     const deltas = fmtDeltas(rep.deltas);
     box.innerHTML =
-      '<div class="s3-settle-head"><span>最近结算 · ' + esc(rep.title) + '</span><span>' +
-        (rep.type === 'week' ? '周结' : (rep.type === 'term' ? '学期' : '毕业')) + '</span></div>' +
+      '<details><summary class="s3-settle-head"><span>最近结算 · ' + esc(rep.title) + '</span><span>' +
+        (rep.type === 'week' ? '周结' : (rep.type === 'term' ? '学期' : '毕业')) + '</span></summary>' +
       '<ul>' + (rep.lines || []).slice(0, 4).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
-      (deltas ? '<div class="s3-settle-deltas">' + esc(deltas) + '</div>' : '');
+      (deltas ? '<div class="s3-settle-deltas">' + esc(deltas) + '</div>' : '') + '</details>';
   }
 
   // —————————————————— 活动面板 ——————————————————
@@ -528,7 +528,10 @@
       return;
     }
 
+    box.scrollTop = 0;
     const cats = NLGG.systems.activity.categories();
+    // 仅排列视图副本，保留同类活动的配置顺序。
+    opts.sort((a,b)=>Number(b.ok)-Number(a.ok));
     box.innerHTML = opts.map(function (o) {
       const act = o.activity;
       const cat = cats[act.category] || { name: act.category, color: '#64748b' };
@@ -537,15 +540,15 @@
       return '<div class="s2-act s3-act ' + (ok ? 'is-ok' : 'is-no') + '">' +
         '<div class="s2-act-icon" style="background:' + cat.color + '18;color:' + cat.color + '">' + esc(act.icon) + '</div>' +
         '<div class="s2-act-main">' +
-          '<div class="s2-act-top">' +
+          '<details class="action-info"><summary class="s2-act-top">' +
             '<b>' + esc(act.name + (ok && act.id === 'act_class' ? ' · ' + (NLGG.game.engine.context().scheduledClass?.name || act.name) : '')) + '</b>' +
             '<span class="tag">' + esc(cat.name) + '</span>' +
             (ok
               ? '<span class="pill ok">可执行</span>'
               : '<span class="pill warn" title="' + esc(reason) + '">' + esc(o.reasons[0] || '不可执行') + '</span>') +
-          '</div>' +
-          '<div class="s2-act-desc">' + esc(act.desc) + '</div>' +
-          '<div class="s2-act-meta">' + esc(costText(act)) + ' · ' + esc(effectsText(act)) + ' · 仅 ' + esc(slotsText(act.slots)) + '</div>' +
+          '</summary>' +
+          '<div class="s2-act-desc">' + esc(act.desc) + (reason?' · '+esc(reason):'') + '</div>' +
+          '<div class="s2-act-meta">' + esc(costText(act)) + ' · ' + esc(effectsText(act)) + ' · 仅 ' + esc(slotsText(act.slots)) + '</div></details>' +
         '</div>' +
         '<button class="btn s2-act-btn ' + (ok ? 'is-go' : '') + '" type="button" data-act="' + act.id + '" ' +
           (ok ? '' : 'disabled') + ' title="' + esc(ok ? ('执行「' + act.name + '」') : reason) + '">' +
@@ -590,8 +593,7 @@
       const max = (npc.favor && npc.favor.max) || 100;
       const pct = Math.max(0, Math.min(100, (it.favor / max) * 100));
       return '<div class="s4-npc tier-' + it.tier + '">' +
-        '<div class="s4-npc-avatar" style="background:' + esc(npc.avatar ? npc.avatar.color : '#64748b') + '">' +
-          esc(npc.avatar ? npc.avatar.glyph : '人') + '</div>' +
+        NLGG.portraits.npc(npc) +
         '<div class="s4-npc-main">' +
           '<div class="s4-npc-top"><b>' + esc(npc.name) + '</b>' +
             '<span class="s4-npc-role">' + esc(npc.role) + ' · ' + esc(it.tierName) + '</span>' +
@@ -618,7 +620,7 @@
       const npc=sys.npc.get(id), p=people.find(v=>v.npc.id===id);
       const chat=p && !current.ended?'<button type="button" data-mate="'+id+'" '+(p.canTalk?'':'disabled')+'>'+
         (p.canTalk?'聊两句':'刚聊过')+'</button>':'';
-      return '<div class="mate"><i style="background:'+npc.avatar.color+'">'+esc(npc.avatar.glyph)+'</i>'+
+      return '<div class="mate">'+NLGG.portraits.npc(npc)+
         '<div><b>'+esc(npc.name)+' · '+esc(npc.character)+'</b><small>'+esc(npc.routine)+'</small></div>'+
         '<div>好感 '+sys.npc.favorOf(current,id)+chat+'</div></div>';
     }).join('');
@@ -811,8 +813,7 @@
         const pct = Math.max(0, Math.min(100, (it.favor / max) * 100));
         const tags = (npc.tags || []).slice(0, 2).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
         return '<div class="s4-roster-item tier-' + it.tier + '">' +
-          '<div class="s4-npc-avatar" style="background:' + esc(npc.avatar ? npc.avatar.color : '#64748b') + '">' +
-            esc(npc.avatar ? npc.avatar.glyph : '人') + '</div>' +
+          NLGG.portraits.npc(npc) +
           '<div class="s4-roster-main">' +
             '<div class="s4-roster-top"><b>' + esc(npc.name) + '</b>' +
               '<span class="role">' + esc(npc.role) + (npc.permanent ? ' · 常驻' : ' · 阶段人物') + '</span>' + tags + '</div>' +
@@ -838,7 +839,7 @@
     const cnt = $('#s3-log-count');
     if (cnt) cnt.textContent = list.length + ' 条';
     if (!list.length) {
-      box.innerHTML = '<div class="s3-log-empty">还没有动态。在右侧点「执行」开始你的一天。</div>';
+      box.innerHTML = '<div class="s3-log-empty">选择一项活动，开始你的一天。</div>';
       return;
     }
     box.innerHTML = list.slice(0, 40).map(function (it) {
@@ -1008,7 +1009,7 @@
     if (current.ended) return showEndingModal();
     if (current.pendingEvent) return showEventModal(current.pendingEvent);
     const sys=NLGG.systems, x=sys.career.status(current);
-    const header='<div class="s3m-kicker">南理工四年 · 生涯路线</div>';
+    const header='<div class="s3m-kicker">NIT 四年 · 生涯路线</div>';
     const close='<button class="btn" type="button" data-close>返回校园</button>';
     if (!x) {
       const overview=NLGG.data.timeline.plans.filter(p=>p.progress).map(p=>'<li><b>'+esc(p.label)+
@@ -1111,7 +1112,7 @@
       '<div class="s3m-title">进度存档</div>' +
       '<p class="s5-storage-note' + (avail ? '' : ' is-warn') + '">' +
         (avail
-          ? '存档保存在本浏览器的 localStorage（键前缀 nlgg_v2_slot_），关闭页面后仍然保留；换浏览器或清除站点数据会丢失。自动存档在每次行动后写入。'
+          ? 'NIT 会在每次行动后自动保存进度。存档只保存在当前浏览器中，清除站点数据会删除存档。'
           : '当前浏览器禁用了 localStorage（隐私模式或站点设置），存档只在本次会话内有效，刷新页面就会丢失。') +
       '</p>' +
       '<p class="s3m-sub">当前进度：<b>' + esc(current.collegeName || '') + ' · ' + esc(current.majorName || '') + '</b>' +
@@ -1295,7 +1296,7 @@
     const bar = $('#route-bar');
     const text = $('#route-text');
     if (bar) bar.dataset.mode = 'idle';
-    if (text) text.textContent = '在地图上点击建筑，或选择目的地预览路线。移动不消耗时段。';
+    if (text) text.textContent = '点击建筑出发，或选择目的地预览路线。';
   }
 
   function showArrivedBar(move) {

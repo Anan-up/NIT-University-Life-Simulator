@@ -197,7 +197,7 @@
 
     /* ———————————————— 8. 初始通知（新档未读引导） ———————————————— */
     welcome: [
-      { app: 'wechat', group: 'counselor', kind: 'notice', title: '辅导员通知', text: '欢迎来到南阳理工学院！开学第一周注意查看群通知，按时参加年级大会。' },
+      { app: 'wechat', group: 'counselor', kind: 'notice', title: '辅导员通知', text: '欢迎来到 NIT！开学第一周注意查看群通知，按时参加年级大会。' },
       { app: 'edu', kind: 'notice', title: '教务系统', text: '本学期课表与选课已开放，点击「教务系统」查看课表、抢选修课。' }
     ]
   };

@@ -838,8 +838,8 @@
       const r = rng(state, 'appeal|' + o.id + '|' + (o.readyAt || 0))();
       o.handled = 'appeal';
       if (r < 0.45) {
-        const refund = Math.round(o.price * 0.5);
-        const ap = NLGG.systems.settlement.applyDeltas(state.attrs, { money: refund });
+        const ap = NLGG.systems.settlement.applyDeltas(state.attrs, { money: Math.round(o.price * 0.5) });
+        const refund = ap.deltas.money || 0;
         state.attrs = ap.attrs;
         o.state = 'refunded';
         if(ap.deltas.money)cardLog(state, '外卖赔付 · ' + o.name, ap.deltas.money);

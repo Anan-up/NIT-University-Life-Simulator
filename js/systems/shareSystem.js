@@ -58,7 +58,7 @@
       mode:q?q.name+' · '+(q.status==='passed'?'挑战成功':'挑战失败'):'标准模式',
       home:dorms.join('   →   ')||'宿舍未记录',badges,years,
       metrics:[['绩点',a.gpa],['精力',a.energy],['心情',a.mood],['社交',a.social],['体能',a.fitness]],
-      filename:'南理工四年-毕业卡-'+safeName(r.major)+'-'+safeName(seed)+'.png'
+      filename:'NIT 四年-毕业卡-'+safeName(r.major)+'-'+safeName(seed)+'.png'
     };
   }
   N.systems.share={overview,graduation,privateSeed};

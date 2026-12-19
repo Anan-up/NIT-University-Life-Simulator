@@ -1,7 +1,7 @@
 (function(N){
   'use strict';
   const cfg=N.data.collection, system=N.systems.collection, engine=N.game.engine;
-  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc=v=>N.util.displayText(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const titles={achievements:'成就',events:'事件',endings:'结局'};
   const date=m=>m.at?new Date(m.at).toLocaleString('zh-CN',{hour12:false}):'旧档收录';
   const when=m=>esc(system.label(m))+(m.at?' · '+esc(date(m)):'');
@@ -94,7 +94,7 @@
       '<option value="'+esc(v)+'" '+(v===val?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
     const plans=tab==='endings'?'<div class="bk-plans"><b>去向经历</b>'+cfg.plans.map(p=>
       '<span class="'+(a.plans[p.id]?'done':'')+'">'+(a.plans[p.id]?'✓ ':'○ ')+esc(p.name)+'</span>').join('')+'</div>':'';
-    dialog.innerHTML='<div class="bk-head"><div><small>南理工四年　/　校园收藏册</small><h2 id="book-heading">成就与图鉴</h2></div>'+
+    dialog.innerHTML='<div class="bk-head"><div><small>NIT 四年　/　校园收藏册</small><h2 id="book-heading">成就与图鉴</h2></div>'+
       '<div class="bk-scope"><button data-scope="all" aria-pressed="'+!local+'">全部存档</button>'+
       '<button data-scope="run" aria-pressed="'+local+'">本局</button></div>'+
       '<button id="book-close" aria-label="关闭图鉴" autofocus>×</button></div>'+

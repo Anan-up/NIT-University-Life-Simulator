@@ -259,7 +259,7 @@
       lines.push('本周完成 ' + stats.actions + ' 个行动：上课 ' + stats.classes + ' 节 · 迟到 ' + stats.lates +
         ' 次 · 自习 ' + stats.study + ' 次 · 运动 ' + stats.sport + ' 次 · 社交 ' + stats.socialActs + ' 次');
       lines.push('周末休整：精力 +' + cfg.energyRest + ' · 心情 +' + cfg.moodRest);
-      lines.push('家里打来生活费：¥+' + cfg.allowance);
+      const allowanceLine=lines.length;
 
       if (stats.classes < cfg.minClasses) {
         deltas.gpa = (deltas.gpa || 0) + cfg.skipClassGpa;
@@ -276,6 +276,7 @@
 
       const res = applyDeltas(attrs, deltas);
       state.attrs = res.attrs;
+      lines.splice(allowanceLine,0,'家里打来生活费：¥+' + (res.deltas.money||0));
       state.weekStats = emptyStats().week;
       state.weeksFinished = (state.weeksFinished || 0) + 1;
 

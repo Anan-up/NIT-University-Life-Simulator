@@ -1,5 +1,5 @@
 /**
- * 南理工四年：大学生活模拟器 —— 命名空间与工具函数
+ * NIT 四年：大学生活模拟器 —— 命名空间与工具函数
  * ------------------------------------------------------------------
  * 为什么不用 ES Module？
  *   本作要求「双击 index.html 即可运行」。浏览器在 file:// 协议下
@@ -21,14 +21,18 @@
 
   // 构建信息：阶段 0 只暴露版本号与加载清单，方便控制台排查
   NLGG.meta = {
-    name: '南理工四年：大学生活模拟器',
-    version: '0.21.0',
-    phase: 'P3-18',
+    name: 'NIT 四年：大学生活模拟器',
+    version: '0.22.0',
+    phase: 'UI',
     builtAt: '2026-12-19',
     loaded: []   // 每个配置文件加载后会 push 自己的名字
   };
 
   const util = {
+    // 旧档中的通知、成就快照和报告只在展示时统一用名，不回写存档。
+    displayText(value) {
+      return String(value ?? '').replace(/\u5357\u9633\u7406\u5de5(?:\u5b66\u9662)?|\u5357\u7406\u5de5?|\u5357\u5de5(?:\u9662)?|Nanyang\s+Institute\s+of\s+Technology/gi,'NIT');
+    },
     // 只在主动点击生成时取随机字节。游戏内各序列仍由固定种子派生。
     newSeed() {
       const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

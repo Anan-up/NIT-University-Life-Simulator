@@ -1,7 +1,7 @@
 // DOM 与离线 Canvas 共用毕业时冻结的报告，不依赖在线字体或跨域图片。
 (function(N) {
   'use strict';
-  const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escape=v=>N.util.displayText(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const join=items=>items.filter(Boolean).join(' · ');
   const metrics=r=>N.ATTR_KEYS.map(k=>[N.ATTR_LABELS[k],k==='money'?'¥'+r.attrs[k]:k==='gpa'?r.attrs[k].toFixed(3):String(r.attrs[k])]);
   const intro=r=>join([r.college,r.major,r.gender]);
@@ -25,7 +25,7 @@
     return '<article class="grad"><div class="grad-tools"><b>毕业报告</b><button class="btn primary" id="save-report" type="button">导出 PNG</button>'+
       '<button class="btn" type="button" id="open-share">分享卡</button>'+
       '<button class="btn" type="button" data-close>关闭</button></div><div id="grad-status" role="status"></div>'+
-      '<header>'+art+'<div>南阳理工学院　/　四年纪念册</div><h2>'+esc(r.ending.name)+'</h2>'+
+      '<header>'+art+'<div>NIT　/　四年纪念册</div><h2>'+esc(r.ending.name)+'</h2>'+
       '<p>'+esc(intro(r))+'</p><p>'+esc(numbers(r))+'</p></header>'+
       '<div class="grad-paper"><p class="grad-route">'+esc(route(r))+'</p>'+
       (r.challenge?'<p class="grad-route">'+esc(challenge(r))+'</p>':'')+
@@ -35,7 +35,7 @@
       '<h3>02　宿舍与校区</h3>'+r.dorms.map(d=>'<p>'+esc(dorm(d))+'</p>').join('')+
       (r.campus?'<h3>校园卡与毕业寄语</h3><p>'+esc(summary(r.campus))+'</p>'+r.campus.comments.map(t=>'<p>'+esc(t)+'</p>').join(''):'')+
       '<h3>03　四年时间线</h3><ol>'+r.timeline.map(e=>'<li><time>'+esc(date(e))+'</time><div><b>'+esc(e.title)+'</b>'+
-      '<span>'+esc(e.detail)+'</span></div></li>').join('')+'</ol><footer>南理工四年 · 模拟毕业报告</footer></div></article>';
+      '<span>'+esc(e.detail)+'</span></div></li>').join('')+'</ol><footer>NIT 四年 · 模拟毕业报告</footer></div></article>';
   }
 
   function canvas(r) {
@@ -53,7 +53,7 @@
         font(size,bold);
         const lines=[];
         let buf='';
-        for(const ch of String(s??'')){
+        for(const ch of N.util.displayText(s)){
           if(buf && ctx.measureText(buf+ch).width>w){lines.push(buf);buf='';}
           buf+=ch;
         }
@@ -82,7 +82,7 @@
         windows.forEach(([x,y])=>rect(x,y,8,10,'#ffe1a5'));
         ctx.restore();
       }
-      text('南阳理工学院    /    四年纪念册',pad,y,940,26,gold,true);
+      text('NIT    /    四年纪念册',pad,y,940,26,gold,true);
       text(r.ending.name,pad,108,940,58,'#fff',true);
       text(intro(r),pad,196,670,26,'#fff');
       text(numbers(r),pad,207+introH,680,24,'#cde1e6');
@@ -118,7 +118,7 @@
         y=Math.max(y,top+left)+12;
         rect(pad,y,960,1,'#d7e1db'); y+=17;
       });
-      y+=20;line('南理工四年    /    模拟毕业报告',23,teal,true);
+      y+=20;line('NIT 四年    /    模拟毕业报告',23,teal,true);
       return y+45;
     }
     el.width=width;el.height=layout(false);
@@ -131,7 +131,7 @@
     const blob=await new Promise(resolve=>canvas(r).toBlob(resolve,'image/png'));
     if (!blob) throw new Error('图片生成失败');
     const url=URL.createObjectURL(blob), a=document.createElement('a');
-    a.href=url; a.download='南理工四年-毕业报告-'+r.ending.name.replace(/[\\/:*?"<>|]/g,'-')+'.png';
+    a.href=url; a.download='NIT 四年-毕业报告-'+r.ending.name.replace(/[\\/:*?"<>|]/g,'-')+'.png';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }

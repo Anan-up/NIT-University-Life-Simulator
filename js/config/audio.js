@@ -6,7 +6,7 @@
   const music=(title,gain)=>file('bgm',title,gain);
   const phone=(title,gain,limit)=>file('phone',title,gain,limit);
   const place=name=>file('ambient','ambient_'+name+'_loop');
-  const campus=(name,gain)=>({...file('sfx',name,gain),campus:true});
+  const campus=(name,gain,group='campus')=>({...file('sfx',name,gain),campus:true,group});
   N.data.audio={
     key:'nlgg_audio_v1',
     defaults:{master:.70,bgm:.44,ambient:.29,sfx:.61,phone:.53,muted:false},
@@ -25,9 +25,9 @@
     sfx:{
       ui_click:file('sfx','ui_click',.70),ui_confirm:file('sfx','ui_confirm',.75),
       ui_error:file('sfx','ui_error',.58),achievement_unlock:file('sfx','achievement_unlock'),
-      class_bell_start:campus('class_bell_start',.75),class_bell_end:campus('class_bell_end',.74),
-      dorm_lights_out:campus('dorm_lights_out',.7),dorm_curfew:campus('dorm_curfew',.62),
-      pe_whistle:campus('pe_whistle',.54),bike_bell:campus('bike_bell',.84),
+      class_bell_start:campus('class_bell_start',.75,'bell'),class_bell_end:campus('class_bell_end',.74,'bell'),
+      dorm_lights_out:campus('dorm_lights_out',.7,'bell'),dorm_curfew:campus('dorm_curfew',.62,'bell'),
+      pe_whistle:campus('pe_whistle',.54,'bell'),bike_bell:campus('bike_bell',.84),
       ebike_beep:campus('ebike_beep',.68),bus_door_close:campus('bus_door_close',.91),
       bus_start:campus('bus_start',.52),
       camera_shutter:{...file('sfx','camera_shutter',.90),group:'photo'},

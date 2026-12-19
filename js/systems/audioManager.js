@@ -122,6 +122,8 @@
         if(v.started)return;
         v.started=true;
         if(v.loop){
+          // 资源加载途中可能已切换场景，不能用迟到的 play() 回调覆盖旧轨淡出。
+          if(v!==this.current&&v!==this.rain&&v!==this.room)return;
           this.ramp(v,1,v.duration);
           if(v===this.current){this.status='正在播放';this.onChange();}
         }else if(spec.limit){

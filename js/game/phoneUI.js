@@ -31,7 +31,7 @@
     function $(sel) { return document.querySelector(sel); }
 
     function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return NLGG.util.displayText(s).replace(/[&<>"]/g, function (c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
     }
@@ -86,7 +86,7 @@
       const el = document.getElementById('phone-toast');
       if (!el) return;
       el.className = 'phone-toast ' + (type || '');
-      el.textContent = msg;
+      el.textContent = NLGG.util.displayText(msg);
       el.hidden = false;
       el.classList.add('show');
       clearTimeout(toastTimer);

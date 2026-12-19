@@ -23,7 +23,7 @@
     const text=(value,x,y,size,color=ink,weight=600,max=940,align='left')=>{
       c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';
       c.font=weight+' '+size+'px "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif';
-      c.fillText(String(value??'—'),x,y,max);
+      c.fillText(N.util.displayText(value??'—'),x,y,max);
     };
     function skyline(){
       const sky=c.createLinearGradient(0,0,1040,390);
@@ -61,7 +61,7 @@
     box(0,0,1080,1440,paper);skyline();
     const isOverview=!!scope;
     const brand=isOverview?'图鉴总览':'毕业纪念';
-    text('南理工四年   /   '+brand,64,65,30,gold,700,427);
+    text('NIT 四年   /   '+brand,64,65,30,gold,700,427);
     text(isOverview?data.percent+'%':data.ending,60,176,isOverview?112:92,paper,800,440);
     text(isOverview?scope+'   ·   '+data.count+' / '+data.total+' 项':'毕业去向   /   '+data.plan,66,281,33,'#c4ebdb',500,427);
     const label=(title,y)=>{
@@ -144,7 +144,7 @@
       try{
         const data=build(!!reveal?.checked);
         draw(canvas,data,scope);
-        filename=scope?'南理工四年-图鉴总览-'+scope+'.png':data.filename;
+        filename=scope?'NIT 四年-图鉴总览-'+scope+'.png':data.filename;
         save.disabled=false;
       }catch{
         frame.replaceChildren();save.disabled=true;
