@@ -44,7 +44,7 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
     await p.reload();
     assert.equal((await state()).phone.run.runs,1);
     assert(!p.url().includes('challenge='));
-    await click('#btn-restart');await click('[data-do-restart]');
+    await click('#btn-phone');await click('#btn-system');await click('#btn-restart');await click('[data-do-restart]');
     assert.equal((await state()).challenge.id,'runner');
     assert.equal((await state()).dorm,'d11');
     assert.equal((await state()).phone.run.runs,0);

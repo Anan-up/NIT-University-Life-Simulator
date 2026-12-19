@@ -22,46 +22,13 @@
   <link rel="stylesheet" href="css/campus.css">
   <link rel="stylesheet" href="css/economy.css">
   <link rel="stylesheet" href="css/nit.css">
+  <link rel="stylesheet" href="css/phoneHub.css">
 </head>
 <body class="play">
   <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M3 15 20 6l17 9-17 9Z" fill="white"/><path d="M10 21v7q10 7 20 0v-7l-10 5Z" fill="#9de8d4"/><path d="M20 15 6 21v8" stroke="#ffd36d" stroke-width="2.6" stroke-linecap="round"/></svg></div>
-        <div class="brand-text">
-          <h1><strong>NIT</strong> 四年校园生活</h1>
-          <p class="sub">2D 校园生活模拟 · <span class="badge">52 个专业 · 66 个故事 · 11 种结局</span></p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <button type="button" class="btn ghost" id="audio-open" aria-haspopup="dialog">声音</button>
-        <button id="btn-phone" class="btn ghost s5-topbtn phone-topbtn" type="button" aria-controls="phone-panel" aria-expanded="false"><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/></svg>手机<span id="phone-badge" class="phone-badge" hidden>0</span></button>
-        <button id="btn-save" class="btn ghost s5-topbtn" type="button"><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h15l3 4v13H3zM8 4v6h8V4M8 21v-6h8v6"/></svg>存档 / 读档</button>
-        <button id="btn-restart" class="btn ghost s5-topbtn" type="button"><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>重开</button>
-        <a class="btn ghost" href="assign.html">新生报到</a>
-        <a class="btn ghost" href="test.html">流程测试</a>
-        <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
-      </div>
-    </header>
-
-    <!-- —————————— 阶段8：手机打开时的暂停提示条 —————————— -->
-
-
-    <aside id="phone-panel" class="phone-panel" hidden aria-label="游戏内手机">
-      <div class="phone-frame">
-        <div class="phone-top">
-          <span class="phone-carrier">校园通 5G</span>
-          <span class="phone-clock" id="phone-clock">08:00</span>
-          <span class="phone-paused-tag" id="phone-paused-tag" hidden>已暂停</span>
-          <button id="phone-close" class="phone-close" type="button" aria-label="收起手机">收起 ✕</button>
-        </div>
-        <div class="phone-screen" id="phone-screen"></div>
-        <div id="phone-toast" class="phone-toast" hidden></div>
-      </div>
-    </aside>
-
     <!-- 学年详情在左栏，时间条只显示当前状态。 -->
-    <section class="s3-timebar" aria-label="当前时间">
+    <header class="s3-timebar" aria-label="校园状态">
+      <h1 class="nit-brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M3 15 20 6l17 9-17 9Z" fill="white"/><path d="M10 21v7q10 7 20 0v-7l-10 5Z" fill="#9de8d4"/><path d="M20 15 6 21v8" stroke="#ffd36d" stroke-width="2.6" stroke-linecap="round"/></svg></span><strong>NIT</strong><span>四年校园生活</span></h1>
       <div class="s3-time-main">
         <div class="s3-term" id="s3-term">大一上</div>
         <div class="s3-slotline">
@@ -79,7 +46,50 @@
           <span id="s3-progress-text">0 / 448</span>
         </div>
       </div>
-    </section>
+      <button id="btn-phone" class="btn ghost s5-topbtn phone-topbtn" type="button" aria-controls="phone-panel" aria-expanded="false"><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/></svg>手机<span id="phone-badge" class="phone-badge" hidden>0</span></button>
+    </header>
+
+    <aside id="phone-panel" class="phone-panel" hidden aria-label="游戏内手机">
+      <div class="phone-frame">
+        <div class="phone-top">
+          <span class="phone-carrier">校园通 5G</span>
+          <span class="phone-clock" id="phone-clock">08:00</span>
+          <span class="phone-paused-tag" id="phone-paused-tag" role="status" hidden>已暂停</span>
+          <button id="phone-close" class="phone-close" type="button" aria-label="收起手机">收起 ✕</button>
+        </div>
+        <div class="phone-screen" id="phone-screen"></div>
+        <div id="phone-music" class="phone-screen" hidden></div>
+        <section id="phone-system" class="phone-screen" aria-label="系统" hidden>
+          <div class="ph-scroll">
+            <h2>系统</h2>
+            <div class="hub-profile">
+              <b>NIT · 四年校园生活</b>
+              <p>更换档案或重开前，建议先在「存档」中手动保存。</p>
+              <button type="button" id="btn-enroll">新生报到 <small>重新选择专业与档案</small></button>
+              <button type="button" id="btn-restart">重开游戏 <small>使用当前档案重新开始</small></button>
+            </div>
+            <h3>关于</h3>
+            <p>NIT 校园生活模拟器 · <span id="hub-version"></span></p>
+            <p>游戏进度、声音与指针偏好保存在当前浏览器。天气、班次与门禁均为游戏设定。</p>
+            <details id="hub-debug">
+              <summary>调试工具</summary>
+              <p id="build-info"></p>
+              <div><a href="test.html" target="_blank" rel="noopener">流程测试 ↗</a>
+              <button type="button" id="btn-selfcheck">数据自检</button></div>
+              <p id="hub-check" role="status"></p>
+            </details>
+          </div>
+        </section>
+        <nav id="phone-nav" aria-label="手机导航">
+          <button type="button" data-hub="home" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>校园</span></button>
+          <button type="button" data-hub="messages" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4zM8 9h8m-8 4h5"/></svg><span>消息</span><i id="phone-nav-badge" class="phone-badge" hidden>0</i></button>
+          <button type="button" data-hub="music" id="audio-open" aria-label="音乐与声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>音乐</span></button>
+          <button type="button" data-hub="save" id="btn-save" aria-label="存档 / 读档" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h14l4 4v14H3zM8 3v6h8V3M8 21v-7h8v7"/></svg><span>存档</span></button>
+          <button type="button" data-hub="system" id="btn-system"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 4h4v4H9zM14 10h4v4h-4zM7 16h4v4H7z"/></svg><span>系统</span></button>
+        </nav>
+        <div id="phone-toast" class="phone-toast" hidden></div>
+      </div>
+    </aside>
 
     <main class="s3-layout">
       <!-- —————————— 左：档案 + 属性 —————————— -->
@@ -130,7 +140,6 @@
             <button type="button" id="open-collection" class="life-launch">成就与图鉴</button>
           </div>
           <div class="s2-actions">
-            <a class="btn" href="assign.html">重新报到</a>
             <button class="btn" id="btn-back-dorm" type="button">回到宿舍</button>
           </div>
           <p class="s5-save-hint" id="save-hint">自动存档：尚未触发</p>
@@ -168,7 +177,6 @@
           <div id="course-strip" hidden></div>
           <div id="campus-key" role="group" aria-label="地图标记，点击可切换显示"></div>
           <div class="canvas-wrap">
-            <div id="phone-pause-tip" class="phone-pause-tip" hidden>手机打开中 · 时间已暂停（收起手机后继续）</div>
             <canvas id="map" aria-label="NIT校园地图（手绘底图，可缩放和拖动）"></canvas>
           </div>
           <div id="run-strip">
@@ -232,11 +240,10 @@
 
     <footer class="footer">
       <span>NIT · 校园生活模拟器　｜　天气、班次、门禁和消费均为游戏设定</span>
-      <span id="build-info"></span>
     </footer>
   </div>
 
-  <!-- 保留旧徽标绑定，入口统一在顶栏。 -->
+  <!-- 快捷入口与状态栏共用未读数。 -->
   <button id="phone-fab" class="phone-fab" type="button" aria-label="打开手机" aria-controls="phone-panel" aria-expanded="false">
     <span class="phone-fab-icon" aria-hidden="true"></span>
     <span class="phone-fab-label">手机</span>

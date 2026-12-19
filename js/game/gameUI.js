@@ -241,7 +241,7 @@
       if (fill) fill.style.width = '100%';
       $('#s3-progress-text').textContent = stt.total + ' / ' + stt.total + ' 槽';
       $('#s3-grade-node').textContent = '大四 · 毕业';
-      $('#s3-grade-desc').textContent = '四年结束，结局见弹窗；也可以点左下角「重新报到」再来一次。';
+      $('#s3-grade-desc').textContent = '四年结束，结局见弹窗；也可以点「手机 → 系统 → 新生报到」再来一次。';
       return;
     }
     $('#s3-term').textContent = stt.termLabel;
@@ -898,7 +898,7 @@
 
   function doAct(id) {
     if (busy || !current) return;
-    if (current.ended) { toast('四年已经结束，点「重新报到」再来一次'); return; }
+    if (current.ended) { toast('四年已经结束，点「手机 → 系统 → 新生报到」再来一次'); return; }
     const res = NLGG.game.engine.act(id);
     if (!res.ok) {
       toast((res.reasons && res.reasons[0]) || '现在不能做这个活动', 'err');
@@ -1120,7 +1120,6 @@
         ' · 绩点 ' + Number(current.attrs.gpa).toFixed(2) + '</p>' +
       '<div class="s5-save-list">' + SAVE_SLOTS.map(function (s) { return saveRowHtml(s, recs[s.id]); }).join('') + '</div>' +
       '<div class="s5-save-actions">' +
-        '<a class="btn" href="assign.html">前往新生报到</a>' +
         '<button class="btn" type="button" data-close>关闭</button>' +
       '</div>';
     showModal(html);
@@ -1207,7 +1206,7 @@
       '<ul class="s3m-lines">' +
         '<li>时间、属性、事件历史、NPC 好感、去向与结局全部回到初始状态；</li>' +
         '<li>手动存档「存档 1~3」不受影响；自动存档会在重开后被新进度覆盖；</li>' +
-        '<li>想保留当前进度，请先点「存档 / 读档」保存到手动档位。</li>' +
+        '<li>想保留当前进度，请先点「手机 → 存档」保存到手动档位。</li>' +
       '</ul>' +
       '<div class="s5-save-actions">' +
         '<button class="btn" type="button" data-close>再想想</button>' +
@@ -1350,7 +1349,7 @@
 
   function moveTo(targetId, opts) {
     if (busy || !current) return;
-    if (current.ended) { toast('四年已经结束，点「重新报到」再来一次'); return; }
+    if (current.ended) { toast('四年已经结束，点「手机 → 系统 → 新生报到」再来一次'); return; }
     const map = NLGG.systems.map;
     const toNode = map.getNode(targetId);
     if (!toNode) { toast('地点不存在：' + targetId, 'err'); return; }
@@ -1470,6 +1469,14 @@
     const saveBtn = $('#btn-save');
     if (saveBtn) saveBtn.addEventListener('click', showSaveModal);
 
+    $('#btn-enroll').addEventListener('click', function () {
+      showModal('<div class="s3m-kicker">新生报到</div><div class="s3m-title">离开当前校园，重新报到？</div>' +
+        '<p class="s3m-sub">进入新游戏后，自动存档会被新进度覆盖。手动存档会保留。要保留当前进度，请先到手机「存档」中保存。</p>' +
+        '<div class="s5-save-actions"><button class="btn" type="button" data-close>取消</button>' +
+        '<button class="btn primary" type="button" data-do-enroll>确认前往报到</button></div>');
+      $('#s3-modal-body [data-do-enroll]').onclick = () => { closeModal(); global.location.assign('assign.html'); };
+    });
+
     const restartBtn = $('#btn-restart');
     if (restartBtn) restartBtn.addEventListener('click', showRestartConfirm);
 
@@ -1481,13 +1488,25 @@
 
     const modal = $('#s3-modal');
     if (modal) {
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !modal.hidden && !modalLocked &&
+            modal.querySelector('[data-do-enroll],[data-do-restart],[data-slot-op]')) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          closeModal();
+        }
+      },true);
       modal.addEventListener('click', function (ev) {
         if (ev.target === modal) closeModal();
       });
     }
 
     const check = $('#btn-selfcheck');
-    if (check) check.addEventListener('click', function () { runSelfCheck(false); });
+    if (check) check.addEventListener('click', function () {
+      const result = runSelfCheck(false);
+      $('#hub-check').textContent = (result.ok ? '自检通过' : '自检未通过') + ' · ' +
+        result.errors.length + ' 个错误 · ' + result.warnings.length + ' 条提示';
+    });
 
     let resizeTimer = null;
     global.addEventListener('resize', function () {

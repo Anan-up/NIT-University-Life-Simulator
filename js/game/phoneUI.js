@@ -8,7 +8,7 @@
  *   - 入口：顶栏「手机」按钮（带未读徽标）+ 右下角悬浮按钮
  *   - 地图点击时若手机开着，先自动收起手机再移动（不挡地图点击）
  *
- * 视图状态（不写入存档）：view='home'|'messages'|'app'|'cursor'、appId、openGroup、sub（App 内 tab）
+ * 视图状态（不写入存档）：view='home'|'messages'|'unread'|'app'|'cursor'|'music'|'system'、appId、openGroup、sub（App 内 tab）
  * 存档状态全部在 state.phone（PhoneSystem.ensure 维护）。
  */
 (function (global) {
@@ -99,7 +99,7 @@
       const s = S();
       const total = totalUnread(s);
       const txt = total > 99 ? '99+' : String(total);
-      ['#phone-badge', '#phone-fab-badge'].forEach(function (sel) {
+      ['#phone-badge', '#phone-fab-badge', '#phone-nav-badge'].forEach(function (sel) {
         const el = $(sel);
         if (!el) return;
         if (total > 0) {
@@ -119,12 +119,24 @@
         fab.classList.toggle('is-on', isOpen);
         fab.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       }
-      const tip = $('#phone-pause-tip');
-      if (tip) tip.hidden = !isOpen;
       const tag = $('#phone-paused-tag');
       if (tag) tag.hidden = !isOpen;
       const panel = $('#phone-panel');
       if (panel) panel.classList.toggle('is-open', isOpen);
+    }
+
+    // 手机内的工具页复用同一暂停状态，不写入 state.phone。
+    function showPage(page) {
+      const music = page === 'music', system = page === 'system';
+      $('#phone-screen').hidden = music || system;
+      $('#phone-system').hidden = !system;
+      $('#phone-music').hidden = !music;
+      if (!system) $('#hub-debug').open = false;
+      NLGG.audioUI?.phonePage(music);
+      for (const button of document.querySelectorAll('#phone-nav [data-hub]')) {
+        if (button.dataset.hub === page) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      }
     }
 
     function openPhone() {
@@ -151,6 +163,7 @@
     function closePhone() {
       if (!isOpen) return;
       isOpen = false;
+      showPage('home');
       const panel = $('#phone-panel');
       if (panel) panel.hidden = true;
       if (global.document && document.body) document.body.classList.remove('phone-open');
@@ -164,6 +177,7 @@
     /** 读档 / 重开：收起手机、重置视图、刷新徽标 */
     function onStateReplaced() {
       isOpen = false;
+      showPage('home');
       const panel = $('#phone-panel');
       if (panel) panel.hidden = true;
       if (global.document && document.body) document.body.classList.remove('phone-open');
@@ -274,7 +288,8 @@
     /* —————————————————— 视图：通知中心 —————————————————— */
     function renderMessages(s) {
       const p = P();
-      const list = p.list(s);
+      const unreadOnly = view === 'unread';
+      const list = p.list(s).filter(m => !unreadOnly || !m.read);
       const rows = list.length ? list.map(function (m) {
         const a = appOf(m.app);
         return '<button class="ph-msg' + (m.read ? '' : ' is-unread') + '" type="button" data-msg-id="' + esc(m.id) + '">' +
@@ -286,9 +301,13 @@
           '<span class="ph-msg-text">' + esc(m.text) + '</span>' +
           '<span class="ph-msg-time">' + esc(m.atLabel) + (m.goto ? ' · 点击查看' : '') + '</span>' +
         '</button>';
-      }).join('') : '<div class="ph-empty">还没有通知。<br>游戏内的关键事件、选课、外卖都会推送到这里。</div>';
+      }).join('') : '<div class="ph-empty">' + (unreadOnly ? '没有未读通知。' : '还没有通知。') + '</div>';
       return head('通知中心', '<button class="ph-link" type="button" data-mark-all>全部已读</button>') +
-        '<div class="ph-scroll"><div class="ph-msgs">' + rows + '</div></div>';
+        '<div class="ph-tabs">' +
+          '<button type="button" data-view="messages" class="ph-tab' + (!unreadOnly ? ' is-on' : '') + '">全部通知</button>' +
+          '<button type="button" data-view="unread" class="ph-tab' + (unreadOnly ? ' is-on' : '') + '">未读 ' + totalUnread(s) + '</button>' +
+          '<button type="button" class="ph-tab" data-open-app="wechat">群聊 ' + (groupUnread(s) || '') + ' →</button>' +
+        '</div><div class="ph-scroll"><div class="ph-msgs">' + rows + '</div></div>';
     }
 
     /* —————————————————— 视图：教务系统 —————————————————— */
@@ -649,6 +668,9 @@
         }
       }
 
+      const inbox = view === 'messages' || view === 'unread' || (view === 'app' && appId === 'wechat');
+      showPage(inbox ? 'messages' : view === 'app' || view === 'cursor' ? 'home' : view);
+      if (view === 'music' || view === 'system') return;
       let html = '';
       if (view === 'app') {
         if (appId === 'edu') html = renderEdu(s);
@@ -660,7 +682,7 @@
         else html = renderHome(s);
       } else if (view === 'cursor') {
         html = renderCursors();
-      } else if (view === 'messages') {
+      } else if (view === 'messages' || view === 'unread') {
         html = renderMessages(s);
       } else {
         html = renderHome(s);
@@ -873,10 +895,46 @@
     function init() {
       if (inited) return;
       inited = true;
+      $('#hub-version').textContent = 'v' + NLGG.meta.version;
+      $('#phone-nav').addEventListener('click', event => {
+        const tab = event.target.closest('[data-hub]');
+        if (!tab || tab.dataset.hub === 'save') return;
+        view = tab.dataset.hub;
+        appId = openGroup = draft = '';
+        crash = null;
+        renderScreen();
+      });
       const btn = $('#btn-phone');
       if (btn) btn.addEventListener('click', toggle);
       const fab = $('#phone-fab');
-      if (fab) fab.addEventListener('click', toggle);
+      if (fab) {
+        fab.addEventListener('click', toggle);
+        // 窄屏地图占满页面宽度。浮钮碰到地图时停靠在工具行末尾。
+        const map = $('#map');
+        let frame = 0;
+        function placeShortcut() {
+          frame = 0;
+          if (isOpen) return;
+          const bounds = map.getBoundingClientRect();
+          const y = global.innerHeight - parseFloat(getComputedStyle(fab).bottom);
+          const touches = bounds.right >= global.innerWidth - fab.offsetWidth - 18 &&
+            bounds.bottom >= y - fab.offsetHeight - 4 && bounds.top <= y + 3;
+          const lift = touches ? Math.max(0, y - bounds.top + 5) : 0;
+          fab.style.setProperty('--dock-offset', -lift + 'px');
+        }
+        function scheduleShortcut() {
+          if (!frame) frame = global.requestAnimationFrame(placeShortcut);
+        }
+        global.addEventListener('scroll', scheduleShortcut, {passive:true});
+        global.addEventListener('resize', scheduleShortcut);
+        if (global.ResizeObserver) {
+          const observer = new ResizeObserver(scheduleShortcut);
+          observer.observe(map);
+          observer.observe(fab);
+          observer.observe(map.closest('.s3-map-card'));
+        }
+        scheduleShortcut();
+      }
       const close = $('#phone-close');
       if (close) close.addEventListener('click', closePhone);
 
@@ -894,7 +952,7 @@
         });
       }
       document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape' && isOpen) closePhone();
+        if (ev.key === 'Escape' && isOpen && $('#s3-modal').hidden) closePhone();
       });
 
       const p = P();

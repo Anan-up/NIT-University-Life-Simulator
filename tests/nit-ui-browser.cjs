@@ -33,7 +33,7 @@ const start=file('index.html')+'?college=cs&major=m_cs&seed=2026';
         await p.evaluate(()=>window.scrollTo(0,0));
       }
     }
-    console.log('PASS 5 个入口、10 种视口、46px 时间栏、首屏与窄屏滚动');
+    console.log('PASS 5 个入口、10 种视口、48px 时间栏、首屏与窄屏滚动');
     await p.setViewportSize({width:1440,height:900});
     await p.click('#btn-npcs');
     const roster=p.locator('.s4-roster .nit-face');

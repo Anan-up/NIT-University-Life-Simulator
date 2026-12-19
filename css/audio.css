@@ -15,7 +15,6 @@
 @media(min-width:1200px){
   #audio-settings{position:fixed;top:calc(var(--bar-h) + 7px);margin:0;
     max-height:calc(100dvh - var(--bar-h) - 16px);box-shadow:0 13px 42px #0a33393d}
-  .play #audio-settings{top:calc(var(--bar-h) + 56px);max-height:calc(100dvh - var(--bar-h) - 65px);right:max(var(--gutter),calc((100vw - 2080px)/2 + var(--gutter)));width:clamp(340px,25.5vw,400px)}
   body:not(.play) #audio-settings{left:max(20px,calc((100vw - 1520px)/2 + 22px));width:378px}
 }
 #audio-settings header,.au-track,.au-preview,.au-caption,.au-transport,.au-ambient{display:flex;align-items:center;gap:8px}

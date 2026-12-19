@@ -51,7 +51,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
     assert.equal(await count('.earned'),1);
     assert((await run()).phone.msgs.find(m=>m.id===msg.id).read);
     await close();
-    await click('#btn-restart');await click('[data-do-restart]');
+    await click('#btn-phone');await click('#btn-system');await click('#btn-restart');await click('[data-do-restart]');
     assert.deepEqual((await run()).collection.achievements,{});
     await p.reload();
     await open();

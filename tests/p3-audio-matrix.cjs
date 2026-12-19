@@ -26,7 +26,7 @@ const start=url+'?college=cs&major=m_cs&seed=2026';
    });
    const heard=name=>p.waitForFunction(n=>window.heard.includes(n+'.mp3'),name);
 
-   await p.goto(start);await click('#audio-open');await click('#audio-close');
+   await p.goto(start);await click('#btn-phone');await click('#audio-open');await click('#audio-close');await click('#phone-close');
    const entries=await p.evaluate(()=>['tracks','sfx','phone','ambient','special'].flatMap(group=>
      Object.entries(NLGG.data.audio[group]).map(([name,spec])=>({group,name,src:spec.src}))));
    assert.equal(new Set(entries.map(e=>e.src)).size,30);

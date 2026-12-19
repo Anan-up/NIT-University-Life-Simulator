@@ -84,7 +84,7 @@ const start=url+'?college=cs&major=m_cs&seed=2026';
    }
    assert.deepEqual(warnings,[]);
    console.log('PASS 实际毕业照、散伙饭、班级群与宿舍群，3 个一次性音源，挂起读档与选择不重播');
-   await p.goto(start);await click('#audio-open');await click('#audio-close');
+   await p.goto(start);await click('#btn-phone');await click('#audio-open');await click('#audio-close');await click('#phone-close');
    await p.evaluate(()=>{
      const cfg=NLGG.data.audio;
      cfg.special.farewell.src='no-dinner.mp3';cfg.sfx.camera_shutter.src='no-camera.mp3';cfg.sfx.graduation_cheer.src='no-cheer.mp3';

@@ -15,19 +15,8 @@ body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
 .s4-npc-avatar {width:38px;height:38px;border-radius:11px}
 .s4-roster-item {column-gap:12px}
 .s4-roster-item .s4-npc-avatar,.mate .s4-npc-avatar {width:34px;height:34px}
-.play .topbar {padding:8px var(--gutter);min-height:54px;background:#fff;gap:8px}
-.play .brand {gap:9px}
 .play .logo {width:35px;height:35px}
-.play .brand-text h1 {font-size:17px;display:flex;align-items:center;gap:9px}
-.play .brand-text .sub,.play .phone-fab {display:none}
-.play .topbar-actions {align-items:center;flex-wrap:wrap;gap:5px}
-.play .topbar-actions .btn {padding:6px 10px;min-height:32px;border:1px solid transparent;color:#425d70;line-height:1.4;background:transparent}
-.play .topbar-actions .btn:hover {background:#edf7f6;color:var(--brand-dark)}
-.play .topbar-actions :is(#btn-phone,#btn-save,#audio-open) {border-color:var(--line)}
-.play .topbar-actions #btn-phone {background:#e8f7f3;color:#075e56;border-color:#bae8dc}
-.play .topbar-actions a:first-of-type {margin-left:5px;border-left:1px solid var(--line);border-radius:0}
 .nit-icon {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none;vertical-align:middle;margin-right:5px}
-.play .topbar-actions .nit-icon {width:15px;height:15px}
 .play .s3-timebar,body.play.phone-open .s3-timebar {
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;
   background:#143d48;color:white;border:none;border-radius:0;max-width:none;
@@ -145,14 +134,13 @@ body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
 }
 @media (min-width:1200px) {
   .play .s3-panel {grid-column:auto}
-  .play .s3-panel {grid-template-rows:auto minmax(260px,1fr);height:max(640px,calc(100dvh - 146px))}
+  .play .s3-panel {grid-template-rows:auto minmax(260px,1fr);height:max(640px,calc(100dvh - 96px))}
   .play #s3-acts-card {display:flex;flex-direction:column;min-height:0}
   .play #s3-acts {flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
   .play #s3-settle {max-height:130px;overflow:auto}
   .play #s3-npcs {max-height:32dvh;overflow:auto}
 }
-@media (min-width:761px) {
-  body.play.phone-open .phone-panel {top:112px;height:min(690px,calc(100dvh - 124px))}
+@media (min-width:761px) and (max-width:1199px) {
   body.play.phone-open .s3-layout {padding-right:calc(var(--phone-width,384px) + 28px);grid-template-columns:minmax(0,1fr)}
   body.play.phone-open .s3-main {order:1}
   body.play.phone-open .s3-panel {order:2}
@@ -168,16 +156,12 @@ body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
   .play .s3-main {order:1}
   .play .s3-panel {order:2}
   .play .s3-side {order:3;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .play .topbar {position:static;align-items:flex-start;flex-direction:column}
-  .play .topbar-actions {justify-content:flex-start}
   .play .s3-time-mid {flex:1 1 190px}
   body.play.phone-open .s3-panel,body.play.phone-open .s3-side {grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:760px) {
   .play .s3-layout {padding:8px}
   .play .s3-panel,.play .s3-side {grid-template-columns:minmax(0,1fr)}
-  .play .topbar-actions {gap:3px}
-  .play .topbar-actions .btn {padding:5px 7px;font-size:12px}
   .play .s3-timebar,body.play.phone-open .s3-timebar {padding:9px 12px;gap:6px}
   .play .s3-time-main {gap:6px 10px}
   .play .s3-time-mid {width:100%;flex-basis:100%}
@@ -191,9 +175,7 @@ body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
   .play #map {touch-action:pan-y}
   .play #map.map-debug,.play #map.zoomed {touch-action:none}
 }
-@media (min-width:761px) and (max-width:960px) {
-  body.play.phone-open .phone-panel {top:174px;height:min(630px,calc(100dvh - 185px))}
-}
+
 
 /* 奶蛙 96px。各帧的热点来自 CUR，保留系统光标回退。 */
 :root {
@@ -283,7 +265,6 @@ body :is(button,input,select,textarea,[role=button]):is(:disabled,[aria-disabled
   .play #course-strip {clear:both}
 }
 @media(min-width:1200px){
-  .play #map:not(.map-debug) {max-width:max(470px,calc((100dvh - 444px)*1.52154))}
   .play .s3-log {max-height:36px}
   .play .s3-log-item {padding:2px 5px}
   .play .s3-act {padding:4px 6px}
@@ -291,10 +272,7 @@ body :is(button,input,select,textarea,[role=button]):is(:disabled,[aria-disabled
   .play .footer {padding-block:4px}
 }
 @media(max-width:760px){
-  .play .topbar {padding-block:6px;gap:4px}
-  .play .brand-text h1 {font-size:16px}
   .play .logo {width:29px;height:29px}
-  .play .topbar-actions .btn {font-size:11.5px;min-height:28px;padding:4px 6px}
   .play .s3-time-main {width:100%;justify-content:space-between;gap:5px}
   .play .s3-term {font-size:14px}
   .play #s3-slot,.play #s3-clock,.play #s3-campus,.play #trip-weather {font-size:11.5px}
@@ -314,7 +292,7 @@ body :is(button,input,select,textarea,[role=button]):is(:disabled,[aria-disabled
   .play .map-controls .map-tools,.play .map-controls #campus-key {gap:2px;padding-inline:4px}
 }
 @media(min-width:1200px) {
-  .play #map:not(.map-debug) {max-width:max(460px,calc((100dvh - 452px)*1.52154))}
+  .play #map:not(.map-debug) {max-width:max(460px,calc((100dvh - 403px)*1.52154))}
   .play .s3-log {max-height:29px;scrollbar-width:thin}
   .play .s3-ext-item {padding:6px}
   .play .s3-attrs {gap:clamp(5px,.87vh,11px)}
@@ -349,12 +327,12 @@ body :is(button,input,select,textarea,[role=button]):is(:disabled,[aria-disabled
   .play .s3-act {padding-block:3px}
   .play .diary {padding:6px 8px}
   .play .s3-map-card {padding:8px}
-  .play .s3-panel {height:max(600px,calc(100dvh - 140px))}
+  .play .s3-panel {height:max(600px,calc(100dvh - 96px))}
   @container (min-width:656px) {
-    .play #map:not(.map-debug) {max-width:max(460px,calc((100dvh - 421px)*1.52154))}
+    .play #map:not(.map-debug) {max-width:max(460px,calc((100dvh - 372px)*1.52154))}
   }
   @container (max-width:655px) {
-    .play #map:not(.map-debug) {max-width:max(460px,calc((100dvh - 482px)*1.52154))}
+    .play #map:not(.map-debug) {max-width:max(460px,calc((100dvh - 433px)*1.52154))}
   }
 }
 @media(min-width:1200px) and (max-height:789px) {
@@ -362,3 +340,57 @@ body :is(button,input,select,textarea,[role=button]):is(:disabled,[aria-disabled
   .play .s3-side .s3-attr {grid-template-columns:25px minmax(0,1fr) auto;gap:4px}
 }
 
+
+/* 游戏状态栏。窄屏第一排保留进度与手机，第二排显示时间和地点。 */
+.play .s3-timebar,body.play.phone-open .s3-timebar {
+  min-height:48px; flex-wrap:nowrap; gap:clamp(10px,1.45vw,28px); padding:6px var(--gutter);
+  background:linear-gradient(110deg,#103f49,#143642); white-space:nowrap;
+}
+.nit-brand {display:flex;align-items:center;gap:8px;color:#f0fffb;margin:0;font-size:14px;font-weight:600}
+.nit-brand strong {color:#91ead5;font:900 19px/1 Arial,sans-serif;letter-spacing:.03em}
+.play .nit-brand .logo {width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#10776f}
+.play .s3-time-main {flex-wrap:nowrap;border-left:1px solid #ffffff35;padding-left:clamp(10px,1.45vw,28px)}
+.play .s3-slotline {flex-wrap:nowrap}
+.play .s3-time-mid {margin-left:auto;min-width:0;flex:0 1 clamp(230px,24vw,480px)}
+.play #btn-phone {padding:5px 10px;min-height:32px;gap:5px;flex:none;border-radius:10px;background:#ffffff12;border:1px solid #a1d8cc66;color:#fff;font-size:13px}
+.play #btn-phone:is(:hover,.is-on) {background:#167568;border-color:#73cab5}
+.play #btn-phone .nit-icon {margin:0;width:16px;height:16px}
+.play .s2-actions #btn-back-dorm {grid-column:1/-1;width:100%}
+.play .phone-fab {width:44px;height:44px;right:12px;bottom:calc(9px + env(safe-area-inset-bottom));border:2px solid white;background:#086c64;box-shadow:0 4px 12px #062f3750}
+.play:not(.phone-open) .phone-fab {display:flex}
+.play .phone-fab-label {display:none}
+.play .phone-fab-icon {width:14px;height:22px}
+.play .footer {padding-right:66px}
+.play .s3-act-foot {padding-right:38px}
+@media(max-width:1040px){
+  .nit-brand>span:last-child,.play .s3-progress:before {display:none}
+  .play .s3-time-main,.play .s3-slotline {gap:9px}
+}
+@media(max-width:760px){
+  .play .s3-timebar,body.play.phone-open .s3-timebar {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:5px 10px}
+  .play .s3-time-main {grid-column:1/-1;grid-row:2;padding:0;border:none;gap:4px}
+  .play .s3-slotline,.play .s3-progress {gap:5px}
+  .play .nit-brand {gap:5px}
+  .play .nit-brand .logo {width:24px;height:24px;border-radius:7px}
+  .nit-brand strong {font-size:16px}
+  .play #btn-phone {font-size:12px;min-height:27px;padding:3px 6px}
+  .play .phone-fab {right:8px;width:39px;height:39px}
+  .play #trip-weather svg {width:14px;height:14px}
+  .play #s3-clock,.play #trip-weather {padding:1px 3px}
+  .play .phone-panel {height:min(700px,calc(100dvh - 90px));min-height:280px}
+}
+@media(max-width:370px){
+  .play #s3-slot,.play #s3-campus,.play #trip-weather,.play #s3-clock {font-size:10.5px}
+  .play .s3-term {font-size:12px}
+  .play .s3-time-main,.play .s3-slotline {gap:3px}
+}
+@media(min-width:761px){
+  body.play.phone-open .phone-panel {top:58px;height:min(795px,calc(100dvh - 74px))}
+}
+@media(min-width:1200px){
+  body.play.phone-open .phone-panel {
+    right:max(var(--gutter),calc((100vw - 2080px)/2 + var(--gutter)));
+  }
+  body.play.phone-open .s3-layout {padding-right:var(--gutter);grid-template-columns:clamp(252px,19.5vw,365px) minmax(0,1fr) clamp(345px,25.5vw,485px)}
+  body.play.phone-open .s3-layout>:is(aside,section) {order:initial}
+}

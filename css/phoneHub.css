@@ -1,0 +1,104 @@
+/* 手机内工具页和校园 App 共用抽屉。 */
+.phone-frame .phone-screen {border-radius:20px 20px 0 0}
+.phone-frame .phone-screen[hidden] {display:none}
+#phone-nav {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:none;
+  background:#fff;padding:5px 5px 6px;border-top:1px solid #dce7ec;border-radius:0 0 20px 20px;
+}
+#phone-nav button {
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:48px;border:0;border-radius:12px;background:none;color:#55687a;
+  line-height:1.3;font-family:inherit;font-size:11px;font-weight:600;
+}
+#phone-nav button:hover {background:#f0f6f7}
+#phone-nav button[aria-current=page] {background:#def5ec;color:#056959}
+#phone-nav svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#phone-nav #audio-open:before {display:none}
+#phone-nav-badge {position:absolute;top:0;left:56%;font-style:normal}
+#phone-system .ph-scroll {padding:16px}
+#phone-system h2 {font-size:17px;margin:0 0 13px}
+#phone-system h3 {font-size:14px;margin:20px 0 6px}
+#phone-system p {font-size:12px;line-height:1.7;color:#526879;margin:5px 0}
+.hub-profile {border-radius:15px;background:white;border:1px solid #dce7eb;padding:14px}
+.hub-profile b {font-size:15px;color:#09665d}
+#phone-system button,#hub-debug a {
+  padding:10px;font:inherit;font-size:13px;font-weight:600;border:1px solid #dce6ed;color:#2a5162;
+  background:white;border-radius:10px;text-decoration:none;
+}
+#phone-system .hub-profile button {display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;margin-top:9px;color:#0b665c;background:#eff9f6;border:0}
+#phone-system .hub-profile #btn-restart {color:#a23927;background:#fff2ee}
+.hub-profile small {color:#55697a;font-size:11px;font-weight:400}
+#phone-system button:hover,#hub-debug a:hover {filter:brightness(.96)}
+#hub-debug {margin-top:18px;padding:10px 0;border-top:1px dashed #c9d6de;color:#526879}
+#hub-debug summary {font-size:12px;font-weight:600;padding:7px 0}
+#hub-debug div {display:flex;gap:8px;margin:10px 0}
+#hub-debug a,#hub-debug button {font-size:12px;text-align:center;flex:1}
+#hub-debug #hub-check {color:#066c61}
+#phone-music {background:white}
+#phone-music #audio-settings {
+  position:relative;inset:auto;width:100%;margin:0;max-height:none;min-height:0;box-shadow:none;
+  border:none;border-radius:0;padding-inline:10px;z-index:auto;flex:1;
+}
+#phone-music #music-list {max-height:none}
+#phone-music #audio-settings [data-track] {min-height:35px}
+#phone-music #audio-settings header {padding-block:8px}
+#phone-music #audio-settings .au-modes button {font-size:11.5px}
+#phone-music .au-preview {flex-wrap:wrap}
+#phone-music .au-caption {gap:5px}
+#phone-music .au-title strong {font-size:16px}
+#phone-music .au-track {gap:9px}
+#phone-music .au-disc {width:43px}
+#phone-music .au-player {padding:10px}
+#phone-music .au-track small {font-size:11px}
+@media (min-width:761px) and (max-width:1199px){
+  body.play.phone-open {--phone-width:clamp(305px,36vw,380px)}
+  body.play.phone-open .phone-panel {width:var(--phone-width);right:10px}
+}
+@media (max-width:350px){
+  #phone-system .ph-scroll {padding:12px}
+  .hub-profile {padding:10px}
+  .hub-profile small {font-size:10px}
+}
+.play .phone-fab {translate:0 var(--dock-offset,0)}
+@media(max-width:1199px) {
+  .play .map-controls .map-tools {padding-right:48px}
+}
+@media(min-width:761px) and (max-width:960px) {
+  .play .s3-time-main {width:auto}
+  .play .s3-time-mid {flex:1 1 0}
+}
+@media(max-width:760px){
+  .play .s3-timebar,body.play.phone-open .s3-timebar {gap:2px 10px;padding-block:3px}
+  .play #btn-phone {min-height:25px;padding-block:2px}
+  .play #s3-clock,.play #trip-weather {padding-block:0}
+  .play .s3-time-main {line-height:18px}
+}
+@media(min-width:1200px) and (max-width:1399px) {
+  .play .trip-top {flex-wrap:nowrap}
+  .play #trip-modes {flex:none;order:0;width:auto}
+  .play #trip-shop {white-space:nowrap}
+  .play #route-bar {flex-direction:row;align-items:center;flex-wrap:nowrap}
+  .play #route-text {min-width:0}
+  .play .trip button {padding-inline:5px}
+  .play #trip-hint {flex-basis:100%}
+  .play .s2-route-actions select {max-width:145px}
+  .play .s2-route-actions {flex-wrap:nowrap;width:auto}
+  .play #map:not(.map-debug) {max-width:max(390px,calc((100dvh - 448px)*1.52154))}
+}
+
+@media(max-height:715px) {
+  #phone-music #audio-settings [data-track] {min-height:31px}
+  #phone-music #audio-settings .au-modes {margin-block:6px}
+  #phone-music .au-disc {width:37px}
+  #phone-music #audio-settings header {padding-block:5px}
+  #phone-music .au-player {padding-block:7px}
+}
+
+/* 宽屏手机停在活动栏内，保留原网格尺寸和地图位置。 */
+@media(min-width:1200px) {
+  body.play.phone-open .s3-panel {visibility:hidden}
+  body.play.phone-open .phone-panel {
+    width:clamp(345px,25.5vw,450px);
+    height:min(840px,calc(100dvh - 96px));
+  }
+}

@@ -87,7 +87,7 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
       if(width===360)await shot('collection-hall-mobile');
     }
     await click('#book-close');await p.waitForFunction(()=>!NLGG.game.engine.isPaused());
-    await click('#btn-restart');await click('[data-do-restart]');await p.reload();
+    await click('#btn-phone');await click('#btn-system');await click('#btn-restart');await click('[data-do-restart]');await p.reload();
     await click('#open-collection');await click('[data-book=hall]');
     assert.deepEqual(await counts(),record);
     await click('[data-scope=run]');assert.equal(await p.innerText('.hall-ring strong'),'0%');

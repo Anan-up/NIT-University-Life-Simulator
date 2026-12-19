@@ -27,7 +27,7 @@ const start=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?colleg
     const finish=()=>p.evaluate(()=>{const e=NLGG.systems.audio.current.el;e.currentTime=e.duration-.14;});
     const state=await snapshot();
     assert(await p.evaluate(()=>!NLGG.systems.audio.unlocked&&!NLGG.systems.audio.current));
-    await click('#audio-open');
+    await click('#btn-phone');await click('#audio-open');
     await playing('menu');
     assert.equal(await p.locator('[data-track]').count(),6);
     assert(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&
@@ -48,7 +48,7 @@ const start=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?colleg
     assert.equal(await p.evaluate(()=>NLGG.systems.audio.scene),'library');
     await playing('dorm');
     assert(await p.isHidden('#audio-settings'));
-    await click('#audio-open');await click('#music-toggle');
+    await click('#btn-phone');await click('#audio-open');await click('#music-toggle');
     assert(await p.evaluate(()=>{const a=NLGG.systems.audio;return a.current.el.paused&&!a.room.el.paused;}));
     await click('#music-toggle');await playing('dorm');
     await mode('auto');await playing('library');
@@ -70,15 +70,15 @@ const start=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?colleg
     assert.equal(JSON.parse(await snapshot()).nodeId,JSON.parse(state).nodeId);
     await playing('rain');
     assert.deepEqual(await prefs(),{mode:'list',track:'rain',paused:false});
-    await click('#audio-open');await click('#music-toggle');
+    await click('#btn-phone');await click('#audio-open');await click('#music-toggle');
     await p.reload();
     assert(await p.evaluate(()=>!NLGG.systems.audio.unlocked&&!NLGG.systems.audio.current));
-    await click('#audio-open');
+    await click('#btn-phone');await click('#audio-open');
     assert(await p.evaluate(()=>NLGG.systems.audio.music.paused&&!NLGG.systems.audio.current));
     await click('#music-toggle');await playing('rain');
     await p.reload();
     assert(await p.evaluate(()=>!NLGG.systems.audio.current));
-    await click('#audio-open');await playing('rain');
+    await click('#btn-phone');await click('#audio-open');await playing('rain');
     await click('#audio-mute');await choose('campus');
     assert(await p.evaluate(()=>NLGG.systems.audio.settings.muted&&!NLGG.systems.audio.current));
     await click('#audio-mute');await playing('campus');
@@ -90,7 +90,7 @@ const start=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?colleg
     console.log('PASS list wrap, actual end, shuffle, load, refresh, mute, fast skips');
     const f=await page();
     await f.evaluate(()=>{NLGG.data.audio.tracks.library.src='assets/audio/bgm/missing-track.mp3';});
-    await f.click('#audio-open');await f.click('[data-track=library]');
+    await f.click('#btn-phone');await f.click('#audio-open');await f.click('[data-track=library]');
     await f.waitForFunction(()=>{const a=NLGG.systems.audio;return a.current?.started&&a.trackId==='social';});
     assert(await f.isDisabled('[data-track=library]'));
     await f.click('#music-prev');
@@ -98,16 +98,16 @@ const start=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?colleg
     await f.close();
     const bad=await page();
     await bad.evaluate(()=>{for(const [id,song] of Object.entries(NLGG.data.audio.tracks))song.src='missing-'+id+'.mp3';});
-    await bad.click('#audio-open');await bad.click('[data-track=campus]');
+    await bad.click('#btn-phone');await bad.click('#audio-open');await bad.click('[data-track=campus]');
     await bad.waitForFunction(()=>document.querySelectorAll('[data-track]:disabled').length===6);
     assert(await bad.isDisabled('#music-next'));
-    await bad.click('#audio-close');await bad.click('#btn-phone');
+    await bad.click('#audio-close');await bad.click('#phone-close');await bad.click('#btn-phone');
     assert(await bad.isVisible('#phone-panel'));
     await bad.close();
     console.log('PASS single and full catalog failure, game remains interactive');
     for(const [w,h] of [[390,844],[320,640]]){
       const m=await page(w,h,true);
-      await m.tap('#audio-open');await m.tap('[data-track=library]');
+      await m.tap('#btn-phone');await m.tap('#audio-open');await m.tap('[data-track=library]');
       await m.waitForFunction(()=>NLGG.systems.audio.current?.trackId==='library'&&NLGG.systems.audio.current.started);
       assert(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#audio-settings').getBoundingClientRect().bottom<=innerHeight));
       await m.tap('#music-catalog summary');await m.tap('#audio-mixer summary');

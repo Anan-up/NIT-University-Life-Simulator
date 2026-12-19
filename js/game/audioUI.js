@@ -42,13 +42,15 @@
     '<button type="button" data-listen="call">来电</button><button type="button" data-listen="dial">拨号</button>'+
     '<button type="button" data-listen="achievement_unlock">成就</button></div>'+
     '<p id="audio-hint"></p></details>';
+  const mount=document.getElementById('phone-music');
   const bar=open.closest('.topbar');
-  bar.after(dialog);
+  if(mount)mount.append(dialog);
+  else bar.after(dialog);
   open.setAttribute('aria-controls',dialog.id);
   open.setAttribute('aria-expanded','false');
   const measure=()=>dialog.style.setProperty('--bar-h',Math.ceil(bar.getBoundingClientRect().height)+'px');
-  if(window.ResizeObserver)new ResizeObserver(measure).observe(bar);
-  else window.addEventListener('resize',measure);
+  if(bar&&window.ResizeObserver)new ResizeObserver(measure).observe(bar);
+  else if(bar)window.addEventListener('resize',measure);
   const el=id=>document.getElementById(id);
   const player=N.systems.audio=new N.systems.AudioManager(cfg,render);
   const rows=player.trackIds.map((id,i)=>{
@@ -70,7 +72,8 @@
   el('music-toggle').onclick=()=>player.toggleMusic();
   function render(){
     const s=player.settings;
-    open.textContent=s.muted?'已静音':'声音';
+    if(mount)open.querySelector('span').textContent=s.muted?'已静音':'音乐';
+    else open.textContent=s.muted?'已静音':'声音';
     open.title='声音设置 · '+player.title;
     if(!dialog.open)return;
     const {mode,paused}=player.music;
@@ -118,31 +121,48 @@
     for(const b of dialog.querySelectorAll('[data-listen]'))b.disabled=s.muted;
     el('audio-hint').textContent=player.persistent&&player.musicPersistent?'设置自动保存在此浏览器，所有存档共用。':'当前无法写入浏览器存储，设置仅本次有效。';
   }
-  // 桌面停靠侧栏，窄屏进入文档流。非模态显示，地图仍可操作。
-  function closePanel(focus=false){
-    dialog.close();
-    el('music-catalog').open=false;
-    el('audio-mixer').open=false;
-    open.setAttribute('aria-expanded','false');
-    if(focus)open.focus({preventScroll:true});
+  // 主游戏复用播放器节点，切换手机页面不重建音轨。报到页保留独立入口。
+  function phonePage(visible){
+    if(!mount||visible===dialog.open)return;
+    dialog.open=visible;
+    el('music-catalog').open=visible;
+    el('audio-mixer').open=visible&&matchMedia('(min-width:1200px) and (min-height:860px)').matches;
+    open.setAttribute('aria-expanded',String(visible));
+    if(visible){
+      dialog.scrollTop=0;
+      render();
+    }
   }
-  open.onclick=()=>{
-    if(dialog.open){closePanel();return;}
-    measure();
-    el('music-catalog').open=true;
-    el('audio-mixer').open=matchMedia('(min-width:1200px) and (min-height:860px)').matches;
-    dialog.show();
-    dialog.scrollTop=0;
-    open.setAttribute('aria-expanded','true');
-    render();
-  };
-  el('audio-close').onclick=()=>closePanel(true);
-  document.addEventListener('keydown',e=>{
-    if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closePanel(true);}
-  },true);
-  document.addEventListener('click',e=>{
-    if(dialog.open&&!e.composedPath().includes(dialog)&&!e.composedPath().includes(open))closePanel();
-  });
+  if(mount){
+    el('audio-heading').textContent='音乐与声音';
+    el('audio-close').setAttribute('aria-label','返回校园桌面');
+    el('audio-close').onclick=()=>document.querySelector('[data-hub=home]').click();
+  }else{
+    function closePanel(focus=false){
+      dialog.close();
+      el('music-catalog').open=false;
+      el('audio-mixer').open=false;
+      open.setAttribute('aria-expanded','false');
+      if(focus)open.focus({preventScroll:true});
+    }
+    open.onclick=()=>{
+      if(dialog.open){closePanel();return;}
+      measure();
+      el('music-catalog').open=true;
+      el('audio-mixer').open=matchMedia('(min-width:1200px) and (min-height:860px)').matches;
+      dialog.show();
+      dialog.scrollTop=0;
+      open.setAttribute('aria-expanded','true');
+      render();
+    };
+    el('audio-close').onclick=()=>closePanel(true);
+    document.addEventListener('keydown',e=>{
+      if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closePanel(true);}
+    },true);
+    document.addEventListener('click',e=>{
+      if(dialog.open&&!e.composedPath().includes(dialog)&&!e.composedPath().includes(open))closePanel();
+    });
+  }
   let previousVolume=cfg.defaults.ambient;
   el('ambient-switch').onclick=()=>{
     const volume=player.settings.ambient;
@@ -316,7 +336,7 @@
       cheerTimer=setTimeout(()=>player.playSFX('graduation_cheer'),340);
     }
   }
-  N.audioUI={sync,feedback,scene,depart,milestone,choice(id,index){
+  N.audioUI={phonePage,sync,feedback,scene,depart,milestone,choice(id,index){
     if(cfg.dialChoices[id]===index)cue('dial',4);
   }};
   sync(null);

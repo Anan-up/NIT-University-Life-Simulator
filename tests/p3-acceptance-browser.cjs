@@ -27,7 +27,7 @@ const start=url+'?college=cs&major=m_cs&seed=2026';
    const heard=name=>p.waitForFunction(n=>window.heard.includes(n+'.mp3'),name);
 
    await p.goto(start);
-   await click('#audio-open');await click('#audio-close');
+   await click('#btn-phone');await click('#audio-open');await click('#audio-close');await click('#phone-close');
    await p.evaluate(()=>{
      const a=NLGG.systems.audio;
      a.fadeTo('campus',200);a.fadeTo('library',200);

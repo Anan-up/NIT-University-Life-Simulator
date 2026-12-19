@@ -51,10 +51,10 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
       assert((await p.locator('#s3-acts').innerText()).includes(text),id+' 活动');
       console.log('PASS 点击到达',id,text);
     }
-    await p.click('#btn-save');await p.click('[data-slot-op=save][data-slot=slot1]');
+    await p.click('#btn-phone');await p.click('#btn-save');await p.click('[data-slot-op=save][data-slot=slot1]');
     await p.click('#s3-modal [data-close]');
     await p.mouse.click(...await point(375,324));assert.equal(await state(),'nw_gate');
-    await p.click('#btn-save');await p.click('[data-slot-op=load][data-slot=slot1]');
+    await p.click('#btn-phone');await p.click('#btn-save');await p.click('[data-slot-op=load][data-slot=slot1]');
     assert.equal(await state(),'teach_20');assert.equal(await p.evaluate(()=>NLGG.systems.map.getPlayerNode()),'teach_20');
     console.log('PASS 新增教学楼存档、离开、读档还原');
     await p.emulateMedia({reducedMotion:'no-preference'});

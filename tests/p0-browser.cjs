@@ -29,12 +29,12 @@ const assert=require('node:assert/strict');
             return Math.min(a.right,b.right)>Math.max(a.left,b.left) &&
                    Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);
           }
-          const blocked=[...document.querySelectorAll('.topbar button, .topbar a, #run-do, [data-mode], #btn-goto, #trip-shop, #phone-close')].filter(el=>{
+          const blocked=[...document.querySelectorAll('.s3-timebar button, #run-do, [data-mode], #btn-goto, #trip-shop, #phone-close')].filter(el=>{
             const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
             return r.width && y>=0 && y<innerHeight && !el.contains(document.elementFromPoint(x,y));
           }).map(el=>el.id||el.textContent);
           return {wide:document.documentElement.scrollWidth>innerWidth,blocked,
-            covered:['#phone-panel','#phone-fab','#phone-pause-tip'].some(k=>overlaps(k,'#map')),
+            covered:['#phone-panel','#phone-fab','#phone-paused-tag'].some(k=>overlaps(k,'#map')),
             hud:overlaps('#phone-panel','.s3-timebar'),paused:NLGG.game.engine.isPaused()};
         });
         assert.deepEqual(ui,{wide:false,blocked:[],covered:false,hud:false,paused:open},String(width)+' px');
@@ -60,9 +60,9 @@ const assert=require('node:assert/strict');
     assert.equal(before.phone.run.km,2);
     assert(before.mobility.weather.rain);
     assert.equal(before.mobility.mode,'bike');
-    await click('#btn-save');
+    await click('#btn-phone');await click('#btn-save');
     await click('[data-slot-op=save][data-slot=slot1]');
-    await click('#s3-modal [data-close]');
+    await click('#s3-modal [data-close]');await click('#phone-close');
     await click('[data-mode=walk]');
     await click('#btn-phone');
     await click('#btn-save');
