@@ -46,20 +46,28 @@
         if (!c.majorIds || c.majorIds.length < 2) warnings.push('学院「' + c.name + '」专业少于 2 个');
       });
       const majorIds = {};
+      const codes = new Set();
       C.majors.forEach(function (m) {
         if (majorIds[m.id]) errors.push('专业 id 重复：' + m.id);
         majorIds[m.id] = m;
+        if (!m.legacyOnly) {
+          if (!/^\d{6}[A-Z]*$/.test(m.code) || codes.has(m.code)) errors.push('专业代码缺失或重复：' + m.name);
+          codes.add(m.code);
+        }
+        if (m.legacyCollegeId && !collegeIds[m.legacyCollegeId]) errors.push('旧版学院不存在：' + m.name);
+        if (!collegeIds[m.collegeId]?.majorIds.includes(m.id)) errors.push('学院未列出专业：' + m.name);
         if (!collegeIds[m.collegeId]) errors.push('专业「' + m.name + '」引用了不存在的学院：' + m.collegeId);
         if (m.durationYears !== 4) warnings.push('专业「' + m.name + '」是 ' + m.durationYears + ' 年制，主线仍按 4 年 8 学期结算');
       });
       C.colleges.forEach(function (c) {
         (c.majorIds || []).forEach(function (id) {
           if (!majorIds[id]) errors.push('学院「' + c.name + '」的 majorIds 引用了不存在的专业：' + id);
-          else if (majorIds[id].collegeId !== c.id) errors.push('专业「' + id + '」的 collegeId 与所属学院不一致');
+          else if (majorIds[id].collegeId !== c.id && majorIds[id].legacyCollegeId !== c.id) errors.push('专业「' + id + '」的 collegeId 与所属学院不一致');
         });
       });
       summary.colleges = C.colleges.length;
       summary.majors = C.majors.length;
+      summary.undergraduate = codes.size;
 
       // 阶段3：属性基线 / 上下限必须覆盖 NLGG.ATTR_KEYS 的全部键
       ATTRS.forEach(function (k) {

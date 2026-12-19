@@ -8,7 +8,7 @@
   // 只生成一张代表周。全程按专业和学期确定，不消耗事件/天气随机数。
   function generate(s, term = s.termIndex) {
     const school = cfg.schools[s.college], subjects = cfg.subjects[s.major];
-    const index = N.data.colleges.majors.findIndex(m => m.id === s.major && m.collegeId === s.college);
+    const index = N.data.colleges.majors.findIndex(m => m.id === s.major && (m.collegeId === s.college || m.legacyCollegeId === s.college));
     if (!school || !subjects || index < 0) return null;
     const grid = cfg.days.map(() => [null, null, null]);
     const grade = Math.ceil(term / 2), home = node(school.building);

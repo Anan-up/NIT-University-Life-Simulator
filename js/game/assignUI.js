@@ -61,6 +61,7 @@
     NLGG.systems.assign.init();
     NLGG.systems.map.init($('#map'), NLGG.data.mapData);
 
+    $('#catalog-count').textContent = NLGG.data.colleges.majors.filter(m => !m.legacyOnly).length + ' 个专业';
     buildCollegeSelect();
     for(const q of NLGG.data.challenges){
       $('#sel-challenge').add(new Option('挑战 · '+q.name,q.id));
@@ -85,13 +86,20 @@
     autoDemo();
   }
 
+  function optionsFor(collegeId) {
+    return NLGG.systems.assign.getMajors(collegeId, $('#show-legacy').checked);
+  }
+
   function buildCollegeSelect() {
     const sel = $('#sel-college');
     sel.innerHTML = '';
     NLGG.systems.assign.getColleges().forEach(function (c) {
+      const options = optionsFor(c.id);
+      if (!options.length) return;
+      const old = options.every(m => m.legacyOnly || m.collegeId !== c.id);
       const opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = c.name + '（' + c.short + '）';
+      opt.textContent = c.name + '（' + c.short + '）' + (old ? ' · 旧版' : '');
       sel.appendChild(opt);
     });
   }
@@ -110,7 +118,7 @@
     const box = $('#college-info');
     const c = NLGG.systems.assign.getCollege(state.collegeId);
     if (!c) { box.innerHTML = ''; return; }
-    const majors = NLGG.systems.assign.getMajors(c.id);
+    const majors = optionsFor(c.id);
     const tags = (c.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
 
     box.innerHTML =
@@ -118,7 +126,7 @@
         '<b>' + esc(c.short) + '</b>' +
         '<span>' + esc(c.name) + '</span>' +
         tags +
-        '<span class="tag">' + majors.length + ' 个专业</span>' +
+        '<span class="tag">' + majors.length + ' 个选项</span>' +
       '</div>' +
       '<div class="s1-info-desc">' + esc(c.intro) + '</div>';
   }
@@ -126,11 +134,12 @@
   function refreshMajors() {
     const sel = $('#sel-major');
     sel.innerHTML = '';
-    const majors = NLGG.systems.assign.getMajors(state.collegeId);
+    const majors = optionsFor(state.collegeId);
     majors.forEach(function (m) {
       const opt = document.createElement('option');
       opt.value = m.id;
-      opt.textContent = m.name + '（' + m.degree + ' · ' + m.durationYears + '年）';
+      const old = m.legacyOnly || m.collegeId !== state.collegeId;
+      opt.textContent = (old ? '旧版 · ' : '') + m.name + '（' + m.degree + ' · ' + m.durationYears + '年）';
       sel.appendChild(opt);
     });
     state.majorId = majors.length ? majors[0].id : null;
@@ -146,7 +155,8 @@
     const stars = '●'.repeat(m.difficulty) + '○'.repeat(Math.max(0, 5 - m.difficulty));
     const loadLabel = { light: '轻', normal: '适中', heavy: '重' }[m.courseLoad] || m.courseLoad;
     const gp = m.gradPaths || {};
-    const school = NLGG.data.academics.schools[m.collegeId];
+    const school = NLGG.data.academics.schools[state.collegeId];
+    const old = m.legacyOnly || m.collegeId !== state.collegeId;
     const room = NLGG.systems.map.getNode('teach_' + school.building);
     const campus = NLGG.data.dorms.campuses[room.campus].name;
     const subjects = NLGG.data.academics.subjects[m.id];
@@ -154,6 +164,7 @@
     box.innerHTML =
       '<div class="s1-info-top">' +
         '<b>' + esc(m.name) + '</b>' +
+        (old ? '<span class="tag">旧版选项</span>' : '<span class="tag major-code">专业代码 ' + esc(m.code) + '</span>') +
         '<span class="tag">' + esc(m.degree) + '</span>' +
         '<span class="tag">' + m.durationYears + ' 年制</span>' +
       '</div>' +
@@ -511,7 +522,7 @@
     if (!silent) {
       toast(
         r.ok
-          ? '自检通过：' + s.colleges + ' 学院 / ' + s.majors + ' 专业 / ' + s.dorms + ' 栋，' + r.warnings.length + ' 条提示'
+          ? '自检通过：' + s.undergraduate + ' 个本科专业 / ' + (s.majors - s.undergraduate) + ' 个旧版专业 / ' + s.dorms + ' 栋，' + r.warnings.length + ' 条提示'
           : '自检发现 ' + r.errors.length + ' 个错误，详见控制台',
         r.ok ? 'ok' : 'err'
       );
@@ -553,7 +564,7 @@
     if (el) {
       el.textContent = 'v' + NLGG.meta.version + ' · ' + NLGG.meta.phase +
         ' · 自检 ' + r.errors.length + ' 错误 / ' + r.warnings.length + ' 提示' +
-        ' · ' + s.colleges + ' 学院 / ' + s.majors + ' 专业 / ' + s.dorms + ' 栋 / ' +
+        ' · ' + s.undergraduate + ' 个本科专业 / ' + (s.majors - s.undergraduate) + ' 个旧版专业 / ' + s.dorms + ' 栋 / ' +
         (s.dormCompatPairs || 0) + ' 组兼容池';
     }
   }
@@ -576,6 +587,22 @@
       $('#result-mode').textContent='请重新分配';
       NLGG.systems.map.setPlayerNode(null);
     };
+    $('#show-legacy').addEventListener('change', () => {
+      const previous = state.majorId;
+      buildCollegeSelect();
+      const college = $('#sel-college');
+      if (optionsFor(state.collegeId).length) college.value = state.collegeId;
+      if (college.value === state.collegeId && optionsFor(college.value).some(m => m.id === previous)) {
+        renderCollegeInfo();
+        refreshMajors();
+        $('#sel-major').value = state.majorId = previous;
+        renderMajorInfo();
+      } else {
+        invalidate();
+        state.collegeId = college.value;
+        refreshCollegeUI();
+      }
+    });
     $('#sel-challenge').onchange=()=>{
       describeChallenge();
       if(state.lastResult)renderResult(state.lastResult);

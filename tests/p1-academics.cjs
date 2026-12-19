@@ -106,9 +106,10 @@ for(const m of majors){
   assert.equal(s.academics.progress.practice,2);
   assert.equal(s.firedEvents[id].count,1);
 }
-assert.equal(schedules.size,52);
+assert.equal(majors.length,60);
+assert.equal(schedules.size,majors.length);
 assert.equal(stories.size,Object.keys(N.data.academics.stories).length);
-console.log('PASS 52 个专业 × 8 学期，全部主楼、课表、通勤、11 个故事、未决与已结算存档、班级群及跨周防重');
+console.log('PASS 54 个本科专业与 6 个旧版专业 × 8 学期，全部主楼、课表、通勤、11 个故事、未决与已结算存档、班级群及跨周防重');
 let s=start('m_cs');
 const before=structuredClone(s);
 delete before.academics;

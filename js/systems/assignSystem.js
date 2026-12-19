@@ -97,8 +97,12 @@
         return getColleges().find(function (c) { return c.id === collegeId; }) || null;
       },
 
-      getMajors: function (collegeId) {
-        return getMajors().filter(function (m) { return m.collegeId === collegeId; });
+      getMajors: function (collegeId, includeLegacy = true) {
+        const majors = getMajors();
+        const current = majors.filter(m => m.collegeId === collegeId && !m.legacyOnly);
+        if (!includeLegacy) return current;
+        return current.concat(majors.filter(m =>
+          (m.collegeId === collegeId && m.legacyOnly) || m.legacyCollegeId === collegeId));
       },
 
       getMajor: function (majorId) {
@@ -184,7 +188,7 @@
         const major = s.majorId ? api.getMajor(s.majorId) : null;
         if (!major) {
           errors.push('请选择专业');
-        } else if (college && major.collegeId !== college.id) {
+        } else if (college && major.collegeId !== college.id && major.legacyCollegeId !== college.id) {
           errors.push('专业「' + major.name + '」不属于' + college.name);
         }
 

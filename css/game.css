@@ -473,3 +473,13 @@
   margin: 10px 0 12px;
   box-sizing: border-box;
 }
+
+/* 报到目录区分本科专业和兼容选项。 */
+.catalog-choice {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;
+  padding:8px 10px;margin:0 0 12px;border-radius:10px;background:#e8f6f2;color:#06685c;font-size:12px;
+}
+.catalog-choice label {display:flex;align-items:center;gap:4px;color:#385965;cursor:pointer}
+.catalog-choice input {width:15px;height:15px;margin:0;accent-color:#09786f;cursor:pointer}
+.s1-side #sel-major,.s1-side #sel-college {width:100%;min-width:0;max-width:100%}
+.s1-info .major-code {font-variant-numeric:tabular-nums;color:#096b62;background:#e4f3ef}
