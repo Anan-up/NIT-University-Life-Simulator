@@ -48,6 +48,7 @@
     function cfg() { return (NLGG.data && NLGG.data.phone) || { apps: [], groups: [], appsMap: {} }; }
 
     function appOf(id) {
+      if (id==='war') return {id,name:'战报',color:'#114f50',soft:'#d9f5ec'};
       if (id==='skills') return {id,name:'流派',color:'#5d4294',soft:'#efe9ff'};
       if (id==='pulse') return {id,name:'校园圈',color:'#12695b',soft:'#deefe9'};
       if (id==='collection') return {id,name:'图鉴',color:'#106757',soft:'#e0f5ea'};
@@ -501,7 +502,7 @@
         '</div>';
       }).join('');
       return head('表白墙 · 集市') + tabs(boards, tab, 'data-tab') +
-        '<div class="ph-scroll"><div class="ph-posts">' + (tab==='love'?NLGG.game.cultivationUI.wall(s):'') + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
+        '<div class="ph-scroll"><div class="ph-posts">' + (tab==='love'?NLGG.game.factionUI.wall(s)+NLGG.game.cultivationUI.wall(s):'') + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
     }
 
     /* —————————————————— 视图：校园跑 —————————————————— */
@@ -686,8 +687,8 @@
       }
 
       const inbox = view === 'messages' || view === 'unread' || (view === 'app' && appId === 'wechat');
-      showPage(view==='skills'?'skills':inbox ? 'messages' : view === 'app' || view === 'cursor' ? 'home' : view);
-      if(view==='system') $('#cult-hub').innerHTML=NLGG.game.cultivationUI.hub(s);
+      showPage(view==='skills'||view==='war'?'skills':inbox ? 'messages' : view === 'app' || view === 'cursor' ? 'home' : view);
+      if(view==='system') $('#cult-hub').innerHTML=NLGG.game.cultivationUI.hub(s)+NLGG.game.factionUI.hub(s);
       if (view === 'music' || view === 'system') return;
       let html = '';
       if (view === 'app') {
@@ -703,6 +704,8 @@
         else if (appId === 'food') html = renderFood(s);
         else if (appId === 'card') html = renderCard(s);
         else html = renderHome(s);
+      } else if (view === 'war') {
+        html=NLGG.game.factionUI.page(s,sub.war);
       } else if (view === 'skills') {
         html=NLGG.game.cultivationUI.page(s,sub.path);
       } else if (view === 'save') {
@@ -765,6 +768,27 @@
       view=s.cultivation?'skills':'system';
       renderScreen();
     }
+    function onWar(e){
+      const btn=e.target.closest('[data-war]');
+      if(!btn||btn.disabled||!isOpen||!['system','war'].includes(view))return;
+      const s=S(),F=NLGG.systems.factions;
+      if(!F.enabled(s))return;
+      const {war,target}=btn.dataset;
+      if(war==='back'){view='system';renderScreen();return;}
+      if(war==='open'||war==='tab'){
+        view='war';sub.war=target||'map';renderScreen();return;
+      }
+      if(view!=='war'||document.querySelector('#map.is-moving'))return;
+      const scroll=$('.ft-body')?.scrollTop||0;
+      const text=F.command(s,war,target);
+      if(!text){phToast('当前条件不足，请查看据点与冷却','err');return;}
+      NLGG.game.ui.refresh();
+      const saved=NLGG.game.ui.autosave();
+      renderScreen();
+      $('.ft-body').scrollTop=scroll;
+      if(saved&&(!saved.ok||!saved.persisted))phToast('行动已生效，存储不可用','err');
+      else phToast(text,'ok');
+    }
     function onCultivation(e){
       const btn=e.target.closest('[data-cult-mode],[data-cult-open],[data-cult-return],[data-cult-path],[data-cult-equip]');
       if(!btn||!isOpen||btn.disabled||!['system','skills'].includes(view))return;
@@ -776,6 +800,7 @@
       const change='cultMode' in d;
       const ok=change?sys.setMode(s,d.cultMode==='true'):sys.equip(s,d.cultEquip);
       if(!ok)return;
+      if(change)NLGG.game.ui.refresh();
       const saved=NLGG.game.ui.autosave();
       renderScreen();
       if(saved && (!saved.ok||!saved.persisted))phToast('当前页已生效，未能写入浏览器存储','err');
@@ -985,6 +1010,9 @@
         const m = p.list(s).find(function (x) { return x.id === mid; });
         p.markRead(s, mid);
         saveSoon();
+        if (m?.goto==='war') {
+          view=NLGG.systems.factions.enabled(s)?'war':'system';sub.war='news';renderScreen();return;
+        }
         if (m?.goto==='skills') {openSkills(s,m);return;}
         if (m?.goto==='pulse') {openApp('pulse',m.kind==='flag'?'flags':'letters');return;}
         if (m?.goto === 'career') { closePhone(); NLGG.game.ui.openCareer(); return; }
@@ -1016,6 +1044,7 @@
       if (inited) return;
       inited = true;
       $('#phone-panel').addEventListener('click',onCultivation);
+      $('#phone-panel').addEventListener('click',onWar);
       $('#hub-version').textContent = 'v' + NLGG.meta.version;
       $('#phone-nav').addEventListener('click', event => {
         const tab = event.target.closest('[data-hub]');

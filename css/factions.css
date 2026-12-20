@@ -1,0 +1,30 @@
+#phone-system #war-open {display:flex;align-items:center;text-align:left;gap:10px;width:100%;padding:10px 13px;margin-bottom:12px;background:#123f46;color:#fff;border:none;border-radius:14px;font-size:14px}
+#war-open svg {color:#ffd08a}
+#war-open span {flex:1}
+#war-open small,.ft-body small {display:block;font-size:11.5px;font-weight:500}
+#war-open small {color:#b2e5d8;margin-top:4px}
+.ph-scroll.ft-body {background:#f2f6f6;padding:11px 12px 18px;color:#193c43;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.ft-banner {padding:12px 15px;border-radius:14px;color:white;background:linear-gradient(120deg,#123949,#10665a)}
+.ft-banner svg {color:#ffcf81;float:right;width:54px;height:54px;transform:rotate(9deg);margin:3px 2px 0 0}
+.ft-banner small {color:#b4e5d9}
+.ft-banner strong {font-size:18px;display:block;margin:3px 0}
+.ft-banner b {color:#ffd58f}
+.ft-body nav,.ft-pair {display:grid;gap:5px;margin:9px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ft-body nav {grid-template-columns:repeat(3,minmax(0,1fr));background:#e0ebeb;border-radius:12px;padding:3px}
+.ft-body button {border-radius:9px;width:100%;border:0;min-height:38px;font:inherit;font-weight:600;color:#135c57;background:#e1f3ee;padding:5px}
+.ft-body nav button {background:transparent}
+.ft-body button[aria-pressed=true],.ft-body [data-war=capture]:enabled {background:#0c6a61;color:white}
+.ft-body button:disabled {background:#edf1f3;color:#63757f}
+.ft-body button:focus-visible {outline:2px solid #c88121}
+.ft-body section,.ft-body details {background:white;border-radius:12px;border:1px solid #dce7e8;padding:11px 12px;margin:9px 0}
+.ft-body section>.ft-pair:last-child {margin-bottom:0}
+.ft-body p {font-size:12px;line-height:1.6;margin:6px 0;color:#516773}
+.ft-body .ft-tip {color:#88461c}
+.ft-body h3 {font-size:14px;margin:14px 0 6px}
+.ft-team {display:flex;align-items:center;gap:8px}
+.ft-team small {margin-left:auto;color:#536975}
+.ft-badge {background:var(--team);color:white;display:grid;place-items:center;width:25px;height:25px;font-size:12px;flex:none;font-weight:700;font-style:normal;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%)}
+.ft-body details .ft-team {margin:10px 0;font-size:12px}
+.ft-body summary {padding:5px 0;font-weight:bold}
+#campus-key [data-layer=war][hidden] {display:none}
+@media(max-width:760px){.ft-body button{min-height:44px}.ph-scroll.ft-body{padding-inline:9px}}

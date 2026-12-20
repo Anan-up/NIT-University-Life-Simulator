@@ -226,7 +226,10 @@
     const back = $('#btn-back-dorm');
     if (back) back.disabled = current.nodeId === current.dorm || current.ended;
     const wait = $('#btn-wait');
-    if (wait) wait.disabled = !!current.ended;
+    if (wait) {
+      wait.disabled=!!current.ended;
+      wait.textContent=NLGG.systems.factions?.live(current)&&current.cultivation.war.proxy===current.timeIndex?'猫学长替课':'跳过一格';
+    }
   }
 
   function renderTime() {
@@ -418,6 +421,8 @@
       : '';
     el.innerHTML =
       '<b>' + esc(NLGG.game.state.nodeName()) + '</b> · 本时段已用 ' + (current.slotMinutes || 0) + ' 分钟';
+    const holder=NLGG.systems.factions?.claim(current,current.nodeId);
+    if(holder)el.innerHTML+=' · '+esc(holder.name);
     el.title = last || '点击建筑前往';
   }
 
@@ -892,7 +897,7 @@
     const c = en.context().scheduledClass;
     const here = c && c.nodeId === current.nodeId;
     const quote = c && !here && NLGG.systems.move.preview(current,c.nodeId);
-    const next = a.grid.flat().find(cell => cell && cell.dayIndex*3 + (cell.slot === 'morning' ? 0 : 1) >
+    const next = NLGG.systems.academics.visibleGrid(current).flat().find(cell => cell && cell.dayIndex*3 + (cell.slot === 'morning' ? 0 : 1) >
       (current.dayIndex == null ? 15 : current.dayIndex*3 + NLGG.data.academics.slots.indexOf(current.slotKey)));
     const info = c || next;
     const stamp = info && info.dayLabel + (info.slot === 'morning' ? ' 08:00' : ' 14:00');
@@ -953,7 +958,7 @@
     }
     planner.feedback(res,before);
     renderAll();
-    toast(res.pendingEvent ? '跳过本时段 · 触发事件' : '跳过本时段', '');
+    toast(res.proxy?.text || (res.pendingEvent ? '跳过本时段 · 触发事件' : '跳过本时段'), '');
     handleReports(res);
     autosave();
   }

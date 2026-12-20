@@ -48,20 +48,24 @@
     return plan;
   }
 
+  function visibleGrid(s){
+    const base=ensure(s)?.grid;
+    return sys.factions?.grid(s,base) || base;
+  }
   function current(s, slot) {
     if (s.ended || !slot || slot.kind !== 'action') return null;
-    const a = ensure(s);
-    return a ? a.grid[slot.dayIndex][cfg.slots.indexOf(slot.slot)] : undefined;
+    return visibleGrid(s)?.[slot.dayIndex][cfg.slots.indexOf(slot.slot)];
   }
 
   // 仅在原 act_class 结算成功后记账，不重复扣体力、时间或通勤费用。
-  function attend(s, slot, late) {
+  function attend(s, slot, late, proxy=false) {
     const c = current(s,slot), a = s.academics;
-    if (!c || c.nodeId !== s.nodeId || a.lastClass?.position === slot.position) return null;
+    if (!c || (!proxy && c.nodeId !== s.nodeId) || a.lastClass?.position === slot.position) return null;
     a.progress.attended++;
     if (late?.late) a.progress.late++;
-    if (c.kind === 'practice') a.progress.practice++;
+    if (!proxy && c.kind === 'practice') a.progress.practice++;
     a.lastClass = {position:slot.position,courseId:c.id,kind:c.kind,nodeId:c.nodeId,late:!!late?.late};
+    if(proxy){a.lastClass.proxy=true;return c;}
     sys.phone?.push(s,{app:'edu',kind:'notice',goto:'edu',title:c.name + ' · ' + (late?.late ? '迟到' : '已到课'),
       text:c.dayLabel + ' ' + (c.slot === 'morning' ? '上午' : '下午') + ' · ' + c.place + ' · ' + c.type +
         (late ? '，通勤 ' + late.minutes + ' 分钟，早八迟到概率 ' + Math.round(late.risk*100) + '%' : '')});
@@ -99,6 +103,6 @@
     if (a?.lastClass?.position !== ctx.position || a.lastClass.kind !== 'practice') return null;
     return eventById('ev_p1_' + a.story + '_t' + ctx.termIndex,s.college);
   }
-  sys.academics = {generate,ensure,current,attend,eventById,eventFor,eligible,storyDone};
+  sys.academics = {generate,ensure,visibleGrid,current,attend,eventById,eventFor,eligible,storyDone};
 })(window.NLGG);
 

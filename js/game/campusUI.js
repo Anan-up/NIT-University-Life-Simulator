@@ -9,6 +9,7 @@
     event:['事件','#b62258','M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z'],
     home:['宿舍','#7636ae','M2 11L12 2L22 11M5 9V21H19V9M12 15V21'],
     npc:['人物','#007262','M17 7A5 5 0 1 1 7 7A5 5 0 1 1 17 7 M3 21Q4 14 12 14T21 21'],
+    war:['势力','#155657','M5 22V3L19 8L5 14'],
     bus:['校车','#304660','M4 18V6Q4 3 7 3H17Q20 3 20 6V18Z M4 12H20M7 15H8M16 15H17M7 19V22M17 19V22']
   };
   const hidden=new Set(),icons={},buttons={};
@@ -26,6 +27,7 @@
       b.setAttribute('aria-pressed',String(!hidden.has(kind)));
       sys.map.render();
     };
+    if(kind==='war')b.hidden=true;
     key.append(b);
   }
 
@@ -122,6 +124,18 @@
     }
     add('home',s.dorm,s.dorm===s.spawnNode?'我的宿舍 · 入学地点':'我的宿舍');
     if(s.spawnNode&&s.dorm!==s.spawnNode)add('home',s.spawnNode,'入学地点');
+    buttons.war.hidden=!sys.factions?.enabled(s);
+    if(!buttons.war.hidden){
+      const w=s.cultivation.war;
+      for(const [nodeId,id] of Object.entries(w.owners)){
+        const team=N.data.factions.teams[id];
+        if(!team||!N.data.factions.posts[nodeId])continue;
+        const post=N.data.factions.posts[nodeId];
+        pins.set('war:'+nodeId,{kind:'war',nodeId,labels:[team.name],team,
+          priority:post.kind!=='school'||id!==post.owner||nodeId===s.nodeId||nodeId===s.academics?.homeNodeId||
+            ['nw_teach1','se_teach14','teach_20'].includes(nodeId)});
+      }
+    }
     markers=[...pins.values()];
     for(const [kind,b] of Object.entries(buttons)){
       const list=markers.filter(m=>m.kind===kind).map(m=>sys.map.getNode(m.nodeId).name+' · '+m.labels.join('、'));
@@ -168,7 +182,8 @@
     const me=campus.anchorOf(player);
     if(me)boxes.push([me[0]*k,me[1]*k,11,11]);
     let anchor;
-    for(const {kind,nodeId,labels} of markers){
+    for(const {kind,nodeId,labels,team,priority} of markers){
+      if(team&&!priority&&view.z<1.5)continue;
       if(hidden.has(kind))continue;
       const h=campus.hotspotOf(nodeId);
       if(!h)continue;
@@ -186,11 +201,18 @@
       if(kind==='npc'&&bubble?.nodeId===nodeId&&labels.includes(bubble.name))anchor=[x,y];
       boxes.push([x,y,r,r]);
       ctx.save();
-      const color=styles[kind][1];
+      const color=team?.color||styles[kind][1];
       ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(x,y);
       ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
       ctx.translate(x,y);
       ctx.fillStyle=color;ctx.strokeStyle='#fff';ctx.lineWidth=1.6;
+      if(team){
+        ctx.beginPath();ctx.moveTo(-r,-r);ctx.lineTo(r,-r);ctx.lineTo(r,r*.7);
+        ctx.lineTo(0,r+2);ctx.lineTo(-r,r*.7);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font='bold '+Math.floor(r*1.33)+'px sans-serif';ctx.fillText(team.mark,0,0);
+        ctx.restore();continue;
+      }
       ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();
       ctx.scale(r/16,r/16);ctx.translate(-12,-12);ctx.lineWidth=2.6;ctx.stroke(icons[kind]);
       ctx.restore();

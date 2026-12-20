@@ -16,6 +16,7 @@
     const c=s.cultivation??={version:1,actions:0,unlocked:[],equipped:null,nextPassive:0,
       nextEvent:0,ready:{},count:0,wildLosses:0,history:[],medals:{}};
     c.enabled=on;
+    sys.factions?.switchMode(s,on);
     return true;
   }
   function award(s){

@@ -310,6 +310,7 @@
 
         if (tc.mode) Object.assign(state.lastMove, {
           mode:tc.mode, label:tc.label, fare:tc.fare, ride:tc.ride, wait:tc.wait, departure:tc.departure,
+          ...(tc.warNote?{warNote:tc.warNote}:{}),
           weather:tc.weather, lateBonus:tc.lateBonus, slot:tc.slot, fallback:tc.fallback, deltas
         });
         return {

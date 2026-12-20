@@ -322,7 +322,7 @@
     function timetableOf(state) {
       const c = conf() || {};
       const grade = clamp(state.grade || 1, 1, 4);
-      const grid = NLGG.systems.academics?.ensure(state)?.grid || (c.timetable && c.timetable[grade]) || [];
+      const grid = NLGG.systems.academics?.visibleGrid(state) || (c.timetable && c.timetable[grade]) || [];
       const slot = nowSlot();
       let now = null;
       if (slot && slot.kind === 'action' && typeof slot.dayIndex === 'number') {
@@ -770,6 +770,7 @@
       phone.food.seq = (phone.food.seq || 0) + 1;
       const order = {
         id: 'fo' + phone.food.seq,
+        ...(state.cultivation?.enabled?{shopId:p.shopId}:{}),
         kind: kind, shop: shop, name: name, price: price, queue: queue,
         at: pos, atLabel: fmtSlot(nowSlot()), readyAt: pos + etaSlots, etaSlots: etaSlots,
         state: 'preparing', handled: ''
@@ -795,7 +796,8 @@
       (phone.food.orders || []).forEach(function (o) {
         if (o.state !== 'preparing') return;
         if (slot.position < o.readyAt) return;
-        if (o.kind === 'delivery') {
+        const faction=NLGG.systems.factions?.order(state,o,slot.position)||'';
+        if (o.kind === 'delivery'&&!faction) {
           const r = rng(state, 'food|' + o.id + '|' + o.readyAt)();
           if (r < stealRate) {
             o.state = 'stolen';
@@ -812,7 +814,7 @@
         state.attrs = ap.attrs;
         push(state, {
           app: 'food', kind: 'notice', title: o.kind === 'delivery' ? '外卖已送达' : '食堂取餐提醒',
-          text: '「' + o.name + '」' + (o.kind === 'delivery' ? '已送到宿舍楼下' : '已出餐，可到 ' + o.shop + ' 取餐') + '，记得趁热吃～',
+          text: '「' + o.name + '」' + (o.kind === 'delivery' ? '已送到宿舍楼下' : '已出餐，可到 ' + o.shop + ' 取餐') + '，记得趁热吃～'+faction,
           goto: 'food'
         });
       });
@@ -977,7 +979,7 @@
         pushRaw(state, phone, {
           app: 'edu', kind: 'notice', title: '新学期 · ' + (slot.termLabel || ('第' + slot.termIndex + '学期')),
           text: practice ? '本学期实践课 · ' + practice.dayLabel + (practice.slot === 'morning' ? '上午' : '下午') +
-            ' · ' + practice.name + ' · ' + practice.place : '课表与选课已更新，点开教务系统看看本周的课表和可选课程。', goto: 'edu'
+            ' · ' + practice.name + ' · ' + practice.place + (NLGG.systems.factions?.live(state)?'（常规安排，临时调课见本周课表）':'') : '课表与选课已更新，点开教务系统看看本周的课表和可选课程。', goto: 'edu'
         });
       }
 

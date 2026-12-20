@@ -281,6 +281,7 @@
       s.dayLabel = slot.dayLabel;
       s.slotKey = slot.slot;
       NLGG.systems.academics?.ensure(s);
+      if(s.cultivation?.enabled)NLGG.systems.factions?.ensure(s);
       NLGG.systems.pulse?.ensure(s);
       if (NLGG.systems.mobility) {
         NLGG.systems.mobility.syncWeather(s);
@@ -331,6 +332,7 @@
         const low=NLGG.systems.economy?.closeMonth(s,cur);
         const repW = settlement().settleWeek(s, cur);
         NLGG.systems.economy?.week(s,repW);
+        NLGG.systems.factions?.weekly(s,cur,repW);
         pulse?.paper(s,cur,repW);
         if(low)repW.lines.unshift(low);
         if (run) repW.lines.splice(1, 0, '校园跑 ' + run.weekCount + '/' + run.weekTarget + ' 次' +
@@ -677,6 +679,7 @@
         if (state.ended) return { ok: false, error: '四年已经结束' };
         if (state.pendingEvent) return { ok: false, error: '有待处理的事件，请先做出选择', pendingEvent: state.pendingEvent };
         const move = NLGG.systems.move.move(state, nodeId);
+        if (move.ok) NLGG.systems.factions?.travel(state,move);
         if (move.ok) NLGG.systems.challenge?.travel(state,move);
         if (move.ok) NLGG.systems.collection?.sync(state,{move});
         return move;
@@ -859,6 +862,13 @@
         if(deltas.money&&NLGG.systems.economy)phoneSys().cardLog(state,act.name,deltas.money);
         else NLGG.systems.collection?.spend(state,deltas.money);
         // 正常模式不分配流派状态，也不抽取额外随机数。
+        if(act.mark==='meal'){
+          const meal=NLGG.systems.factions?.meal(state,state.nodeId,cur.position);
+          if(meal){
+            for(const [k,v] of Object.entries(meal.delta))deltas[k]=Math.round(((deltas[k]||0)+v)*1000)/1000;
+            pushLog(state,{kind:'info',text:meal.text+' '+fmtDeltas(meal.delta)});
+          }
+        }
         let skill;
         if(state.cultivation?.enabled){
           skill=NLGG.systems.cultivation?.onAction(state,cur);
@@ -895,13 +905,19 @@
         if (state.pendingEvent) return { ok: false, reasons: ['有待处理的事件，请先做出选择'], pendingEvent: state.pendingEvent };
         const cur = time().now();
         if (!cur) return { ok: false, reasons: ['时间轴尚未初始化'] };
-        pushLog(state, { kind: 'wait', text: slotShort(cur) + ' · 跳过本时段（什么都没做）' });
+        const proxy=NLGG.systems.factions?.proxy(state,cur);
+        const course=proxy&&!proxy.caught?NLGG.systems.academics.attend(state,cur,null,true):null;
+        if(course){
+          for(const stats of [state.dayStats,state.weekStats,state.termStats])stats.classes++;
+        }
+        pushLog(state, { kind: 'wait', text: slotShort(cur) + ' · '+(proxy?.text||'跳过本时段（什么都没做）') });
         const out = { reports: [], events: [] };
         finishSlot(state, out);
-        NLGG.systems.collection?.sync(state,{slot:cur,wait:true,events:out.events});
+        NLGG.systems.collection?.sync(state,{slot:cur,wait:!course,action:course?'act_class':undefined,course,events:out.events});
         return {
           ok: true,
           waited: true,
+          ...(proxy?{proxy}:{}),
           reports: out.reports,
           events: out.events,
           pendingEvent: state.pendingEvent || null,

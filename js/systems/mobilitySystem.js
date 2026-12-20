@@ -77,10 +77,13 @@
     const ride = Math.max(1, Math.ceil(route.base * item.factor * (1 + w.delay) * (w.night ? cfg.nightFactor : 1) - 1e-9));
     const cost = ride + route.bias + wait;
     const energy = item.energy ? Math.ceil(route.base / item.energy) : 0;
-    const error = paymentError(s, item.fare);
-    return Object.assign({}, route, { ok:!error, error, mode, label:item.name, fare:item.fare,
+    const plan=Object.assign({}, route, { mode, label:item.name, fare:item.fare,
       cost, ride, wait, departure:bus && bus.time, fallback, energy, mood:w.mood,
       weather:w.label, lateBonus:w.late, slot:s.timeIndex });
+    sys.factions?.quote(s,plan);
+    plan.error=paymentError(s,plan.fare);
+    plan.ok=!plan.error;
+    return plan;
   }
   function payTravel(s, plan) {
     return apply(s, { money:-plan.fare, energy:-plan.energy, mood:-plan.mood }, '出行 · ' + plan.label);
