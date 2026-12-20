@@ -172,20 +172,21 @@
       if (NLGG.game.engine && NLGG.game.engine.resume) NLGG.game.engine.resume('phone');
       renderBadges();
       NLGG.systems.map.resize();
+      NLGG.game.ui.afterPhone();
     }
 
     function toggle() { if (isOpen) closePhone(); else openPhone(); }
 
-    /** 读档 / 重开：收起手机、重置视图、刷新徽标 */
-    function onStateReplaced() {
+    /** 读档保留当前页与暂停，重开收起手机 */
+    function onStateReplaced(keepPhone=false) {
       $('#phone-screen .nit-mini')?.dispose?.();
-      isOpen = false;
-      showPage('home');
-      const panel = $('#phone-panel');
-      if (panel) panel.hidden = true;
-      if (global.document && document.body) document.body.classList.remove('phone-open');
-      if (NLGG.game.engine && NLGG.game.engine.resume) NLGG.game.engine.resume('phone');
-      view = 'home';
+      if(keepPhone){
+        view='save';
+        NLGG.game.engine.pause('phone');
+      }else{
+        closePhone();
+        view='home';
+      }
       appId = '';
       openGroup = '';
       crash = null;
@@ -700,6 +701,8 @@
         else if (appId === 'food') html = renderFood(s);
         else if (appId === 'card') html = renderCard(s);
         else html = renderHome(s);
+      } else if (view === 'save') {
+        html=head('存档 / 读档')+NLGG.game.ui.savePage();
       } else if (view === 'cursor') {
         html = renderCursors();
       } else if (view === 'messages' || view === 'unread') {
@@ -911,6 +914,13 @@
     function onClick(ev) {
       const t = ev.target;
       if (!t || !t.closest) return;
+      const slotButton=t.closest('[data-slot-op],[data-slot-confirm],[data-slot-cancel]');
+      if(slotButton && isOpen && view==='save'){
+        NLGG.game.ui.onSlotButton(slotButton);
+        renderScreen();
+        $('#phone-screen [data-slot-cancel]')?.focus({preventScroll:true});
+        return;
+      }
       const choice = t.closest('[data-theme-choice]');
       if (choice) {
         const saved = NLGG.cursors.select(choice.dataset.themeChoice);
@@ -929,7 +939,7 @@
       if (!s || !p) return;
 
       if (el.hasAttribute('data-open-app')) { openApp(el.getAttribute('data-open-app')); return; }
-      if (el.hasAttribute('data-back')) { view = 'home'; appId = ''; openGroup = ''; crash = null; draft = ''; renderScreen(); return; }
+      if (el.hasAttribute('data-back')) { NLGG.game.ui.resetSavePage(); view = 'home'; appId = ''; openGroup = ''; crash = null; draft = ''; renderScreen(); return; }
       if (el.hasAttribute('data-view')) { view = el.getAttribute('data-view'); appId = ''; openGroup = ''; crash = null; renderScreen(); return; }
       if (el.hasAttribute('data-mark-all')) {
         const n = p.markAllRead(s);
@@ -975,7 +985,8 @@
       $('#hub-version').textContent = 'v' + NLGG.meta.version;
       $('#phone-nav').addEventListener('click', event => {
         const tab = event.target.closest('[data-hub]');
-        if (!tab || tab.dataset.hub === 'save') return;
+        if (!tab) return;
+        NLGG.game.ui.resetSavePage();
         view = tab.dataset.hub;
         appId = openGroup = draft = '';
         crash = null;

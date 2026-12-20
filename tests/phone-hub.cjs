@@ -71,12 +71,12 @@ const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?college=
   await p.keyboard.press('Escape');assert(await p.isHidden('#s3-modal'));
   assert.equal(await snapshot(),before);assert(await paused());
   await click('#btn-save');assert.match(await p.innerText('.s5-storage-note'),/自动保存/);
-  await click('[data-slot-op=save][data-slot=slot1]');await click('#s3-modal [data-close]');
+  await click('[data-slot-op=save][data-slot=slot1]');
   assert(await paused());await click('#phone-close');assert(!await paused());
   await click('#btn-wait');
   if(await shown('[data-choice]'))await click('[data-choice]');
   assert(await time()>t0);
-  await click('#btn-phone');await click('#btn-save');await click('[data-slot-op=load][data-slot=slot1]');
+  await click('#btn-phone');await click('#btn-save');await click('[data-slot-op=load][data-slot=slot1]');await click('[data-slot-confirm]');await click('#phone-close');
   assert(!await paused());assert.equal(await time(),t0);
   await click('#btn-wait');if(await shown('[data-choice]'))await click('[data-choice]');
   assert(await time()>t0);

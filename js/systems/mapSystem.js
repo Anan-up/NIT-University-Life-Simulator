@@ -218,8 +218,11 @@
       ctx.restore();
     }
 
-    function drawWeather(w,slot) {
+    // 仅混合自动推进前后的天气层，底图、路线和热区始终使用当前视口。
+    let weatherFade = null;
+    function drawWeather(w,slot,opacity=1) {
       ctx.save();
+      ctx.globalAlpha *= opacity;
       if (w.night) {
         const h = campus.hotspotOf(playerNodeId);
         const [x,y] = h ? h.anchor : [W/2,H/2];
@@ -284,7 +287,11 @@
       }
       campus.drawBackdrop(ctx,view.bounds||calibrate);
       const s = NLGG.systems.mobility && NLGG.game.engine.state();
-      if (s) drawWeather(NLGG.systems.mobility.weather(s),s.slotKey);
+      if (s) {
+        const fade=weatherFade?.owner===s ? weatherFade : null;
+        if(fade)drawWeather(fade,fade.slot,1-fade.mix);
+        drawWeather(NLGG.systems.mobility.weather(s),s.slotKey,fade ? fade.mix : 1);
+      }
       drawRealRoute();
       drawRealHotspots();
       if(s&&!calibrate){
@@ -581,6 +588,19 @@
       },
 
       setHover: function (id) { hoverId = resolve(id); this.render(); },
+      fadeWeather: function (owner,slot,rain,ms) {
+        const fade=weatherFade={owner,slot,rain,night:slot==='evening',mix:0};
+        const start=performance.now();
+        function frame(now){
+          if(weatherFade!==fade)return;
+          const t=Math.max(0,Math.min(1,(now-start)/ms));
+          fade.mix=t*t*(3-2*t);
+          if(t===1||owner!==NLGG.game.engine.state())weatherFade=null;
+          else requestAnimationFrame(frame);
+          if(!anim)api.render();
+        }
+        requestAnimationFrame(frame);
+      },
       setPlayerNode: function (id) {
         playerNodeId = resolve(id);
         report();

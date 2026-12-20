@@ -237,15 +237,43 @@
     cancelCues();
     for(const v of player.voices)if(!v.loop)player.release(v);
   }
+  // 连续推进只播放稳定场景。停下时提交最近一格，仍由播放器处理手动锁定和淡入淡出。
+  let planning=false, staged=null, sceneTimer;
+  function commitScene(entry){
+    if(!entry || entry.owner!==live)return;
+    player.setAmbience(...entry.ambience);
+    if(entry.force)player.fadeTo(entry.key);
+    else player.playBGM(entry.key);
+  }
+  function plan(active,owner){
+    clearTimeout(sceneTimer);
+    if(active){
+      cancelCues();
+      clearTimeout(player.pending);
+    }else if(staged && owner===staged.owner)commitScene(staged);
+    planning=active;
+    staged=null;
+  }
   function sync(s,hint){
     const changed=live!==s;
     if(changed)resetPhone(s);
     const key=scene(s,hint);
     const room=s&&!s.ended?cfg.rooms[N.systems.map.getNode(s.nodeId)?.type]:null;
-    player.setAmbience(!s?.ended&&!!s?.mobility?.weather?.rain,room,s?.slotKey==='evening');
+    const entry={owner:s,key,ambience:[!s?.ended&&!!s?.mobility?.weather?.rain,room,s?.slotKey==='evening'],
+      force:changed||s?.ended||key==='farewell'};
     if(s)campusTime(s,changed);
-    if(changed||s?.ended||key==='farewell')player.fadeTo(key);
-    else player.playBGM(key);
+    if(!planning || entry.force || s?.pendingEvent){
+      clearTimeout(sceneTimer);
+      staged=null;
+      commitScene(entry);
+    }else{
+      if(staged?.key!==key){
+        clearTimeout(player.pending);
+        clearTimeout(sceneTimer);
+        sceneTimer=setTimeout(()=>commitScene(staged),1050);
+      }
+      staged=entry;
+    }
   }
   function cue(name,rank){
     if(!player.active||rank<phonePriority)return;
@@ -261,10 +289,11 @@
     const prev=sequence,oldUnread=unread;
     sequence=p.seq;unread=groupUnread(p);
     if(!player.active)return;
-    if(unread>oldUnread)cue('soft',1);
+    if(!planning&&unread>oldUnread)cue('soft',1);
     if(sequence<=prev)return;
     for(const m of p.msgs.slice(0,sequence-prev)){
       if(m.kind==='digest')continue;
+      if(planning && !['achievement','alert','call'].includes(m.kind) && !cfg.important.includes(m.eventId))continue;
       if(m.kind==='achievement'){
         const now=performance.now();
         clearTimeout(clickTimer);clearTimeout(feedbackTimer);
@@ -316,6 +345,7 @@
       if(cfg.reminders[ev]==='dorm_curfew')curfewSlot=prev.position;
       sound(cfg.reminders[ev]);return;
     }
+    if(planning)return;
     const attended=advanced&&s.academics?.lastClass?.position===prev.position;
     const lesson=!ev&&N.game.engine.context().scheduledClass;
     if(attended){
@@ -338,7 +368,7 @@
       cheerTimer=setTimeout(()=>player.playSFX('graduation_cheer'),340);
     }
   }
-  N.audioUI={phonePage,sync,feedback,scene,depart,milestone,choice(id,index){
+  N.audioUI={phonePage,plan,sync,feedback,scene,depart,milestone,choice(id,index){
     if(cfg.dialChoices[id]===index)cue('dial',4);
   }};
   sync(null);

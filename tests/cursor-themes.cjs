@@ -44,7 +44,7 @@ const start=url('index')+'?college=cs&major=m_cs&seed=2026';
   assert.equal(await snapshot(),before);
   await click('[data-back]');assert.match(await p.innerText('[data-view=cursor]'),/奶蛙/);
   await click('#phone-close');await p.reload();await check('naiwa');
-  await click('#btn-phone');await click('#btn-save');await click('[data-slot-op=load][data-slot=slot1]');await check('naiwa');
+  await click('#btn-phone');await click('#btn-save');await click('[data-slot-op=load][data-slot=slot1]');await click('[data-slot-confirm]');await click('#phone-close');await check('naiwa');
   for(const page of ['assign','dev','map','test']){
     await p.goto(url(page));assert.match(await cursor('body'),/\/cursors\/pointer.cur/);
   }

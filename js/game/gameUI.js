@@ -106,20 +106,16 @@
     // 阶段5：演示模式（#demo）不写自动存档；自动读档 / 挂起事件 / 已毕业的恢复提示
     suppressAutoSave = !!hashParam('demo');
     if (initial.resumed) {
-      updateSaveHint('自动存档：已读取（' + fmtSavedAt(initial.savedAt) + '）');
       toast('已读取自动存档：' + (current.majorName || '') + ' · ' + current.termLabel, 'ok');
-    } else if (initial.fresh) {
-      updateSaveHint('自动存档：新档（?fresh=1 跳过读档）· 下次行动后覆盖');
-    } else {
-      updateSaveHint();
     }
-    if (current.ended) {
-      setTimeout(showEndingModal, 160);
-    } else if (current.pendingEvent) {
-      setTimeout(function () {
-        const p = NLGG.game.engine.pendingEvent();
-        if (p) showEventModal(p);
-      }, 160);
+    if (current.ended || current.pendingEvent) {
+      const owner = current;
+      setTimeout(()=>{
+        if(owner!==current || !$('#s3-modal').hidden)return;
+        if(NLGG.game.phoneUI?.isOpen())returnToReport=true;
+        else if(current.ended)showEndingModal();
+        else if(current.pendingEvent)showEventModal(current.pendingEvent);
+      },160);
     }
 
     // 地址栏自动演示：先移动，再执行（验收/截图用）
@@ -369,25 +365,7 @@
     return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
   }
 
-  /** 档案卡下方的自动存档提示；传 text 可覆盖本次文案 */
-  function updateSaveHint(text) {
-    const el = $('#save-hint');
-    if (!el) return;
-    if (text) { el.textContent = text; return; }
-    const sv = NLGG.systems.save;
-    if (suppressAutoSave) {
-      el.textContent = '自动存档：演示模式（#demo）不写入，避免覆盖真实进度';
-      return;
-    }
-    if (sv && !sv.available()) {
-      el.textContent = '自动存档：浏览器禁用了 localStorage，仅本次会话有效';
-      return;
-    }
-    const auto = sv ? sv.list().find(function (x) { return x.slotId === 'auto'; }) : null;
-    el.textContent = auto
-      ? ('自动存档：' + fmtSavedAt(auto.savedAt) + ' · 每次行动后自动写入')
-      : '自动存档：尚未触发（每次行动后自动写入）';
-  }
+  let autoError = '';
 
   /** 时间条里的校区 / 去向两个 HUD 标签 */
   function updateHudChips() {
@@ -418,8 +396,8 @@
     if (suppressAutoSave || !current) return null;
     if (!NLGG.game.engine.isReady()) return null;
     const r = NLGG.game.engine.save('auto');
+    autoError = r?.ok ? '' : r?.error || '自动存档失败，请检查存储空间。';
     if (r && r.ok) {
-      updateSaveHint();
       // 从报到页进入时，首次成功写盘后移除一次性建档参数，避免刷新覆盖刚才的进度。
       if (r.persisted && global.location.search) {
         const url = new URL(global.location.href);
@@ -1116,94 +1094,113 @@
     return id;
   }
 
-  function saveRowHtml(slot, rec) {
-    const isAuto = slot.id === 'auto';
-    if (!rec) {
-      return '<div class="s5-save-row' + (isAuto ? ' is-auto' : '') + ' is-empty" data-slot="' + slot.id + '">' +
-        '<div class="s5-save-name">' + esc(slot.name) + '<small>' + esc(slot.sub) + '</small></div>' +
-        '<div class="s5-save-empty">' + (isAuto
-          ? '空档位 — 完成一次行动后自动写入'
-          : '空档位 — 可以把当前进度保存在这里') + '</div>' +
-        '<div class="s5-save-ops">' +
-          '<button class="s5-op' + (isAuto ? '' : ' is-primary') + '" type="button" data-slot-op="save" data-slot="' + slot.id + '"' +
-            (isAuto && current.ended ? ' disabled title="已毕业，不再写入自动档"' : '') + '>' +
-            (isAuto ? '立即写入' : '保存到此') + '</button>' +
-        '</div>' +
-      '</div>';
-    }
+  // 手机内的操作状态独立于游戏。切走即撤销确认，读取后保持手机暂停。
+  let confirmSlot = null, saveMessage = '', saveError = false, returnToReport = false;
+  function resetSavePage() {
+    confirmSlot = null;
+    saveMessage = '';
+    saveError = false;
+  }
+  function saveInfo(rec) {
+    if (!rec) return '<small>空槽位</small>';
+    if (rec.broken) return '<small>存档损坏，无法读取</small>';
     const m = rec.meta || {};
-    const planChip = m.planLabel ? '<span class="s5-save-plan">去向 · ' + esc(m.planLabel) + '</span>' : '';
-    const endChip = m.ended ? '<span class="s5-save-end">已毕业 · ' + esc(m.endingName || '结局') + '</span>' : '';
-    return '<div class="s5-save-row' + (isAuto ? ' is-auto' : '') + '" data-slot="' + slot.id + '">' +
-      '<div class="s5-save-name">' + esc(slot.name) + '<small>' + esc(slot.sub) + '</small></div>' +
-      '<div class="s5-save-meta">' +
-        '<b>' + esc((m.collegeName || '—') + ' · ' + (m.majorName || '—')) + '</b>' + planChip + endChip + '<br>' +
-        esc(m.termLabel || ('第 ' + (m.termIndex || 1) + ' 学期')) + ' · ' + esc(m.slotText || '—') +
-        ' · 进度 ' + esc(m.progress || '—') + (m.challenge?' · 挑战 '+esc(m.challenge):'') +
-        ' · 绩点 ' + (m.gpa != null ? Number(m.gpa).toFixed(2) : '—') +
-        ' · 金钱 ¥' + Math.round(m.money || 0) +
-        '<span class="s5-save-time">' + esc(fmtSavedAt(rec.savedAt)) + ' · v' + esc(rec.version) + ' · ' + Math.round((rec.bytes || 0) / 1024) + ' KB</span>' +
-      '</div>' +
-      '<div class="s5-save-ops">' +
-        '<button class="s5-op is-primary" type="button" data-slot-op="load" data-slot="' + slot.id + '">读取</button>' +
-        (isAuto ? '' : '<button class="s5-op" type="button" data-slot-op="save" data-slot="' + slot.id + '">覆盖</button>') +
-        (isAuto ? '' : '<button class="s5-op is-danger" type="button" data-slot-op="delete" data-slot="' + slot.id + '">删除</button>') +
-      '</div>' +
-    '</div>';
+    return '<small>' + esc((m.majorName || '未知专业')+' · '+(m.termLabel||'')+' · '+(m.slotText||'')) + '</small>' +
+      '<small>' + esc([m.progress, m.ended ? m.endingName : m.challenge, m.planLabel].filter(Boolean).join(' · ')) +
+      (m.gpa!=null?' · 绩点 '+Number(m.gpa).toFixed(2):'') + '</small>';
+  }
+  function savePage() {
+    const sv=NLGG.systems.save;
+    let recs;
+    try {
+      recs=Object.fromEntries(sv.list().map(r=>[r.slotId,r]));
+      for(const {id} of SAVE_SLOTS)if(!recs[id]&&sv.has(id))recs[id]={broken:true};
+    } catch (_) {
+      return '<div class="ph-scroll pocket-saves"><div class="slot-result error" role="status">无法读取槽位，请检查浏览器存储权限后重试。</div></div>';
+    }
+    const note=suppressAutoSave?'演示模式暂停自动保存。':autoError||(!sv.available()?
+      '存储不可用，存档仅本次会话有效。':'自动保存已开启 · 行动或调整计划后更新');
+    const info='<div class="ph-scroll pocket-saves">'+
+      '<div class="s5-storage-note" id="save-hint">'+esc(note)+'</div>'+
+      (saveMessage?'<div role="status" class="slot-result'+(saveError?' error':'')+'">'+esc(saveMessage)+'</div>':'');
+    if(confirmSlot){
+      const {id,op,rec}=confirmSlot;
+      const verb={save:'覆盖',load:'读取',delete:'删除'}[op];
+      const caution={save:'当前进度会替换这个槽位，原进度无法撤销。',delete:'删除后无法恢复。其他槽位不受影响。',
+        load:'将替换当前游戏，未保存的进度会丢失。自动档会在下次行动或修改计划时更新。'}[op];
+      return info+'<section class="slot-card slot-confirm"><b>确认'+verb+'「'+slotName(id)+'」？</b>'+
+        '<small>'+esc(fmtSavedAt(rec.savedAt))+'</small>'+saveInfo(rec)+'<p>'+caution+'</p>'+
+        '<div><button data-slot-cancel>取消</button><button class="main" data-slot-confirm>确认'+verb+'</button></div></section></div>';
+    }
+    return info+SAVE_SLOTS.map(({id,name})=>{
+      const rec=recs[id];
+      const auto=id==='auto';
+      const op=(kind,label,style='')=>'<button type="button" data-slot-op="'+kind+'" data-slot="'+id+'" class="'+style+'">'+label+'</button>';
+      return '<section class="slot-card'+(auto?' auto':'')+'"><header><b>'+name+'</b>'+
+        '<time>'+esc(rec?fmtSavedAt(rec.savedAt):'尚未保存')+'</time></header>'+saveInfo(rec)+
+        '<div>'+(rec&&!rec.broken?op('load','读取存档','main'):'')+
+        (!auto?op('save',rec?'覆盖':'立即存档',rec?'':'main')+(rec?op('delete','删除','remove'):''):'')+'</div></section>';
+    }).join('')+'</div>';
   }
 
-  function showSaveModal() {
-    if (!current) return;
-    const sv = NLGG.systems.save;
-    const recs = {};
-    if (sv) sv.list().forEach(function (r) { recs[r.slotId] = r; });
-    const avail = sv ? sv.available() : false;
-    const curPlan = planOf(current.plan);
-    const html =
-      '<div class="s3m-kicker">存档 / 读档 · localStorage</div>' +
-      '<div class="s3m-title">进度存档</div>' +
-      '<p class="s5-storage-note' + (avail ? '' : ' is-warn') + '">' +
-        (avail
-          ? 'NIT 会在每次行动后自动保存进度。存档只保存在当前浏览器中，清除站点数据会删除存档。'
-          : '当前浏览器禁用了 localStorage（隐私模式或站点设置），存档只在本次会话内有效，刷新页面就会丢失。') +
-      '</p>' +
-      '<p class="s3m-sub">当前进度：<b>' + esc(current.collegeName || '') + ' · ' + esc(current.majorName || '') + '</b>' +
-        ' · ' + esc(current.termLabel) + ' · 去向 ' + esc(curPlan ? curPlan.label : '未分流') +
-        ' · 绩点 ' + Number(current.attrs.gpa).toFixed(2) + '</p>' +
-      '<div class="s5-save-list">' + SAVE_SLOTS.map(function (s) { return saveRowHtml(s, recs[s.id]); }).join('') + '</div>' +
-      '<div class="s5-save-actions">' +
-        '<button class="btn" type="button" data-close>关闭</button>' +
-      '</div>';
-    showModal(html);
-
-    const body = $('#s3-modal-body');
-    if (!body) return;
-    body.querySelectorAll('[data-slot-op]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (btn.disabled) return;
-        const op = btn.getAttribute('data-slot-op');
-        const slotId = btn.getAttribute('data-slot');
-        if (op === 'save') doSave(slotId);
-        else if (op === 'load') doLoad(slotId);
-        else if (op === 'delete') doDeleteSave(btn, slotId);
-      });
-    });
+  function onSlotButton(btn) {
+    if(btn.hasAttribute('data-slot-cancel')){resetSavePage();return;}
+    const sv=NLGG.systems.save,engine=NLGG.game.engine;
+    const confirm=btn.hasAttribute('data-slot-confirm');
+    const request=confirm?confirmSlot:{id:btn.dataset.slot,op:btn.dataset.slotOp};
+    resetSavePage();
+    if(!request)return;
+    const {id,op}=request;
+    if(!SAVE_SLOTS.some(s=>s.id===id)||id==='auto'&&op!=='load')return;
+    try{
+      if(busy)throw Error('正在移动，请到达后再操作。');
+      const rec=sv.list().find(row=>row.slotId===id)||(sv.has(id)?{broken:true}:null);
+      if(op!=='save'&&!rec)throw Error('这个槽位已为空，请重新选择。');
+      if(!confirm && rec){
+        confirmSlot={id,op,rec};
+        return;
+      }
+      if(confirm && (!rec || rec.savedAt!==request.rec.savedAt || rec.bytes!==request.rec.bytes))
+        throw Error('槽位内容已变更，请重新确认。');
+      if(op==='save'){
+        const r=engine.save(id);
+        if(!r.ok)throw Error(r.error||'请检查浏览器存储空间。');
+        saveMessage='已保存到「'+slotName(id)+'」'+(r.persisted?'':'，仅本次会话有效');
+      }else if(op==='load'){
+        const preview=sv.load(id),s=preview.state;
+        if(!preview.ok||!s?.attrs||!Number.isInteger(s.timeIndex)||!NLGG.systems.map.getNode(s.nodeId))
+          throw Error(preview.error||'读档失败，请检查存档内容。');
+        const r=engine.load(id);
+        if(!r.ok)throw Error(r.error||'读取失败');
+        applyLoadedState(r,slotName(id)+' · '+fmtSavedAt(r.savedAt),true);
+        returnToReport=!!(r.pendingEvent||r.ended);
+        saveMessage='已读取「'+slotName(id)+'」 · '+current.termLabel+(returnToReport?'，收起手机后查看'+(r.ended?'毕业报告':'待选事件'):'');
+      }else if(op==='delete'){
+        if(!sv.remove(id)||sv.has(id))throw Error('删除失败，请重试。');
+        saveMessage='已删除「'+slotName(id)+'」';
+      }
+    }catch(e){
+      const reason=e.message||'请重试。';
+      saveMessage=reason.includes('失败')?reason:({save:'存档',load:'读档',delete:'删除'}[op]||'操作')+'失败 · '+reason;
+      saveError=true;
+    }
+    NLGG.audioUI?.feedback(saveError?'err':'ok');
+  }
+  function afterPhone() {
+    resetSavePage();
+    if(!returnToReport && !current?.pendingEvent)return;
+    returnToReport=false;
+    if(current.ended)showEndingModal();
+    else if(current.pendingEvent)showEventModal(current.pendingEvent);
   }
 
-  function doSave(slotId) {
-    if (!current) return;
-    const r = NLGG.game.engine.save(slotId);
-    if (!r.ok) { toast(r.error || '保存失败', 'err'); return; }
-    toast('已保存到「' + slotName(slotId) + '」' + (r.persisted === false ? '（localStorage 不可用，仅本次会话有效）' : ''), 'ok');
-    if (slotId === 'auto') updateSaveHint();
-    showSaveModal();
-  }
 
   /** 读档后把界面重新对齐到新状态（地图、弹窗、存档提示） */
-  function applyLoadedState(res, label) {
+  function applyLoadedState(res, label, keepPhone=false) {
+    returnToReport=false;
     modalLocked = false;
     closeModal();
-    if (NLGG.game.phoneUI && NLGG.game.phoneUI.onStateReplaced) NLGG.game.phoneUI.onStateReplaced();
+    if (NLGG.game.phoneUI && NLGG.game.phoneUI.onStateReplaced) NLGG.game.phoneUI.onStateReplaced(keepPhone);
     planner.reset();
     current = res.state;
     sourceLabel = label;
@@ -1216,37 +1213,6 @@
     renderAll();
     showDefaultBar();
     if (current.lastMove) showArrivedBar(current.lastMove);
-    updateSaveHint();
-  }
-
-  function doLoad(slotId) {
-    const r = NLGG.game.engine.load(slotId);
-    if (!r.ok) { toast(r.error || '读档失败', 'err'); return; }
-    applyLoadedState(r, slotName(slotId) + ' · ' + fmtSavedAt(r.savedAt));
-    const src = sourceLabel;
-    toast('已读取「' + src + '」：' + (current.majorName || '') + ' · ' + (current.ended ? '已毕业' : current.termLabel), 'ok');
-    if (r.ended) {
-      setTimeout(showEndingModal, 120);
-    } else if (r.pendingEvent) {
-      setTimeout(function () {
-        const p = NLGG.game.engine.pendingEvent();
-        if (p) showEventModal(p);
-      }, 120);
-    }
-  }
-
-  /** 删除手动存档：第一次点击变成「确认删除？」，第二次才真删 */
-  function doDeleteSave(btn, slotId) {
-    const sv = NLGG.systems.save;
-    if (!sv) return;
-    if (btn.getAttribute('data-confirm') !== '1') {
-      btn.setAttribute('data-confirm', '1');
-      btn.textContent = '确认删除？';
-      return;
-    }
-    sv.remove(slotId);
-    toast('已删除「' + slotName(slotId) + '」', 'ok');
-    showSaveModal();
   }
 
   function showRestartConfirm() {
@@ -1397,7 +1363,7 @@
       if (busy || !id) return;
       // 阶段8：手机开着时点地图 → 先自动收起手机（不挡地图点击），再走原有移动逻辑
       if (NLGG.game.phoneUI && NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
-      moveTo(id);
+      if ($('#s3-modal').hidden) moveTo(id);
     });
     NLGG.systems.map.on('hover', function (id) {
       previewHover(id);
@@ -1530,8 +1496,6 @@
     const npcAll = $('#btn-npcs');
     if (npcAll) npcAll.addEventListener('click', showNpcRoster);
 
-    const saveBtn = $('#btn-save');
-    if (saveBtn) saveBtn.addEventListener('click', showSaveModal);
 
     $('#btn-enroll').addEventListener('click', function () {
       showModal('<div class="s3m-kicker">新生报到</div><div class="s3m-title">离开当前校园，重新报到？</div>' +
@@ -1554,7 +1518,7 @@
     if (modal) {
       document.addEventListener('keydown', function (ev) {
         if (ev.key === 'Escape' && !modal.hidden && !modalLocked &&
-            modal.querySelector('[data-do-enroll],[data-do-restart],[data-slot-op]')) {
+            modal.querySelector('[data-do-enroll],[data-do-restart]')) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
           closeModal();
@@ -1607,6 +1571,7 @@
 
   // 阶段8：暴露给手机界面的回调（手机内消费 / 打卡后刷新 HUD 并写自动存档）
   NLGG.game.ui = {
+    savePage, onSlotButton, resetSavePage, afterPhone,
     goClass: goClass,
     openCareer: openCareer,
     refresh: function (hint) { renderAll(hint==='social'?hint:undefined); },

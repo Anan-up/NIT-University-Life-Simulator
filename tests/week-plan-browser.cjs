@@ -118,6 +118,7 @@ const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?college=
      assert.equal(result.weeksFinished,1);
      assert.equal(result.timeIndex,16);
      assert.equal(acts.filter(a=>a==='act_class').length,6);
+     assert.equal(await page.getAttribute('[data-goal][aria-pressed=true]','data-goal'),goal);
      assert(acts.some(id=>expect.test(id)),goal+' '+acts);
      assert(seen.includes('ev_g1_military'));
      assert.equal(result.eventHistory.length,seen.length);

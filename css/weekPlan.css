@@ -48,3 +48,8 @@
   #week-plan button {min-height:34px}
   #week-plan .plan-controls button {min-height:38px; font-size:12px}
 }
+/* 执行期间保留同一个提示，不随每格反复淡出或推挤按钮。 */
+#week-plan.running #plan-float:not([hidden]) {animation:none}
+#week-plan .plan-heading {min-height:32px;align-items:center}
+#week-plan.running #plan-status {color:#774211}
+#week-plan.running #plan-float {max-width:96%;overflow-wrap:anywhere}

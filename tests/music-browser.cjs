@@ -66,7 +66,7 @@ const start=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?colleg
     await mode('shuffle');await finish();
     await p.waitForFunction(()=>{const a=NLGG.systems.audio;return a.current?.started&&a.trackId!=='menu';});
     await mode('list');await choose('rain');await playing('rain');
-    await click('#audio-close');await click('#btn-save');await click('[data-slot-op=load][data-slot=slot1]');
+    await click('#audio-close');await click('#btn-save');await click('[data-slot-op=load][data-slot=slot1]');await click('[data-slot-confirm]');await click('#phone-close');
     assert.equal(JSON.parse(await snapshot()).nodeId,JSON.parse(state).nodeId);
     await playing('rain');
     assert.deepEqual(await prefs(),{mode:'list',track:'rain',paused:false});

@@ -79,7 +79,8 @@
 
   N.game.createWeekPlan = function (ui) {
     const engine = N.game.engine;
-    let goal = 'study', week = '', run = null, resume = null, fade;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let goal = 'study', run = null, resume = null, fade;
     const panel = $('week-plan'), status = $('plan-status'), bubble = $('plan-float');
     const start = $('plan-start'), fast = $('plan-fast');
     $('plan-goals').innerHTML = Object.entries(goals).map(([id,[name]])=>
@@ -87,11 +88,12 @@
 
     function paint() {
       const s = ui.state();
-      if (week !== weekOf(s)) { week = weekOf(s); goal = 'study'; }
+      const stored = s.phone?.marks?.weekGoal;
+      goal = typeof stored === 'string' && Object.hasOwn(goals,stored) ? stored : 'study';
       panel.hidden = s.ended;
       panel.classList.toggle('running',!!run);
       start.textContent = run ? '暂停 · 转手动' : '执行周计划';
-      start.disabled = !!s.pendingEvent;
+      start.disabled = !!s.pendingEvent && !run;
       fast.disabled = !!run || !!s.pendingEvent;
       panel.querySelectorAll('[data-goal]').forEach(b=>{
         b.setAttribute('aria-pressed',String(goal === b.dataset.goal));
@@ -137,7 +139,7 @@
       bubble.textContent = changes || caption;
       bubble.hidden = false;
       clearTimeout(fade);
-      bubble.getAnimations?.().forEach(a=>{a.cancel();a.play();});
+      if (manual) bubble.getAnimations?.().forEach(a=>{a.cancel();a.play();});
       fade = setTimeout(()=>{bubble.hidden=true;},1500);
       if (manual) note(caption+(changes?' '+changes:''));
       return caption;
@@ -145,7 +147,8 @@
     function reset() {
       clearTimeout(run?.timer);
       run = resume = null;
-      week = '';
+      N.audioUI?.plan(false);
+      clearTimeout(fade);
       bubble.hidden = true;
       status.textContent = '优先上课，空档按目标安排';
     }
@@ -154,7 +157,10 @@
       const batch = run, s = ui.state();
       clearTimeout(batch.timer);
       run = null;
+      if (batch.travelling && batch.owner === s) S.map.setPlayerNode(s.nodeId);
+      N.audioUI?.plan(false,s);
       if (batch.owner !== s || s !== engine.state()) return;
+      if (s.pendingEvent && !event) reason = '待选事件 · 点「去选择」继续';
       const label = batch.mode === 'fast' ? '快进' : goals[batch.goal][0]+'计划';
       const count = batch.count;
       resume = event && !s.ended && batch.week === weekOf(s) ? {event,mode:batch.mode} : null;
@@ -186,28 +192,56 @@
       if (choice?.trip) {
         moved = engine.moveTo(choice.target);
         if (!moved.ok) return stop(moved.error || '请先检查路线');
-        N.audioUI?.depart(s,moved.lastMove);
-        S.map.setPlayerNode(s.nodeId);
+        // 只让标记沿路移动，行动与存档仍以引擎当格结算为准。
+        batch.travelling = !reduced.matches && moved.path?.nodes?.length > 1;
+        const arrive = () => {
+          batch.travelling = false;
+          if (batch === run && batch.owner === ui.state()) S.map.setPlayerNode(s.nodeId);
+        };
+        if (!batch.travelling || !S.map.movePlayerAlong(moved.path.nodes,340,arrive)) arrive();
         S.map.setHighlight([s.nodeId]);
         S.map.setRoute(moved.from,moved.to);
       }
+      const slot = s.slotKey, rain = !!s.mobility.weather?.rain;
       const result = skip ? engine.wait() : engine.act(choice.activity.id);
+      if (!reduced.matches && result.ok && (slot!==s.slotKey || rain!==!!s.mobility.weather?.rain)) {
+        S.map.fadeWeather(s,slot,rain,skip?220:330);
+      }
       ui.render(choice?.activity.id);
-      if (moved) ui.arrived(moved.lastMove);
+      if (moved) {
+        ui.arrived(moved.lastMove);
+        N.game.campusUI?.reveal($('route-text'));
+        N.game.campusUI?.reveal($('map-status'));
+      }
       if (!result.ok) {
         if (moved) ui.save();
         return stop(result.reasons?.[0] || '请手动选择');
       }
       batch.count++;
       batch.caption = feedback(result,before,false);
-      if (result.pendingEvent) stop('等待选择',result.pendingEvent);
-      else if (s.ended || result.reports.some(r=>r.type==='week')) stop(s.ended?'四年结束':'本周完成');
-      else if (danger(s.attrs)) stop(danger(s.attrs));
-      else {
+      const event = result.pendingEvent;
+      const weekEnd = result.reports.some(r=>r.type==='week' || r.type==='term');
+      if (event || s.ended || weekEnd) {
+        // 先写盘再预告。定时器只展示结果，绝不继续执行或替玩家选择。
+        const reason = event ? '等待选择' : s.ended ? '四年结束' : '本周完成';
+        const title = event ? S.event.get(event.eventId,s.college)?.title || '等待选择' :
+          s.ended ? '毕业报告' : result.reports.some(r=>r.type==='term') ? '学期结算' : '本周结算';
+        status.textContent = '即将进入 · '+title;
+        bubble.textContent = (event ? '遇到事件 · ' : '即将进入 · ')+title;
         ui.save();
-        batch.timer = setTimeout(()=>step(batch),skip?260:540);
+        batch.timer = setTimeout(()=>{
+          if (batch!==run || batch.owner!==ui.state()) return;
+          stop(reason,event);
+          ui.report(result);
+        },reduced.matches?160:skip?460:650);
+        return;
       }
-      ui.report(result);
+      const warning = danger(s.attrs);
+      if (warning) return stop(warning);
+      ui.save();
+      const dayEnd = result.reports.some(r=>r.type==='day');
+      const delay = reduced.matches ? (skip?260:540) : (skip?360:820) + (dayEnd?(skip?160:320):0);
+      batch.timer = setTimeout(()=>step(batch),delay);
     }
     function begin(mode) {
       if (run) return stop('已转手动');
@@ -216,6 +250,7 @@
       resume = null;
       engine.setAutoEvents(false);
       const batch = run = {mode,goal,owner:s,week:weekOf(s),initial:{...s.attrs},count:0};
+      N.audioUI?.plan(true);
       paint();
       step(batch);
     }
@@ -234,10 +269,14 @@
     $('plan-goals').onclick = e=>{
       const id = e.target.dataset.goal;
       if (run || !goals[id]) return;
-      goal = id;
+      const s = ui.state();
+      if (goal === id || engine.isPaused()) return;
+      s.phone.marks.weekGoal = id;
       status.textContent = '空档优先'+goals[id][0]+' · 有课先上课';
       paint();
       ui.actions();
+      const saved = ui.save();
+      if (saved && !saved.ok) ui.toast('计划已更改，自动存档失败，请检查存储空间','err');
     };
     start.onclick = ()=>begin('week');
     fast.onclick = ()=>begin('fast');

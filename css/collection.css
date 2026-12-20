@@ -57,3 +57,6 @@ article.bk-item,.bk-item summary{display:flex;align-items:flex-start;gap:14px;pa
  .bk-tabs span{margin:0;font-size:11px}
  .bk-filters{padding:10px}
 }
+
+/* 小屏打开手机时留出标题与操作区，解锁记录仍在消息和图鉴内。 */
+@media(max-width:760px){body.phone-open #collection-toast:not([hidden]){visibility:hidden}}
