@@ -502,7 +502,7 @@
         '</div>';
       }).join('');
       return head('表白墙 · 集市') + tabs(boards, tab, 'data-tab') +
-        '<div class="ph-scroll"><div class="ph-posts">' + (tab==='love'?NLGG.game.lensUI.wall(s)+NLGG.game.factionUI.wall(s)+NLGG.game.cultivationUI.wall(s):'') + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
+        '<div class="ph-scroll"><div class="ph-posts">' + (tab==='love'?NLGG.game.mischiefUI.wall(s)+NLGG.game.lensUI.wall(s)+NLGG.game.factionUI.wall(s)+NLGG.game.cultivationUI.wall(s):'') + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
     }
 
     /* —————————————————— 视图：校园跑 —————————————————— */
@@ -804,7 +804,7 @@
       const saved=NLGG.game.ui.autosave();
       renderScreen();
       if(saved && (!saved.ok||!saved.persisted))phToast('当前页已生效，未能写入浏览器存储','err');
-      else phToast(change?(sys.enabled(s)?'邪修割据已开启 · 请装备技能':'已切回正常模式'):'已装备 · '+sys.node(s,d.cultEquip).title,'ok');
+      else phToast(change?(sys.enabled(s)?'已开启 · 选择化身，直接上地图':'已切回正常模式'):'已装备 · '+sys.node(s,d.cultEquip).title,'ok');
     }
     function openApp(id, groupId) {
       const s = S();
@@ -1046,6 +1046,8 @@
       $('#phone-panel').addEventListener('click',onCultivation);
       $('#phone-panel').addEventListener('click',onWar);
       $('#cult-hub').addEventListener('click',e=>{
+        const enter=e.target.closest('[data-enter]');
+        if(enter&&isOpen&&view==='system')return NLGG.game.mischiefUI.enter(enter.dataset.enter);
         const button=e.target.closest('[data-lens-open]');
         if(button&&isOpen&&view==='system')NLGG.game.lensUI.open(button.dataset.lensOpen);
       });

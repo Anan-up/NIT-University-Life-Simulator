@@ -21,7 +21,7 @@
   function hub(s){
     if(!L.available(s))return '';
     const l=L.data(s),memory=l?.memory,last=roles[l?.last];
-    return '<section class="lens-hub"><b>非人视角</b><small>'+(last?'上次 · '+last.name+' / 已收集 '+l.posts.length+' 个称号':'独立行动 · 人类时间暂停')+'</small><div>'+
+    return '<section class="lens-hub"><b>非人视角 · 独立故事</b><small>'+(last?'上次 · '+last.name+' / 已收集 '+l.posts.length+' 个称号':'独立行动 · 人类时间暂停')+'</small><div>'+
       Object.entries(roles).map(([id,r])=>'<button data-lens-open="'+id+'" style="--wash:'+r.wash+'">'+icon(id)+r.name+'</button>').join('')+
       '</div>'+(memory?'<p class="lens-memory"><b>'+roles[memory.id].name+'带回的情报</b> · '+esc(memory.stamp)+'<br>'+esc(memory.text)+'</p>':'')+'</section>';
   }
@@ -62,7 +62,7 @@
     dialog.innerHTML='<header><strong>NIT <span>/</span> 非人视角</strong><small>'+(failed?'自动存档失败，请检查存储空间':'人类时间暂停')+'</small><button data-role="human">切回人类 ↗</button></header>'+
       '<nav aria-label="切换视角">'+tabs+'</nav><div class="lens-grid"><section class="lens-left">'+
       '<div class="lens-mission">'+icon(id)+'<div><small>'+r.name+' · 行动 '+p.turn+' 次</small><h2>'+r.mission+'</h2></div><b>'+(finished?r.title:p.done.length+' / 4')+'</b></div>'+
-      mapHTML(v)+'<div class="lens-tip"><b>专属情报</b> '+esc(L.tip(s))+'</div><div class="lens-bars">'+bars+'</div></section>'+
+      (['cat','dog'].includes(id)?'<button class="riot-return" data-body="'+id+'">化身'+r.name+'，回校园地图抢地盘 →</button>':'')+mapHTML(v)+'<div class="lens-tip"><b>专属情报</b> '+esc(L.tip(s))+'</div><div class="lens-bars">'+bars+'</div></section>'+
       '<section class="lens-right"><div class="lens-stops">'+list+'</div>'+
       '<div class="lens-plot"><small>'+esc(place)+' · '+N.data.factions.teams[owner].name+'控制'+(support?' · 友方支援 +12%':'')+'</small>'+
       '<h2>'+scene.title+'</h2><p>'+scene.story+'</p><p class="lens-secret">'+scene.secret+'</p>'+extra+
@@ -98,6 +98,11 @@
       const b=e.target.closest('button');
       if(!b||b.disabled)return;
       const s=state(),d=b.dataset;
+      if(d.body){
+        leave();
+        N.game.mischiefUI.enter(d.body);
+        return;
+      }
       if(d.role==='human')return leave();
       if(d.role){if(!L.switchTo(s,d.role))return;}
       else if(d.scene!=null){if(!L.select(s,Number(d.scene)))return;}
@@ -126,6 +131,6 @@
     dialog.showModal();
     dialog.scrollTop=0;
   }
-  N.game.lensUI={hub,wall,open,leave,resume:()=>open(null,true)};
+  N.game.lensUI={icon,hub,wall,open,leave,resume:()=>open(null,true)};
 })(window.NLGG);
 

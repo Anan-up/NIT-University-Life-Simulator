@@ -562,6 +562,12 @@
       pauseReason: function () { return Object.keys(paused); },
 
       // 与普通日志和通知共用容量、序号及存档格式，不保存计时器或计划。
+      mischief: function(node,key,ally){
+        if(!state||apiPaused())return null;
+        const event=NLGG.systems.mischief.act(state,node,key,ally);
+        if(event)pushLog(state,{kind:'info',text:'【'+event.title+'】'+event.text+' '+event.changes});
+        return event;
+      },
       recordUpdate: function (text) {
         if (!state || !text) return;
         pushLog(state, {kind:'info',text});

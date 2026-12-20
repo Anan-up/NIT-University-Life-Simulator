@@ -100,6 +100,8 @@
       (1 + w.delay) - 1e-9) + bias;
     const bonus = inRoom ? 0 : arrived ? trip.lateBonus : w.late;
     const base = Math.min(0.55, Math.max(0.02, 0.02 + Math.max(0, minutes - 4) * 0.02 + detail.bias));
+    if(sys.factions?.live(s)&&(sys.mischief?.held(s,detail.teachId)||
+       sys.mischief?.data(s)?.sites[detail.teachId]?.blastUntil>s.timeIndex))return {minutes,risk:0};
     return {minutes, risk:Math.round(Math.min(0.95, base + bonus) * 1000) / 1000};
   }
   sys.mobility = {ensure, day, syncWeather, weather, choose, quote, payTravel, risk, busTime};

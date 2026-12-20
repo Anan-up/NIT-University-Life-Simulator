@@ -11,9 +11,10 @@
     if(!tree)return '';
     const mode=(v,t)=>'<button type="button" data-cult-mode="'+v+'" aria-pressed="'+(on===v)+'" '+(s.ended?'disabled':'')+'>'+t+'</button>';
     return '<div class="cult-switch"><strong>游戏模式</strong><div>'+mode(false,'正常模式')+mode(true,'邪修割据模式')+'</div>'+
-      '<p>'+(s.ended?'本局已毕业，可回看流派记录。':on?'切回正常后停用技能，保留进度和已结算的结果。':'仅此存档生效。开启后可选专业技能，也可能遭遇反噬。')+'</p>'+
+      '<p>'+(s.ended?'本局已毕业，可回看流派记录。':on?'切回正常后停用技能，保留进度和已结算的结果。':'仅此存档生效。开启后可化身猫狗，在地图搞事抢点。')+'</p>'+
+      N.game.mischiefUI.hub(s)+
       (s.cultivation?'<button type="button" data-cult-open>'+crest+'<span><b>'+tree.name+' · 技能树</b><small>'+
-        (on?(active?'已装备「'+active.title+'」':'选一个入门技能')+' · '+sys.points(s)+' 点可用':'已暂停 · 查看技能与记录')+'</small></span>›</button>':'')+'</div>';
+        (on?(active?'已装备「'+active.title+'」':'可选加成 · 搞事无需解锁')+' · '+sys.points(s)+' 点可用':'已暂停 · 查看技能与记录')+'</small></span>›</button>':'')+'</div>';
   }
   function card(s,n){
     const c=s.cultivation,owns=c.unlocked.includes(n.id),active=c.equipped===n.id;

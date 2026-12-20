@@ -136,6 +136,16 @@
             ['nw_teach1','se_teach14','teach_20'].includes(nodeId)});
       }
     }
+    if(!buttons.war.hidden)for(const id of Object.keys(sys.mischief?.data(s)?.sites||{})){
+      const site=sys.mischief.site(s,id);
+      if(!site.mark&&!site.status)continue;
+      const key='war:'+id;
+      const pin=pins.get(key)||{kind:'war',nodeId:id,labels:[]};
+      pin.priority=true;pin.stamp=site.mark;pin.anomaly=site.status;
+      if(site.mark)pin.labels.push(N.data.mischief.marks[site.mark]);
+      if(site.status)pin.labels.push(site.status+' · 混乱 '+site.chaos+' · 耐久 '+site.hp);
+      pins.set(key,pin);
+    }
     markers=[...pins.values()];
     for(const [kind,b] of Object.entries(buttons)){
       const list=markers.filter(m=>m.kind===kind).map(m=>sys.map.getNode(m.nodeId).name+' · '+m.labels.join('、'));
@@ -182,7 +192,7 @@
     const me=campus.anchorOf(player);
     if(me)boxes.push([me[0]*k,me[1]*k,11,11]);
     let anchor;
-    for(const {kind,nodeId,labels,team,priority} of markers){
+    for(const {kind,nodeId,labels,team,priority,stamp,anomaly} of markers){
       if(team&&!priority&&view.z<1.5)continue;
       if(hidden.has(kind))continue;
       const h=campus.hotspotOf(nodeId);
@@ -205,6 +215,18 @@
       ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(x,y);
       ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
       ctx.translate(x,y);
+      if(anomaly){
+        ctx.beginPath();
+        for(let i=0;i<18;i++){
+          const angle=i*Math.PI/9,dr=r*(i%2?1:1.5);
+          ctx.lineTo(dr*Math.cos(angle),dr*Math.sin(angle));
+        }
+        ctx.closePath();ctx.fillStyle='#e34220';ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.fill();ctx.stroke();
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font='bold '+Math.floor(r*1.6)+'px sans-serif';ctx.fillText('!',0,1);
+      }
+      if(stamp)N.game.mischiefUI.stamp(ctx,stamp,r);
+      if(stamp||anomaly){ctx.restore();continue;}
       ctx.fillStyle=color;ctx.strokeStyle='#fff';ctx.lineWidth=1.6;
       if(team){
         ctx.beginPath();ctx.moveTo(-r,-r);ctx.lineTo(r,-r);ctx.lineTo(r,r*.7);

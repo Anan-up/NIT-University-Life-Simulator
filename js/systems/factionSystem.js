@@ -7,6 +7,7 @@
   const live=s=>enabled(s)&&!s.ended&&!s.pendingFinal;
   const side=w=>w.spy?w.home:w.allegiance;
   const friendly=(w,id)=>id===w.allegiance||id===side(w);
+  const allyAt=(s,id)=>S.mischief?.held(s,id)||friendly(data(s),data(s).owners[id]);
   const week=s=>s.termIndex+'-'+s.weekIndex;
   const place=id=>S.map.getNode(id)?.name||id;
   const roll=(s,key,at)=>N.util.mulberry32([s.seed,'war',key,at].join('|'))();
@@ -52,7 +53,7 @@
     w.schoolWeek=week(s);
     w.shift=null;
     if(s.dayIndex==null)return;
-    const d=grid.findIndex(([morning,pm],i)=>i>s.dayIndex&&!morning&&pm&&w.owners[pm.nodeId]&&!friendly(w,w.owners[pm.nodeId]));
+    const d=grid.findIndex(([morning,pm],i)=>i>s.dayIndex&&!morning&&pm&&w.owners[pm.nodeId]&&!allyAt(s,pm.nodeId));
     if(d>=0)w.shift=d;
   }
   function grid(s,base){
@@ -86,6 +87,10 @@
     const c=S.academics.current(s,S.time.now()),w=data(s);
     return !!c&&(w.allegiance==='cat'||w.owners[c.nodeId]==='cat');
   }
+  function replan(s){
+    plan(s);
+    if(data(s).proxy!=null&&!canProxy(s))delete data(s).proxy;
+  }
   function command(s,op,target){
     if(!live(s)||s.pendingEvent)return null;
     const w=data(s),id=s.nodeId,owner=w.owners[id],time=s.timeIndex;
@@ -105,7 +110,7 @@
       w.proxy=time;return '收起手机，点「猫学长替课」结算';
     }
     if(op==='capture'){
-      if(!posts[id]||owner===side(w)||id===w.dispute||!w.power||!cooldown(s,'capture'))return null;
+      if(S.mischief?.held(s,id)||!posts[id]||owner===side(w)||id===w.dispute||!w.power||!cooldown(s,'capture'))return null;
       w.power--;w.captures++;
       w.owners[id]=side(w);
       msg=place(id)+' 已归'+teams[side(w)].name+(w.spy?'，卧底成功送出情报。':'。');
@@ -126,7 +131,7 @@
         if(flip)w.owners[w.lastFlag]=w.home;
         msg='反水回到'+teams[w.home].name+(flip?'，带回'+place(w.lastFlag):'')+'。';
       }else if(op==='provoke'){
-        if(!owner||friendly(w,owner)||w.power<1||w.dispute)return null;
+        if(!owner||allyAt(s,id)||w.power<1||w.dispute)return null;
         w.power--;
         w.dispute=id;
         msg='挑拨成功！'+place(id)+'周末易主，远征可趁机接管。';
@@ -140,13 +145,14 @@
   }
   function claim(s,id){
     if(!enabled(s))return null;
-    const w=data(s),team=w.owners[S.map.getNode(id)?.id];
-    return team?{team,...teams[team],friendly:friendly(w,team)}:null;
+    const key=S.map.getNode(id)?.id;
+    const team=data(s).owners[key]||S.mischief?.data(s)?.sites[key]?.team;
+    return team?{team,...teams[team],friendly:allyAt(s,key)}:null;
   }
   // 由原移动报价器调用。额外费用与时间在正式移动时只结算一次。
   function quote(s,q){
     if(!live(s))return q;
-    const w=data(s),allied=id=>friendly(w,w.owners[id]),notes=[];
+    const w=data(s),allied=id=>allyAt(s,id),notes=[];
     let minutes=0;
     if(q.mode==='bus'&&q.crossCampus){
       const station=[q.fromCampus,q.toCampus].includes('nw')?'link_nw_se':'link_se_e';
@@ -192,7 +198,7 @@
   }
   function meal(s,id,at){
     if(!live(s)||posts[id]?.kind!=='food'||!cooldown(s,'meal',at))return null;
-    const w=data(s),bonus=friendly(w,w.owners[id])||w.allegiance==='aunt';
+    const w=data(s),bonus=allyAt(s,id)||w.allegiance==='aunt'||S.mischief?.data(s)?.sites[id]?.blastUntil>at;
     const text=place(id)+(bonus?'认出自己人，多加一只鸡腿！':'阿姨手一抖，肉又回锅了。');
     note(s,'meal',text,at);
     return {text,delta:change(s,bonus?{energy:4,mood:1}:{mood:-2})};
@@ -201,6 +207,13 @@
     if(!live(s))return '';
     if(o.kind==='canteen')return meal(s,shops[o.shopId],at)?.text||'';
     const w=data(s);
+    const m=S.mischief?.data(s);
+    if(o.kind==='delivery'&&m?.escortUntil>=at){
+      delete m.escortUntil;
+      const text='你带着狗派亲自护送，连汤都没洒。';
+      note(s,'escort',text,at);
+      return text;
+    }
     if(o.kind!=='delivery'||(w.allegiance!=='dog'&&!Object.values(w.owners).includes('dog'))||!cooldown(s,'escort',at))return '';
     const text='狗派护送外卖，小黄一路跟到宿舍门口，包裹完好。';
     note(s,'escort',text,at);
@@ -221,31 +234,21 @@
     if(!live(s)||data(s).lastWeek===week(slot))return;
     const w=data(s),key=week(slot),south='se_canteen2';
     w.lastWeek=key;
-    const oldSouth=w.owners[south];
-    const battle=roll(s,'canteen',key)<.5?'aunt':'rider';
-    const defended=friendly(w,w.owners[south])&&w.dispute!==south&&roll(s,'defend',key)<.55;
-    if(!defended)w.owners[south]=battle;
-    const sites=Object.keys(posts).filter(id=>id!==south);
-    // 玩家挑拨优先。奇数周猫狗抢旗，偶数周允许所有阵营进攻。
-    const duel=!w.dispute&&slot.weekIndex%2===1;
-    const beasts=sites.filter(id=>['cat','dog'].includes(w.owners[id]));
-    const pool=duel&&beasts.length?beasts:sites;
-    const target=w.dispute||pool[Math.floor(roll(s,'site',key)*pool.length)];
-    const previous=w.owners[target];
-    if(w.dispute&&w.route==='march'&&w.owners[target]!==side(w))w.owners[target]=side(w);
-    else if(duel){
-      w.owners[target]=previous==='cat'?'dog':previous==='dog'?'cat':roll(s,'paw',key)<.5?'cat':'dog';
-    }else if(target!==south){
-      const choices=Object.keys(teams).filter(t=>t!==w.owners[target]);
-      w.owners[target]=choices[Math.floor(roll(s,'attack',key)*choices.length)];
-    }else if(w.dispute&&w.owners[south]===oldSouth)w.owners[south]=battle==='aunt'?'rider':'aunt';
+    // 周末只处理玩家亲自发起的挑拨，其余旗帜保持到玩家行动。
+    const target=w.dispute;
+    let outcome='';
+    if(target&&!S.mischief?.held(s,target)){
+      const old=w.owners[target];
+      const choices=Object.keys(teams).filter(t=>t!==old);
+      w.owners[target]=w.route==='march'?side(w):choices[Math.floor(roll(s,'attack',key)*choices.length)];
+      outcome='你挑拨的'+place(target)+'现在归'+teams[w.owners[target]].name+'。';
+    }
     delete w.dispute;
     const ours=Object.values(w.owners).filter(v=>v===side(w)).length;
     w.power=Math.min(6,w.power+(ours>=4?3:2));
     const title=slot.termLabel+'第'+slot.weekIndex+'周';
-    const text='骑手团与食堂联盟争抢南苑餐厅，'+teams[w.owners[south]].name+(defended?'守住了窗口。':'拿下窗口。')+
-      (target===south?'':(duel?'猫狗争旗，':'')+teams[w.owners[target]].name+'从'+teams[previous].name+'手里抢下'+place(target)+'。')+
-      teams[side(w)].name+'控制 '+ours+' 处，影响力 '+w.power+'/6。';
+    const text='猫狗争旗 · '+(S.mischief?.week(s,slot)||'本周未在地图出战。')+outcome+
+      '南苑餐厅归'+teams[w.owners[south]].name+'，'+teams[side(w)].name+'控制 '+ours+' 处，影响力 '+w.power+'/6。';
     w.reports.unshift({key,title,text,at:slot.position});
     w.reports.length=Math.min(w.reports.length,8);
     rep.lines.push('势力周报 · '+text);
@@ -257,5 +260,5 @@
     return {version:1,kind,at:s.timeIndex,home:w.home,ally:friendly(w,kind),
       controlled:Object.keys(w.owners).filter(id=>w.owners[id]===kind),owners:{...w.owners}};
   }
-  S.factions={enabled,live,ensure,grid,switchMode,claim,side,left,command,quote,travel,meal,order,proxy,proxyRisk,canProxy,weekly,perspective};
+  S.factions={enabled,live,ensure,grid,switchMode,claim,side,left,replan,command,quote,travel,meal,order,proxy,proxyRisk,canProxy,weekly,perspective};
 })(window.NLGG);

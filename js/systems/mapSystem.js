@@ -206,6 +206,11 @@
       ctx.translate(px,py);
       const markerScale=Math.min(1.65,Math.max(.46, W*.64/(canvas.clientWidth*view.z)));
       ctx.scale(markerScale,markerScale);
+      const game=NLGG.game,s=game?.engine?.state();
+      if(game?.mischiefUI&&s&&NLGG.systems.factions.enabled(s)){
+        game.mischiefUI.drawBody(ctx,NLGG.systems.mischief.form(s));
+        ctx.restore();return;
+      }
       ctx.arc(0,0,15,0,Math.PI*2);
       ctx.fillStyle = '#ef4444';
       ctx.fill();

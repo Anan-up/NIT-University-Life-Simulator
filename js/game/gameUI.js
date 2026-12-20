@@ -220,6 +220,7 @@
     renderNpcs();
     planner.paint();
     renderActs();
+    NLGG.game.mischiefUI?.render(current);
     renderLog();
     const goto = $('#sel-goto');
     if (goto) goto.value = current.nodeId;
@@ -1383,6 +1384,9 @@
     const map = NLGG.systems.map;
     const toNode = map.getNode(targetId);
     if (!toNode) { toast('地点不存在：' + targetId, 'err'); return; }
+    if (targetId===current.nodeId && NLGG.systems.mischief?.available(current)){
+      NLGG.game.mischiefUI.focus();return;
+    }
     if (targetId === current.nodeId) { toast('你已经在这里了'); return; }
 
     if (NLGG.game.phoneUI.isOpen()) NLGG.game.phoneUI.close();
@@ -1414,6 +1418,7 @@
       map.setRoute(res.from, res.to);
       renderAll();
       showArrivedBar(res.lastMove);
+      if(!opts?.thenAct)NLGG.game.mischiefUI?.focus();
       autosave();
       toast('到达 ' + toNode.name + ' · 用时 ' + res.cost + ' 分钟' + (res.crossCampus ? '（跨校区）' : ''), 'ok');
       if (opts && opts.thenAct) {

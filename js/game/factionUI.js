@@ -15,7 +15,7 @@
   }
   function wall(s){
     if(!F.enabled(s))return '';
-    return s.cultivation.war.reports.slice(0,2).map(r=>'<div class="ph-post stage-post ft-report"><div class="ph-post-head"><b>南苑战报</b><small>'+esc(r.title)+'</small></div><p>'+esc(r.text)+'</p></div>').join('');
+    return s.cultivation.war.reports.slice(0,2).map(r=>'<div class="ph-post stage-post ft-report"><div class="ph-post-head"><b>我的地盘战报</b><small>'+esc(r.title)+'</small></div><p>'+esc(r.text)+'</p></div>').join('');
   }
   function page(s,tab){
     const w=s.cultivation.war,own=F.side(w),h=F.claim(s,s.nodeId);
@@ -37,16 +37,16 @@
           (t.perk?'<p>'+t.perk+'</p>'+(w.allegiance===w.home?'<div class="ft-pair">'+cmd('join','投靠',id,!!pending)+cmd('spy','卧底',id,!!pending)+'</div>':''):'')+'</section>').join('')+'</div>';
     }
     if(tab==='news'){
-      return head+'<h3>每周战报</h3>'+(w.reports.map(r=>'<section><b>'+esc(r.title)+'</b><p>'+esc(r.text)+'</p></section>').join('')||
-        '<p>周末争夺南苑餐厅。奇数周猫狗抢旗，偶数周各方出击。玩家挑拨优先。战报同步到宿舍群和表白墙。</p>')+'<h3>行动记录</h3>'+
+      return head+N.game.mischiefUI.news(s)+'<h3>每周战报</h3>'+(w.reports.map(r=>'<section><b>'+esc(r.title)+'</b><p>'+esc(r.text)+'</p></section>').join('')||
+        '<p>亲自到场抢点、守点。每周结算地盘和你发起的挑拨。战报同步到宿舍群和表白墙。</p>')+'<h3>行动记录</h3>'+
         (w.feed.map(e=>'<section><small>第 '+(Number(e.at)+1)+' 格 · '+esc(events[e.key]?.title||'阵营行动')+'</small><p>'+esc(e.text)+'</p></section>').join('')||'<p>去地图走一趟，或先投靠一个阵营。</p>')+'</div>';
     }
-    const block=!h||h.team===own||!w.power||w.dispute===s.nodeId;
+    const block=S.mischief.held(s,s.nodeId)||!posts[s.nodeId]||!h||h.team===own||!w.power||w.dispute===s.nodeId;
     const hint={school:'敌方可把一节下午课挪到空闲早八。提前夺回教学楼可解除调课。',food:'友方加鸡腿，敌方阿姨会手抖。',bike:'控制东门单车点，骑行免堵车。',gate:'友方免通行费。敌方收 ¥2，或绕行 4 分钟。',bus:'控制换乘站可抢座，少付 ¥1。'};
     const lesson=w.shift==null?null:s.academics.grid[w.shift][1];
     const proxy=w.proxy===s.timeIndex;
     return head+'<section><div class="ft-team">'+(h?badge(h.team):'')+'<b>'+esc(name(s.nodeId))+'</b><small>'+(h?h.name:'当前位置')+'</small></div>'+
-      (h?'<p>'+hint[posts[s.nodeId].kind]+'</p><div class="ft-pair">'+cmd('capture',cd('capture')?'冷却 '+cd('capture')+' 格':h.team===own?'已控制':'占领 −1','',block||!!cd('capture'))+
+      (h?'<p>'+(S.mischief.held(s,s.nodeId)?S.mischief.perk(S.map.getNode(s.nodeId)):hint[posts[s.nodeId]?.kind]||'')+'</p><div class="ft-pair">'+cmd('capture',cd('capture')?'冷却 '+cd('capture')+' 格':h.team===own?'已控制':'占领 −1','',block||!!cd('capture'))+
         cmd('provoke',cd('diplomacy')?'冷却 '+cd('diplomacy')+' 格':'挑拨 −1','',block||h.friendly||!!cd('diplomacy')||!!w.dispute)+'</div>':
         '<p>收起手机，走到地图旗帜对应的建筑，再来这里占领。放大地图可见全部教学楼旗帜。</p>')+
       (w.dispute?'<p>已挑拨 '+name(w.dispute)+'，结算时选择远征可接管。</p>':'')+'</section>'+
