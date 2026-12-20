@@ -134,7 +134,7 @@
         res.course ? '这节课，笔记多了一页。' :
         remarks[id] || (id ? '今天又攒了一点经验。' : '给日程留点空白。');
       const changes = ui.format(delta);
-      const caption = title+' · '+quip;
+      const caption = res.skill ? title+' · '+res.skill.title+(res.skill.bad?'反噬！':'奇遇！') : title+' · '+quip;
       status.textContent = (run ? '第 '+run.count+' 格 · ' : '') + caption;
       bubble.textContent = changes || caption;
       bubble.hidden = false;

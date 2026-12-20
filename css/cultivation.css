@@ -1,0 +1,58 @@
+/* 手机内的流派页共用原抽屉与滚动区。 */
+.cult-switch,.cult-tree {--ink:#392d5d;--iris:#6244a6;--tint:#eee9fc;font-size:13px;color:var(--ink);line-height:1.5}
+.cult-switch {margin:0 0 12px;background:white;border-radius:15px;padding:12px;border:1px solid #e2deef}
+.cult-switch>div,.cult-paths {display:grid;gap:3px;background:#f0edf7;padding:3px;border-radius:12px;margin-top:8px}
+.cult-switch>div {grid-template-columns:1fr 1.35fr}
+#phone-system .cult-switch button,.cult-tree button {font:inherit;font-weight:650;min-height:38px;border:0;border-radius:9px;background:none;padding:5px 3px;color:var(--ink)}
+#phone-system .cult-switch [aria-pressed=true],.cult-paths [aria-pressed=true] {background:var(--iris);color:white;box-shadow:0 2px 4px #38225922}
+#phone-system .cult-switch [data-cult-mode=false][aria-pressed=true]{background:#08796e}
+#phone-system .cult-switch p {margin:8px 0 0;line-height:1.5}
+#phone-system .cult-switch [data-cult-open] {display:flex;align-items:center;gap:8px;text-align:left;width:100%;background:#f3effd;color:var(--iris);padding:8px 10px 8px 6px;margin-top:9px;font-size:19px}
+.cult-switch svg {width:38px;flex:none}
+.cult-switch [data-cult-open] span {flex:1;font-size:13px}
+.cult-switch small,.cult-tree small {display:block;font-size:11.5px;font-weight:500}
+.ph-scroll.cult-tree {background:#f7f6fb;padding:10px 12px 18px;overflow-wrap:anywhere}
+.cult-banner {position:relative;isolation:isolate;padding:12px 15px;background:radial-gradient(ellipse at top right,#73529d,transparent 65%),#30244f;color:white;border-radius:14px;overflow:hidden}
+.cult-banner svg {position:absolute;right:-7px;top:-9px;width:112px;transform:rotate(12deg);color:#f5d695;opacity:.45;z-index:-1}
+.cult-banner b {display:block;margin:3px 0;font-size:19px;letter-spacing:1px}
+.cult-banner small {color:#e3d7ff;max-width:80%}
+.cult-banner span {font-size:12px;color:#ffe5ac}
+.cult-points,.cult-node>div,.cult-node footer {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.cult-points {margin:9px 3px 0}
+.cult-points span,.cult-node footer span,.cult-tree p,.cult-tree li small {font-size:12px;color:#605e73}
+.cult-paths {grid-template-columns:repeat(3,minmax(0,1fr))}
+.cult-paths small {display:inline-block;margin-left:5px;opacity:.85;font-size:11px}
+.cult-tree .cult-rule {margin:8px 3px 10px}
+.cult-line {position:relative;padding-left:24px}
+.cult-line:before {content:'';position:absolute;left:10px;top:22px;height:50%;border-left:2px dashed #b7a6d9}
+.cult-node {position:relative;margin:0 0 10px;padding:10px 10px 9px 15px;border-radius:13px;background:white;border:1px solid #dfdaec}
+.cult-node.active {border-color:#9076ce;box-shadow:0 2px 7px #4f37721a}
+.cult-node i,.cult-tree li i {display:grid;place-items:center;font-style:normal;width:23px;height:23px;border-radius:50%;background:#e7e2f4;color:#665183;font-size:12px;font-weight:bold;flex:none}
+.cult-node i {position:absolute;left:-26px;top:9px}
+.cult-node.active i {color:#fff;background:var(--iris)}
+.cult-node b {font-size:14px}
+.cult-node small {color:#9b4e29;font-weight:600}
+.cult-node p,.cult-entry p {margin:5px 0}
+.cult-node dl {display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px;margin:6px 0;padding:7px 9px;border-radius:7px;background:#f7f6fb}
+.cult-node dt {font-weight:600}
+.cult-node dd {margin:0}
+.cult-node dt:last-of-type,.cult-node dd:last-child {color:#9e442e}
+.cult-node footer {padding:0;margin:0}
+.cult-node button {background:var(--iris);color:white;min-height:34px;padding:5px 10px;font-size:12px}
+.cult-node button:disabled {background:#efedf4;color:#666177}
+.cult-node.active button {background:#e3f5ee;color:#146855}
+.cult-tree h3 {font-size:14px;margin:14px 2px 7px}
+.cult-tree ul {padding:0;margin:0}
+.cult-tree li,.cult-entry {background:white;padding:9px 11px;margin:5px 0;border-radius:10px}
+.cult-tree li {display:flex;align-items:center;gap:9px;color:#645d75}
+.cult-tree .earned i {background:#ffe7b1;color:#87511b}
+.cult-entry small {color:#6c588e}
+.cult-tree button:focus-visible {outline:2px solid #8160c8;outline-offset:1px}
+@media(max-width:760px){
+  #phone-system .cult-switch button,.cult-tree button {min-height:42px}
+  .ph-scroll.cult-tree {padding-inline:8px}
+}
+
+.cult-tree .cult-warn {background:#fff1df;color:#8e361e;border-radius:8px;padding:7px 10px;margin:7px 0}
+
+.cult-tree .cult-entry.cult-focus {box-shadow:inset 3px 0 var(--iris);background:var(--tint)}

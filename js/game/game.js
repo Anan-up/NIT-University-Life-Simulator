@@ -858,6 +858,15 @@
         const out = { reports: [], events: [] };
         if(deltas.money&&NLGG.systems.economy)phoneSys().cardLog(state,act.name,deltas.money);
         else NLGG.systems.collection?.spend(state,deltas.money);
+        // 正常模式不分配流派状态，也不抽取额外随机数。
+        let skill;
+        if(state.cultivation?.enabled){
+          skill=NLGG.systems.cultivation?.onAction(state,cur);
+          if(skill){
+            for(const [k,v] of Object.entries(skill.delta))deltas[k]=Math.round(((deltas[k]||0)+v)*1000)/1000;
+            pushLog(state,{kind:'info',text:'【'+skill.title+'】'+skill.result+' '+fmtDeltas(skill.delta)});
+          }
+        }
         NLGG.systems.economy?.progress(state,act.id);
         for (let i = 0; i < n; i++) finishSlot(state, out, i===0?act.id:null);
         NLGG.systems.collection?.sync(state,{slot:cur,action:act.id,course,late,events:out.events});
@@ -865,6 +874,7 @@
         return {
           ok: true,
           activity: act,
+          ...(skill?.result?{skill}:{}),
           deltas: deltas,
           attrs: state.attrs,
           late: late,

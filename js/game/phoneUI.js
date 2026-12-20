@@ -48,6 +48,7 @@
     function cfg() { return (NLGG.data && NLGG.data.phone) || { apps: [], groups: [], appsMap: {} }; }
 
     function appOf(id) {
+      if (id==='skills') return {id,name:'流派',color:'#5d4294',soft:'#efe9ff'};
       if (id==='pulse') return {id,name:'校园圈',color:'#12695b',soft:'#deefe9'};
       if (id==='collection') return {id,name:'图鉴',color:'#106757',soft:'#e0f5ea'};
       return (cfg().apps || []).find(function (a) { return a.id === id; }) ||
@@ -135,7 +136,7 @@
       if (!system) $('#hub-debug').open = false;
       NLGG.audioUI?.phonePage(music);
       for (const button of document.querySelectorAll('#phone-nav [data-hub]')) {
-        if (button.dataset.hub === page) button.setAttribute('aria-current', 'page');
+        if (button.dataset.hub === (page==='skills'?'system':page)) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
       }
     }
@@ -500,7 +501,7 @@
         '</div>';
       }).join('');
       return head('表白墙 · 集市') + tabs(boards, tab, 'data-tab') +
-        '<div class="ph-scroll"><div class="ph-posts">' + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
+        '<div class="ph-scroll"><div class="ph-posts">' + (tab==='love'?NLGG.game.cultivationUI.wall(s):'') + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
     }
 
     /* —————————————————— 视图：校园跑 —————————————————— */
@@ -685,7 +686,8 @@
       }
 
       const inbox = view === 'messages' || view === 'unread' || (view === 'app' && appId === 'wechat');
-      showPage(inbox ? 'messages' : view === 'app' || view === 'cursor' ? 'home' : view);
+      showPage(view==='skills'?'skills':inbox ? 'messages' : view === 'app' || view === 'cursor' ? 'home' : view);
+      if(view==='system') $('#cult-hub').innerHTML=NLGG.game.cultivationUI.hub(s);
       if (view === 'music' || view === 'system') return;
       let html = '';
       if (view === 'app') {
@@ -701,6 +703,8 @@
         else if (appId === 'food') html = renderFood(s);
         else if (appId === 'card') html = renderCard(s);
         else html = renderHome(s);
+      } else if (view === 'skills') {
+        html=NLGG.game.cultivationUI.page(s,sub.path);
       } else if (view === 'save') {
         html=head('存档 / 读档')+NLGG.game.ui.savePage();
       } else if (view === 'cursor') {
@@ -722,7 +726,13 @@
 
       const scrollEl = scr.querySelector('.ph-scroll');
       if (scrollEl) {
-        if (view === 'app' && appId === 'wechat' && openGroup) scrollEl.scrollTop = scrollEl.scrollHeight;
+        if (view==='skills' && sub.skillFocus){
+          const target=scrollEl.querySelector(sub.skillFocus);
+          if(target){
+            scrollEl.scrollTop=target.getBoundingClientRect().top-scrollEl.getBoundingClientRect().top-8;
+            target.classList.add('cult-focus');
+          }
+        } else if (view === 'app' && appId === 'wechat' && openGroup) scrollEl.scrollTop = scrollEl.scrollHeight;
         else scrollEl.scrollTop = 0;
       }
       renderBadges();
@@ -748,6 +758,28 @@
       for(const m of p.list(s)){
         if(!m.read && m.goto==='pulse' && (m.kind==='flag')===(tab==='flags'))p.markRead(s,m.id);
       }
+    }
+    function openSkills(s,msg){
+      sub.skillFocus=!msg?null:msg.kind==='achievement'?'[data-cult-medals]':'[data-cult-at="'+Number(msg.at)+'"]';
+      sub.path=NLGG.game.cultivationUI.chosen(s)?.path||'study';
+      view=s.cultivation?'skills':'system';
+      renderScreen();
+    }
+    function onCultivation(e){
+      const btn=e.target.closest('[data-cult-mode],[data-cult-open],[data-cult-return],[data-cult-path],[data-cult-equip]');
+      if(!btn||!isOpen||btn.disabled||!['system','skills'].includes(view))return;
+      const s=S(),sys=NLGG.systems.cultivation, d=btn.dataset;
+      sub.skillFocus=null;
+      if('cultOpen' in d)return openSkills(s);
+      if('cultReturn' in d){view='system';renderScreen();return;}
+      if(d.cultPath){sub.path=d.cultPath;renderScreen();return;}
+      const change='cultMode' in d;
+      const ok=change?sys.setMode(s,d.cultMode==='true'):sys.equip(s,d.cultEquip);
+      if(!ok)return;
+      const saved=NLGG.game.ui.autosave();
+      renderScreen();
+      if(saved && (!saved.ok||!saved.persisted))phToast('当前页已生效，未能写入浏览器存储','err');
+      else phToast(change?(sys.enabled(s)?'邪修割据已开启 · 请装备技能':'已切回正常模式'):'已装备 · '+sys.node(s,d.cultEquip).title,'ok');
     }
     function openApp(id, groupId) {
       const s = S();
@@ -953,6 +985,7 @@
         const m = p.list(s).find(function (x) { return x.id === mid; });
         p.markRead(s, mid);
         saveSoon();
+        if (m?.goto==='skills') {openSkills(s,m);return;}
         if (m?.goto==='pulse') {openApp('pulse',m.kind==='flag'?'flags':'letters');return;}
         if (m?.goto === 'career') { closePhone(); NLGG.game.ui.openCareer(); return; }
         if (m?.goto === 'collection') { closePhone(); NLGG.game.collectionUI.open(); return; }
@@ -982,12 +1015,14 @@
     function init() {
       if (inited) return;
       inited = true;
+      $('#phone-panel').addEventListener('click',onCultivation);
       $('#hub-version').textContent = 'v' + NLGG.meta.version;
       $('#phone-nav').addEventListener('click', event => {
         const tab = event.target.closest('[data-hub]');
         if (!tab) return;
         NLGG.game.ui.resetSavePage();
         view = tab.dataset.hub;
+        if(view==='system')$('#phone-system .ph-scroll').scrollTop=0;
         appId = openGroup = draft = '';
         crash = null;
         renderScreen();

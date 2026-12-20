@@ -1575,7 +1575,7 @@
     goClass: goClass,
     openCareer: openCareer,
     refresh: function (hint) { renderAll(hint==='social'?hint:undefined); },
-    autosave: function () { autosave(); }
+    autosave: function () { return autosave(); }
   };
 
   document.addEventListener('DOMContentLoaded', function () {
