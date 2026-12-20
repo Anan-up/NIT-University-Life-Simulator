@@ -69,12 +69,12 @@
   }
 
   // 可从存档中的事件 ID 还原选项。沿用主线的学期校验与触发记录。
-  function eventById(id) {
+  function eventById(id,college) {
     const m = /^ev_p1_([a-z]+)_t([1-8])$/.exec(id);
     if (!m || !Object.hasOwn(cfg.stories,m[1])) return null;
     const story = m[1], term = Number(m[2]);
-    const [title,desc,a,ar,b,br] = cfg.stories[story];
-    return {id,story,title,desc,type:'chain',grade:Math.ceil(term/2),term,
+    const [title,desc,a,ar,b,br] = N.data.theatre?.practice(story,college) || cfg.stories[story];
+    return {id,story,title,desc,stage:{scene:'实践课现场'},type:'chain',grade:Math.ceil(term/2),term,
       slots:['morning','afternoon'],chance:1,once:true,phone:{app:'wechat',group:'class'},
       choices:[{text:a,effects:{social:2,energy:-2},result:ar},
         {text:b,effects:{mood:2,energy:-2},result:br}]};
@@ -97,7 +97,7 @@
   function eventFor(s,ctx) {
     const a = s.academics;
     if (a?.lastClass?.position !== ctx.position || a.lastClass.kind !== 'practice') return null;
-    return eventById('ev_p1_' + a.story + '_t' + ctx.termIndex);
+    return eventById('ev_p1_' + a.story + '_t' + ctx.termIndex,s.college);
   }
   sys.academics = {generate,ensure,current,attend,eventById,eventFor,eligible,storyDone};
 })(window.NLGG);

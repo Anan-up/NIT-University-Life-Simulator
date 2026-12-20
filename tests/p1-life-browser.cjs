@@ -36,6 +36,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
       E.save('auto');
     });
     await p.goto(url);
+    await click('.stage-more > summary');
     await click('[data-choice="3"]');await click('#s3-modal [data-close]');
     await open();await click('[data-life-go=e_club]');
     assert.equal((await state()).nodeId,'e_club');

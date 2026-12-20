@@ -75,9 +75,9 @@
 
       list: function () { return cfg && cfg.list ? cfg.list.slice() : []; },
 
-      get: function (id) {
+      get: function (id,college) {
         if (!cfg || !cfg.list) return null;
-        const ev = cfg.list.find(function (e) { return e.id === id; }) || NLGG.systems.academics?.eventById(id) || null;
+        const ev = cfg.list.find(function (e) { return e.id === id; }) || NLGG.systems.academics?.eventById(id,college) || null;
         if (!ev) return null;
         // 旧版五个选项保留原索引，教资追加在末尾。
         const start = ev.choices.findIndex(ch => ch.options);
@@ -506,7 +506,7 @@
       resolve: function (eventId, index, state, ctx) {
         if (!cfg) return { ok: false, reason: '事件系统尚未初始化' };
         if (!state) return { ok: false, reason: '缺少运行档案' };
-        const ev = this.get(eventId);
+        const ev = this.get(eventId,state.college);
         if (!ev) return { ok: false, reason: '事件不存在：' + eventId };
         this.ensureState(state);
 
@@ -525,7 +525,8 @@
         }
         const base = ev.choices && ev.choices[index];
         const adjusted=NLGG.systems.life?.choice(ev,base,state)||base;
-        const ch=NLGG.systems.economy?.choice(state,ev,adjusted)||adjusted;
+        const personal=NLGG.systems.economy?.choice(state,ev,adjusted)||adjusted;
+        const ch=NLGG.data.theatre?.choice(ev,personal,ctx)||personal;
         if (!ch) return { ok: false, reason: '选项不存在：' + index };
         const reason = this.choiceReason(ch, state, ctx);
         if (reason) return { ok: false, reason: reason };

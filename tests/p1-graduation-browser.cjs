@@ -41,6 +41,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
       E.save('auto');
     });
     await p.goto(url);
+    await click('.stage-more > summary');await click('.stage-extra > summary');
     await click('[data-choice="5"]');
     await click('#s3-modal [data-close]');
     assert.equal((await state()).plan,'teacher');

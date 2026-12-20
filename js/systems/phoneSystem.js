@@ -388,7 +388,7 @@
       });
     }
 
-    function pickCourse(state, courseId) {
+    function pickCourse(state, courseId, timedHit=false) {
       const phone = ensure(state);
       const c = courseById(courseId);
       if (!phone || !c) return { ok: false, msg: '课程不存在' };
@@ -405,7 +405,7 @@
       phone.courses.attempts++;
 
       const r = rng(state, 'pick|' + courseId + '|' + key + '|' + phone.courses.attempts)();
-      const crash = r < (c.hot ? 0.55 : 0.28);
+      const crash = r < (c.hot ? 0.55 : 0.28) * (timedHit ? 0.5 : 1);
 
       if (crash) {
         phone.courses.crash++;

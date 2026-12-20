@@ -1,0 +1,62 @@
+/* 校园小剧场 */
+.stage-frame {
+  display:flex; align-items:flex-start; gap:10px; margin:10px 0 14px;
+  padding:13px 14px; border-radius:12px; color:#155f5b; font-size:12px;
+  background:linear-gradient(110deg,#e3f5ef,#f1f8fc);
+}
+.stage-frame .s4-npc-avatar {flex:none;box-shadow:0 0 0 2px white}
+.stage-frame .s4-ev-desc {font-size:14px;line-height:1.7;color:#203849;margin:4px 0 0;padding:0;border:0;background:none}
+#s3-modal-body .s4-ev-choices[hidden], #phone-screen .stage-opt[hidden] {display:none!important}
+.s4-ev-choices {counter-reset:letter}
+.s4-ev-choices button.s4-choice {position:relative;padding-left:46px;min-height:48px;counter-increment:letter}
+.s4-ev-choices button.s4-choice::before {
+  content:counter(letter,upper-alpha);position:absolute;top:50%;transform:translateY(-50%);left:10px;
+  font:700 12px/25px system-ui;text-align:center;color:#176665;background:#e7f5f0;width:25px;border-radius:8px
+}
+.s4-ev-choices button.s4-choice:hover:not(:disabled) {background:#f4fbf9;border-color:#54ab98}
+.s4-ev-choices .s4-choice-text {font-size:13px}
+.s4-ev-choices .s4-choice-meta,.s4-ev-effects .s4-ev-pill {font-size:11.5px}
+.stage-more summary.s4-choice {display:list-item;list-style-position:inside;font-weight:600;color:#24526a;font-size:13px}
+.stage-more details,.stage-more button {margin-top:6px}
+.stage-aside,.stage-hint {margin:7px 0 0;font-weight:600;line-height:1.6}
+.stage-hint {background:#fff6dc;border-radius:7px;padding:6px 10px;color:#805107}
+.stage-post {border-left:3px solid #45b39b}
+@media(prefers-reduced-motion:no-preference) {
+  .s4-ev-effects .s4-ev-pill {animation:stage-rise .62s both}
+  .s4-ev-effects .s4-ev-pill:nth-child(even){animation-delay:.09s}
+  @keyframes stage-rise {from{opacity:0;transform:translateY(14px)} 60%{transform:translateY(-4px)}to{opacity:1;transform:none}}
+}
+.nit-mini,.mini-feedback {background:#172f46;color:#f2f8ff;padding:10px 13px;border-radius:13px;margin:10px 0 12px;font-size:13px;text-align:left;line-height:1.55;min-width:0}
+.mini-head {display:flex;align-items:center;gap:6px}
+.mini-head b {margin-right:auto}
+.mini-head time {font-size:13px;font-variant-numeric:tabular-nums;color:#8af3d4}
+.nit-mini small {display:block;margin-top:5px;color:#c5d7e6;font-size:12px}
+.nit-mini button {
+  touch-action:manipulation;min-height:40px;border:1px solid #668096;color:white;
+  background:#2c4862;border-radius:9px;font:inherit;font-weight:600;padding:6px 12px
+}
+.nit-mini button:focus-visible {outline:2px solid #ffda79;outline-offset:2px}
+.nit-mini [data-mini=skip] {background:none;border-color:transparent;padding:5px;color:#e2ecf8}
+.mini-time,.mini-slider {height:4px;background:#426079;position:relative;border-radius:5px;margin:7px 0}
+.mini-time i {display:block;transform-origin:left;height:100%;background:#8fe7d3;border-radius:inherit}
+.mini-slider {height:12px;margin:14px 3px}
+.mini-slider::before {content:"";position:absolute;left:36.25%;width:30%;height:100%;border-radius:4px;background:#41db99}
+.mini-slider i {position:absolute;width:6px;height:20px;border-radius:5px;top:-4px;margin-left:-3px;background:#fff;box-shadow:0 0 0 2px #142d45}
+.mini-prompt {padding:6px 0 10px;text-align:center;font-size:14px}
+.mini-play {display:flex;gap:7px;flex-wrap:wrap}
+.mini-play button {flex:1 1 110px;min-height:46px}
+.nit-mini [data-mini=start],.nit-mini button.lit {background:#8df3cc;color:#103c36;border-color:#8df3cc}
+.mini-feedback {background:#eef2f8;color:#354b62}
+.mini-feedback.win {color:#146249;background:#dcf7eb}
+.mini-feedback.lose {color:#8d4026;background:#fff0e3}
+#phone-screen .stage-opt {display:block;width:100%;margin-top:6px;white-space:normal;font-size:12px;min-height:42px;background:#e0f6ee;color:#145949;border:1px solid #b9e5da}
+#phone-screen .nit-mini {padding:9px;margin:8px 0}
+#phone-screen .mini-play button {width:100%}
+@media(max-width:480px){
+  .stage-frame {padding:10px;gap:8px}
+  .stage-frame .s4-ev-desc,.mini-prompt {font-size:13px}
+  .nit-mini {padding:8px 10px}
+  .nit-mini button {padding:7px 9px;min-height:44px}
+  .nit-mini[data-game=food] .mini-play {flex-direction:column}
+  .nit-mini[data-game=food] .mini-play button {flex:auto}
+}

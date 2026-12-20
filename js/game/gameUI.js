@@ -719,7 +719,7 @@
   function showEventModal(pending) {
     if (!pending) return;
     const es = NLGG.systems.event;
-    const ev = es.get(pending.eventId);
+    const ev = es.get(pending.eventId,current.college);
     if (!ev) {
       // 极端情况：事件配置不存在，直接清掉挂起状态避免卡死
       current.pendingEvent = null;
@@ -733,20 +733,26 @@
       (ctx.weekIndex != null ? (' · 第' + ctx.weekIndex + '周') : '') +
       (ctx.slot === 'weekend' ? ' · 周末' : (ctx.slot ? (' · ' + (SLOT_LABELS[ctx.slot] || ctx.slot)) : ''));
 
-    let html = '<div class="s3m-kicker">事件 · ' + esc(when) + '</div>' +
+    const course=ev.story && NLGG.data.academics.subjects[current.major]?.[2];
+    let html = '<div class="s3m-kicker">校园小剧场 · ' + esc(when) + '</div>' +
       '<div class="s3m-title">' + esc(ev.title) + '</div>' +
       '<div class="s4-ev-badges">' +
         '<span class="s4-ev-badge is-' + esc(ev.type) + '">' + esc(typeMeta.name) + '</span>' +
         (npc ? '<span class="s4-ev-badge is-npc">' + esc(npc.name) + ' · ' + esc(npc.role) + '</span>' : '') +
         (pending.forced ? '<span class="s4-ev-badge is-forced">周末补触发</span>' : '') +
       '</div>' +
-      '<p class="s4-ev-desc">' + esc(ev.desc) + '</p>' +
+      '<div class="stage-frame">' +
+        (npc ? NLGG.portraits.npc(npc) : '') +
+        '<div><b>' + esc(ev.stage?.scene || typeMeta.name) + (course?' · '+esc(course):'') + '</b>' +
+        '<p class="s4-ev-desc">' + esc(ev.desc) + '</p></div></div>' +
+      (ev.stage?.micro ? '<div class="mini-host"></div>' : '') +
       '<div class="s4-ev-choices">';
 
     ev.choices.forEach(function (ch, i) {
-      if (ev.more && !['ev_g3_branch','ev_g1_club_fair'].includes(ev.id) && i === ev.more.start) {
-        html += '<details><summary class="s4-choice" style="display:list-item;cursor:pointer">' +
-          esc(ev.more.text) + ' ▾</summary>';
+      if (ev.more && i === ev.more.start) {
+        html += '<details class="stage-more"><summary class="s4-choice">' + esc(ev.more.text) + '</summary>';
+      } else if (ev.more && i === ev.more.start+2) {
+        html += '<details class="stage-extra"><summary class="s4-choice">暂不决定，或备考教资</summary>';
       }
       const reason = es.choiceReason(ch, current, ctx);
       const adjusted=NLGG.systems.life.choice(ev,ch,current);
@@ -757,15 +763,18 @@
         (reason ? '<span class="s4-choice-reason">' + esc(reason) + '</span>' : '') +
       '</button>';
     });
-    if (ev.more && !['ev_g3_branch','ev_g1_club_fair'].includes(ev.id)) html += '</details>';
+    if (ev.more && ev.choices.length>ev.more.start+2) html += '</details>';
+    if (ev.more) html += '</details>';
     html += '</div>';
     showModal(html, { locked: true });
 
     const body = $('#s3-modal-body');
     if (!body) return;
+    NLGG.game.micro?.eventGame(body,ev,pending,autosave);
     body.querySelectorAll('[data-choice]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        if (btn.disabled) return;
+        if (btn.disabled || btn.closest('.s4-ev-choices').hidden ||
+            NLGG.game.engine.pendingEvent() !== pending) return;
         const idx = parseInt(btn.getAttribute('data-choice'), 10);
         const res = NLGG.game.engine.resolveEvent(idx);
         if (!res.ok) { toast(res.reason || '选择失败', 'err'); return; }
@@ -796,14 +805,16 @@
       pills.push('<span class="s4-ev-pill is-flag">' + (flText.indexOf('去向') === 0 ? esc(flText) : '标记 ' + esc(flText)) + '</span>');
     });
 
+    const [outcome,...lines] = (res.result||'').split('\n');
     const html = '<div class="s3m-kicker">事件结果 · ' + esc(typeMeta.name) + '</div>' +
       '<div class="s3m-title">' + esc(ev.title || '结果') + '</div>' +
       '<div class="s4-ev-result">' +
         '<span class="s4-ev-choice-line">你的选择：' + esc(res.choice ? res.choice.text : '') + '</span>' +
-        esc(res.result || '') +
+        esc(outcome) + lines.map(line=>'<p class="stage-aside">'+esc(line)+'</p>').join('') +
+        (res.choice?.hint ? '<p class="stage-hint">伏笔 · '+esc(res.choice.hint)+'</p>' : '') +
         (pills.length ? '<div class="s4-ev-effects">' + pills.join('') + '</div>' : '') +
       '</div>' +
-      '<p class="s3m-sub">结果已写入最近动态和手机通知。在「人物志」可查看好感变化。</p>' +
+      '<p class="s3m-sub">已记入最近动态和手机通知。'+(ev.stage?.wall?'表白墙上多了一条匿名投稿。':'在「人物志」可查看好感变化。')+'</p>' +
       '<div class="s3m-actions">' +
         ((res.ended || current.ended)
           ? '<button class="btn primary" type="button" data-show-ending>查看毕业结局</button>'

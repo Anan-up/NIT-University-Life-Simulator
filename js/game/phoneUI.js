@@ -161,6 +161,7 @@
     }
 
     function closePhone() {
+      $('#phone-screen .nit-mini')?.dispose?.();
       if (!isOpen) return;
       isOpen = false;
       showPage('home');
@@ -176,6 +177,7 @@
 
     /** 读档 / 重开：收起手机、重置视图、刷新徽标 */
     function onStateReplaced() {
+      $('#phone-screen .nit-mini')?.dispose?.();
       isOpen = false;
       showPage('home');
       const panel = $('#phone-panel');
@@ -390,6 +392,7 @@
           '<div class="ph-progress"><i style="width:' + Math.round(c.taken / c.cap * 100) + '%"></i></div>' +
           '<button class="ph-btn' + (c.selected ? ' is-done' : ' ph-btn-main') + '" type="button" data-act="pick-course" data-id="' + c.id + '"' +
             (c.selected ? ' disabled' : '') + '>' + (c.selected ? '已选上' : '抢课') + '</button>' +
+          (!c.selected && !s.ended && !s.pendingEvent ? '<button class="ph-btn stage-opt" data-act="mini-pick" data-id="'+esc(c.id)+'">卡点抢课 · 命中绿区，拥堵概率减半</button>' : '') +
         '</div>';
       }).join('');
       return html;
@@ -461,6 +464,11 @@
       const p = P();
       const tab = sub.wall || 'love';
       const posts = p.wallPosts(s, tab);
+      // 从既有历史派生，回看或读档不会重复发帖和增加未读。
+      const recaps = tab!=='love' ? '' : (s.eventHistory||[])
+        .filter(e=>NLGG.systems.event.get(e.id)?.stage?.wall).slice(-5).reverse()
+        .map(e=>'<div class="ph-post stage-post"><div class="ph-post-head"><b>匿名投稿 · '+esc(e.title)+
+          '</b><small>'+esc(e.termLabel)+'</small></div><p>'+esc(e.result.split('\n')[1]||e.result)+'</p></div>').join('');
       const boards = (cfg().wallBoards || []).map(function (b) { return { id: b.id, name: b.name }; });
       const cards = posts.map(function (post) {
         let action = '';
@@ -486,7 +494,7 @@
         '</div>';
       }).join('');
       return head('表白墙 · 集市') + tabs(boards, tab, 'data-tab') +
-        '<div class="ph-scroll"><div class="ph-posts">' + cards + '</div></div>';
+        '<div class="ph-scroll"><div class="ph-posts">' + recaps + cards + '</div></div>';
     }
 
     /* —————————————————— 视图：校园跑 —————————————————— */
@@ -513,6 +521,7 @@
           '<button class="ph-btn ph-btn-main" type="button" data-act="run"' + (r.reason || r.ranThisSlot ? ' disabled' : '') + '>' +
             (r.rules.fixed && r.reason==='请先到操场'?'请前往'+esc(point):r.reason || '打卡 +' + r.kmPerRun + ' km') +
           '</button>' +
+          (!r.reason && !r.ranThisSlot && !s.ended && !s.pendingEvent ? '<button class="ph-btn stage-opt" data-act="mini-run">节奏打卡 · 亮灯踩中三拍，心情 +1</button>' : '') +
           '<p class="ph-hint"><b>' + (r.rules.fixed?'今日指定':'今日推荐')+' · '+esc(point)+'</b><br>'+
           (r.rules.fixed?'仅限今日指定操场':'可任选一处橙旗操场')+'，每次用时 ' + r.rules.minutes + ' 分钟，精力 −' + r.rules.energy + '。每天限 ' + r.rules.dailyLimit + ' 次，每周限 ' + r.rules.weeklyLimit + ' 次。周达标体质 +' + r.rules.weekFitness + '，学期达标体质 +' + r.rules.termFitness + '。</p>' +
         '</div>' +
@@ -652,6 +661,7 @@
     /* —————————————————— 渲染入口 —————————————————— */
 
     function renderScreen() {
+      $('#phone-screen .nit-mini')?.dispose?.();
       const s = S();
       const scr = $('#phone-screen');
       if (!scr || !s) return;
@@ -757,7 +767,7 @@
       renderScreen();
     }
 
-    function handleAct(name, el) {
+    function handleAct(name, el, timing) {
       const s = S();
       const p = P();
       if (!s || !p) return;
@@ -771,6 +781,19 @@
         renderScreen();
       };
 
+      if (name==='mini-pick' || name==='mini-run') {
+        if (s.ended || s.pendingEvent || !NLGG.game.micro || $('#phone-screen .nit-mini')) return;
+        const box=document.createElement('div'), run=name==='mini-run';
+        el.after(box);
+        el.hidden=true;
+        $('#phone-screen').querySelectorAll('[data-act]').forEach(b=>b.disabled=true);
+        NLGG.game.micro.mount(box,run?'beat':'pick',{phone:true,done(result){
+          if (!isOpen || S()!==s || !box.isConnected) return;
+          if (result==='skip' || s.ended || s.pendingEvent) {renderScreen();return;}
+          handleAct(run?'run':'pick-course',el,result);
+        }});
+        return;
+      }
       if (name === 'attend-course') return NLGG.game.ui.goClass();
       if (name === 'edu-day') {
         sub.eduDay = parseInt(el.getAttribute('data-day'), 10) || 0;
@@ -780,15 +803,19 @@
       if (name === 'pick-course' || name === 'retry-pick') {
         const cid = name === 'retry-pick' ? (crash && crash.courseId) : id;
         if (!cid) return;
-        const res = p.pickCourse(s, cid);
+        const res = p.pickCourse(s, cid, timing==='win');
         if (res.crash) {
           const c = p.coursesOf(s).find(function (x) { return x.id === cid; });
           crash = { courseId: cid, name: c ? c.name : cid };
         } else {
           crash = null;
         }
+        if (timing && (res.ok || res.crash)) {
+          res.msg=(timing==='win'?'命中 · 拥堵概率减半。':'失手 · 按普通概率抢课。')+res.msg;
+          NLGG.game.engine.recordUpdate(res.msg);
+        }
         phToast(res.msg || '', res.ok ? 'ok' : 'err');
-        if (res.ok) saveSoon();
+        if (res.ok || res.crash) saveSoon();
         renderScreen();
         return;
       }
@@ -802,7 +829,21 @@
       }
       if (name === 'buy') { ok(p.buyPost(s, id), true); return; }
       if (name === 'claim') { ok(p.claimPost(s, id), true); return; }
-      if (name === 'run') { ok(p.runCheckin(s), true); return; }
+      if (name === 'run') {
+        const res=p.runCheckin(s);
+        if(timing && res.ok){
+          let feedback='失拍 · 照常打卡，无额外奖励。';
+          if(timing==='win'){
+            const bonus=NLGG.systems.settlement.applyDeltas(s.attrs,{mood:1});
+            s.attrs=bonus.attrs;
+            feedback='合拍 · '+(bonus.deltas.mood?'心情 +1。':'心情已满。');
+          }
+          res.msg=feedback+res.msg;
+          NLGG.game.engine.recordUpdate(res.msg);
+        }
+        ok(res,true);
+        return;
+      }
       if (name === 'order-canteen') {
         ok(p.orderFood(s, { kind: 'canteen', shopId: el.getAttribute('data-shop'), dishId: el.getAttribute('data-dish') }), true);
         return;
