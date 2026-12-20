@@ -218,7 +218,7 @@
       ctx.restore();
     }
 
-    function drawWeather(w) {
+    function drawWeather(w,slot) {
       ctx.save();
       if (w.night) {
         const h = campus.hotspotOf(playerNodeId);
@@ -228,6 +228,20 @@
         shade.addColorStop(1,'rgba(9,19,57,.62)');
         ctx.fillStyle = shade;
         ctx.fillRect(0,0,W,H);
+      }
+      if(w.night){
+        // 只在底图上点灯，楼名、标记与路径稍后绘制。
+        for(const id of ['se_lib','nw_club','se_center','se_gate','se_teach14','d22','d17','d6']){
+          const anchor=campus.hotspotOf(id)?.anchor;
+          if(!anchor)continue;
+          const [x,y]=anchor,glow=ctx.createRadialGradient(x,y,1,x,y,74);
+          glow.addColorStop(0,'rgba(255,226,132,.65)');glow.addColorStop(1,'rgba(255,203,98,0)');
+          ctx.fillStyle=glow;ctx.fillRect(x-74,y-74,148,148);
+        }
+      }else if(!w.rain&&slot==='morning'){
+        const wash=ctx.createLinearGradient(0,0,W,H);
+        wash.addColorStop(0,'rgba(255,223,142,.24)');wash.addColorStop(1,'rgba(255,249,221,0)');
+        ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);
       }
       if (w.rain) {
         ctx.fillStyle = 'rgba(45,86,136,.26)';
@@ -270,7 +284,7 @@
       }
       campus.drawBackdrop(ctx,view.bounds||calibrate);
       const s = NLGG.systems.mobility && NLGG.game.engine.state();
-      if (s) drawWeather(NLGG.systems.mobility.weather(s));
+      if (s) drawWeather(NLGG.systems.mobility.weather(s),s.slotKey);
       drawRealRoute();
       drawRealHotspots();
       if(s&&!calibrate){

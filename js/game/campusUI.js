@@ -48,6 +48,34 @@
         add('event',nodeId,'本时段可能遇到事件');
     }
   }
+  let bubble=null,floatTimer;
+  function floatNote(text){
+    const wrap=document.querySelector('.canvas-wrap');
+    if(!wrap)return;
+    clearTimeout(floatTimer);
+    wrap.querySelector('.pulse-float')?.remove();
+    const el=document.createElement('div');
+    el.className='pulse-float';el.setAttribute('role','status');
+    el.textContent=text;wrap.append(el);
+    play(el,[{opacity:0,translate:'0 10px'},{opacity:1,offset:.18},{opacity:1,offset:.8},{opacity:0,translate:'0 -9px'}],2300);
+    floatTimer=setTimeout(()=>el.remove(),2350);
+  }
+  function drawBubble(ctx,boxes,x,y,left,top,w,h){
+    const title=bubble.title;
+    ctx.save();
+    ctx.font='bold 12px "Microsoft YaHei",sans-serif';
+    const r=ctx.measureText(title).width/2+11;
+    for(const dy of [-34,34,-62,62,-90,90]){
+      const px=Math.max(left+r+3,Math.min(x,left+w-r-3)),py=y+dy;
+      if(py<top+15||py>top+h-15||boxes.some(([bx,by,bw,bh])=>Math.abs(px-bx)<bw+r+1&&Math.abs(py-by)<bh+13))continue;
+      ctx.strokeStyle='#155e57';ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y+Math.sign(dy)*10);ctx.stroke();
+      ctx.fillStyle='#fffdf1';ctx.beginPath();ctx.roundRect(px-r,py-12,2*r,24,10);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#124842';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(title,px,py);
+      break;
+    }
+    ctx.restore();
+  }
   function sync(s,run){
     const c=N.game.engine.context(),pins=new Map();
     function add(kind,id,label){
@@ -59,6 +87,19 @@
       if(!labels.includes(label))labels.push(label);
     }
     commute=null;
+    const invite=sys.pulse?.active(s),who=invite&&sys.pulse.details(invite);
+    bubble=null;
+    if(invite){
+      const id=sys.map.getNode(invite.loc)?.id;
+      if(id){
+        // 来信属于发信地点的历史快照，不能追加到实时在场名单。
+        bubble={nodeId:id,name:who.npc.name,title:who.npc.name+' · '+who.script[0]};
+      }
+    }
+    if(previous?.state===s){
+      if(invite&&previous.invite!==invite.at)floatNote(who.npc.name+' 找你 · 手机查看来信');
+      else if(s.termsFinished>previous.terms)floatNote('学期 Flag 已结算 · 去校园圈回看');
+    }else document.querySelector('.pulse-float')?.remove();
     if(!s.ended){
       const lesson=c.scheduledClass;
       if(lesson){
@@ -94,7 +135,7 @@
       if(previous.slot!==s.timeIndex||previous.minute!==s.slotMinutes)pulse(document.getElementById('s3-clock'));
       if(rep&&previous.report!==rep)reveal(document.getElementById('s3-settle'));
     }
-    previous={state:s,slot:s.timeIndex,minute:s.slotMinutes,report:rep};
+    previous={state:s,invite:invite?.at,terms:s.termsFinished,slot:s.timeIndex,minute:s.slotMinutes,report:rep};
   }
   function description(id){
     return markers.filter(m=>m.nodeId===id&&!hidden.has(m.kind)).flatMap(m=>m.labels).join(' · ');
@@ -126,7 +167,8 @@
     const boxes=painted.map(b=>[b.x*k,b.y*k,b.w*k/2,b.h*k/2]);
     const me=campus.anchorOf(player);
     if(me)boxes.push([me[0]*k,me[1]*k,11,11]);
-    for(const {kind,nodeId} of markers){
+    let anchor;
+    for(const {kind,nodeId,labels} of markers){
       if(hidden.has(kind))continue;
       const h=campus.hotspotOf(nodeId);
       if(!h)continue;
@@ -141,6 +183,7 @@
           x=px;y=py;break search;
         }
       }
+      if(kind==='npc'&&bubble?.nodeId===nodeId&&labels.includes(bubble.name))anchor=[x,y];
       boxes.push([x,y,r,r]);
       ctx.save();
       const color=styles[kind][1];
@@ -152,6 +195,7 @@
       ctx.scale(r/16,r/16);ctx.translate(-12,-12);ctx.lineWidth=2.6;ctx.stroke(icons[kind]);
       ctx.restore();
     }
+    if(anchor && !route)drawBubble(ctx,boxes,...anchor,left,top,width,height);
     ctx.restore();
   }
 

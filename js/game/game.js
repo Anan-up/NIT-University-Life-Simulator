@@ -281,6 +281,7 @@
       s.dayLabel = slot.dayLabel;
       s.slotKey = slot.slot;
       NLGG.systems.academics?.ensure(s);
+      NLGG.systems.pulse?.ensure(s);
       if (NLGG.systems.mobility) {
         NLGG.systems.mobility.syncWeather(s);
         // 主循环切学期即清零，无需等待手机界面第一次渲染。
@@ -300,7 +301,7 @@
      * @param {object} s
      * @param {{reports: object[], events: object[]}} out 收集本次产生的报告与事件
      */
-    function finishSlot(s, out) {
+    function finishSlot(s, out, actionId) {
       const t = time();
       const cur = t.now();
       if (!cur) return;
@@ -309,10 +310,13 @@
 
       // 0) 阶段4：槽结束前判定事件（属性已落账、迟到次数已更新）
       triggerEventForSlot(s, cur, out);
+      const pulse=NLGG.systems.pulse;
+      pulse?.slot(s,cur,actionId,!!out.events.length);
 
       // 1) 工作日晚上结束 → 日结
       if (cur.kind === 'action' && cur.slot === 'evening') {
         const rep = settlement().settleDay(s, cur);
+        pulse?.paper(s,cur,rep);
         out.reports.push(rep);
         addReport(s, rep);
         pushLog(s, { kind: 'day', text: '【日结】' + rep.lines.join('；') });
@@ -327,6 +331,7 @@
         const low=NLGG.systems.economy?.closeMonth(s,cur);
         const repW = settlement().settleWeek(s, cur);
         NLGG.systems.economy?.week(s,repW);
+        pulse?.paper(s,cur,repW);
         if(low)repW.lines.unshift(low);
         if (run) repW.lines.splice(1, 0, '校园跑 ' + run.weekCount + '/' + run.weekTarget + ' 次' +
           (run.weekCount >= run.weekTarget ? '（已达标）' : '（未达标）') +
@@ -342,6 +347,7 @@
         const classes=s.termStats.classes;
         const repT = settlement().settleTerm(s, cur);
         NLGG.systems.economy?.term(s,classes,repT);
+        pulse?.settle(s,repT);
         NLGG.systems.challenge?.check(s,cur);
         out.reports.push(repT);
         addReport(s, repT);
@@ -462,6 +468,7 @@
         } else {
           syncFromSlot(state);
         }
+        NLGG.systems.pulse?.ensure(state);
         NLGG.systems.collection?.init(state);
         inited = true;
         return state;
@@ -705,6 +712,7 @@
         state.pendingEvent = null;
         pushEventLog(state, res, p.forced);
         phoneSys()?.onEventResolved?.(state, res.record);
+        NLGG.systems.pulse?.resolved(state,res.record);
         applyEventFollowups(state, res, p.ctx);
 
         const reports = [];
@@ -851,7 +859,7 @@
         if(deltas.money&&NLGG.systems.economy)phoneSys().cardLog(state,act.name,deltas.money);
         else NLGG.systems.collection?.spend(state,deltas.money);
         NLGG.systems.economy?.progress(state,act.id);
-        for (let i = 0; i < n; i++) finishSlot(state, out);
+        for (let i = 0; i < n; i++) finishSlot(state, out, i===0?act.id:null);
         NLGG.systems.collection?.sync(state,{slot:cur,action:act.id,course,late,events:out.events});
 
         return {

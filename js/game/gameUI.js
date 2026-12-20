@@ -1609,7 +1609,7 @@
   NLGG.game.ui = {
     goClass: goClass,
     openCareer: openCareer,
-    refresh: function () { renderAll(); },
+    refresh: function (hint) { renderAll(hint==='social'?hint:undefined); },
     autosave: function () { autosave(); }
   };
 

@@ -917,11 +917,11 @@
       group.unread=Math.min(GROUP_MAX,(group.unread||0)+1);
     }
 
-    function postGroup(state,gid,from,text) {
+    function postGroup(state,gid,from,text,destination='wechat') {
       const g=groupMeta(gid);
       if(!g)return;
       appendChat(state,gid,from,text);
-      return push(state,{app:'wechat',group:gid,goto:'wechat',title:groupName(state,g),text,kind:'notice'});
+      return push(state,{app:'wechat',group:gid,goto:destination,title:groupName(state,g),text,kind:'notice'});
     }
 
     /** 事件触发 → 推送到手机（辅导员通知/事件提醒），由 game.js 调用 */

@@ -48,6 +48,7 @@
     function cfg() { return (NLGG.data && NLGG.data.phone) || { apps: [], groups: [], appsMap: {} }; }
 
     function appOf(id) {
+      if (id==='pulse') return {id,name:'校园圈',color:'#12695b',soft:'#deefe9'};
       if (id==='collection') return {id,name:'图鉴',color:'#106757',soft:'#e0f5ea'};
       return (cfg().apps || []).find(function (a) { return a.id === id; }) ||
         { id: id, name: id, icon: '?', color: '#64748b', soft: '#f8fafc', sub: '' };
@@ -254,6 +255,7 @@
           '</div>' +
           '<button class="ph-pill' + (total ? ' is-alert' : '') + '" type="button" data-view="messages">未读 ' + total + '</button>' +
         '</div>' +
+        NLGG.game.pulseUI.shortcut(s) +
         '<div class="ph-apps">' + apps +
         '<button class="ph-app" type="button" data-open-app="collection" style="--c:#106757;--soft:#e0f5ea">'+
         '<span class="ph-app-icon">册</span><span class="ph-app-name">图鉴</span><span class="ph-app-sub">收藏大厅</span>'+
@@ -440,6 +442,9 @@
           '<span class="ph-bubble-time">' + esc(m.atLabel || '') + '</span>' +
         '</div>';
       }).join('');
+      const invite=NLGG.systems.pulse.active(s);
+      const link=invite && NLGG.systems.pulse.details(invite).group===openGroup?
+        '<button class="ph-quick" data-open-app="pulse">去校园圈回复 →</button>':'';
       const quicks = (meta.replies || []).map(function (t) {
         return '<button class="ph-quick" type="button" data-quick="' + esc(t) + '">' + esc(t) + '</button>';
       }).join('');
@@ -450,7 +455,7 @@
         '</div>' +
         '<div class="ph-scroll ph-chat-scroll"><div class="ph-bubbles">' + bubbles + '</div></div>' +
         '<div class="ph-composer">' +
-          '<div class="ph-quicks">' + quicks + '</div>' +
+          '<div class="ph-quicks">' + link + quicks + '</div>' +
           '<div class="ph-send-row">' +
             '<input id="phone-chat-input" type="text" maxlength="60" placeholder="说点什么…" value="' + esc(draft) + '" autocomplete="off">' +
             '<button class="ph-btn ph-send" type="button" data-send-chat>发送</button>' +
@@ -494,7 +499,7 @@
         '</div>';
       }).join('');
       return head('表白墙 · 集市') + tabs(boards, tab, 'data-tab') +
-        '<div class="ph-scroll"><div class="ph-posts">' + recaps + cards + '</div></div>';
+        '<div class="ph-scroll"><div class="ph-posts">' + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
     }
 
     /* —————————————————— 视图：校园跑 —————————————————— */
@@ -683,7 +688,12 @@
       if (view === 'music' || view === 'system') return;
       let html = '';
       if (view === 'app') {
-        if (appId === 'edu') html = renderEdu(s);
+        if (appId==='pulse') {
+          const tab=sub.pulse;
+          html=head('NIT 校园圈')+tabs([{id:'letters',name:'来信'},{id:'flags',name:'Flag'},
+            {id:'daily',name:'日报'},{id:'weekly',name:'周报'}],tab,'data-tab')+NLGG.game.pulseUI.render(s,tab);
+        }
+        else if (appId === 'edu') html = renderEdu(s);
         else if (appId === 'wechat') html = openGroup ? renderChat(s) : renderWechat(s);
         else if (appId === 'wall') html = renderWall(s);
         else if (appId === 'run') html = renderRun(s);
@@ -729,6 +739,13 @@
 
     /* —————————————————— 交互 —————————————————— */
 
+    function readPulse(s,tab){
+      if(tab!=='flags'&&tab!=='letters')return;
+      const p=P();
+      for(const m of p.list(s)){
+        if(!m.read && m.goto==='pulse' && (m.kind==='flag')===(tab==='flags'))p.markRead(s,m.id);
+      }
+    }
     function openApp(id, groupId) {
       const s = S();
       if (!s || !id) return;
@@ -736,6 +753,14 @@
       if(id==='collection'){
         NLGG.game.collectionUI.open('hall');
         if(!isOpen && p.markAppRead(s,id))saveSoon();
+        return;
+      }
+      if(id==='pulse'){
+        view='app';appId=id;openGroup='';
+        sub.pulse=groupId==='flags'||groupId==='letters'?groupId:NLGG.systems.pulse.active(s)?'letters':s.ended?'weekly':'flags';
+        readPulse(s,sub.pulse);
+        saveSoon();
+        renderScreen();
         return;
       }
       if (p.isUnlocked && !p.isUnlocked(s, id)) { phToast('这个 App 还没解锁', 'err'); return; }
@@ -781,6 +806,15 @@
         renderScreen();
       };
 
+      if(name==='pulse-reply'){
+        const answer=NLGG.systems.pulse.reply(s,Number(id),Number(el.dataset.index));
+        if(!answer){renderScreen();return;}
+        NLGG.game.ui.refresh('social');
+        phToast(answer.gain,'ok');
+        saveSoon();
+        renderScreen();
+        return;
+      }
       if (name==='mini-pick' || name==='mini-run') {
         if (s.ended || s.pendingEvent || !NLGG.game.micro || $('#phone-screen .nit-mini')) return;
         const box=document.createElement('div'), run=name==='mini-run';
@@ -909,6 +943,7 @@
         const m = p.list(s).find(function (x) { return x.id === mid; });
         p.markRead(s, mid);
         saveSoon();
+        if (m?.goto==='pulse') {openApp('pulse',m.kind==='flag'?'flags':'letters');return;}
         if (m?.goto === 'career') { closePhone(); NLGG.game.ui.openCareer(); return; }
         if (m?.goto === 'collection') { closePhone(); NLGG.game.collectionUI.open(); return; }
         if (m && m.goto) openApp(m.goto, m.group || '');
@@ -917,6 +952,7 @@
       }
       if (el.hasAttribute('data-tab')) {
         sub[appId] = el.getAttribute('data-tab');
+        if(appId==='pulse'){readPulse(s,sub.pulse);saveSoon();}
         renderScreen();
         return;
       }
