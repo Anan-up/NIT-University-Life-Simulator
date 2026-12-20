@@ -35,7 +35,12 @@
     const w=s.cultivation.war??={version:1,home,allegiance:home,spy:false,route:'trade',power:3,
       owners:Object.fromEntries(Object.entries(posts).map(([id,p])=>[id,p.owner])),
       ready:{},feed:[],reports:[],lastWeek:'',captures:0};
-    if(w.schoolWeek!==week(s))plan(s);
+    if(w.schoolWeek!==week(s)){
+      // 关闭模式跨过了周末，不能把上周未结算的挑拨带到本周。
+      delete w.dispute;
+      delete w.shiftSettled;
+      plan(s);
+    }
     if(w.proxy!=null&&w.proxy!==s.timeIndex)delete w.proxy;
     return w;
   }
@@ -53,9 +58,9 @@
   function grid(s,base){
     const w=s.cultivation?.war,d=w?.shift;
     if(!base||s.ended||d==null||w.schoolWeek!==week(s)||!base[d]?.[1]||base[d][0])return base;
-    // 已经上过的调课在当天保留，避免关模式后同一课程再点名一次。
-    if(!enabled(s)&&!(d===s.dayIndex&&s.slotKey!=='morning'&&s.academics.lastClass?.courseId===base[d][1].id&&
-        s.timeIndex-s.academics.lastClass.position<=2))return base;
+    // 早八一旦结算，缺勤与到课都只点名一次。旧档用到课记录兜底。
+    if(!enabled(s)&&!(d===s.dayIndex&&s.slotKey!=='morning'&&(w.shiftSettled||
+        (s.academics.lastClass?.courseId===base[d][1].id&&s.timeIndex-s.academics.lastClass.position<=2))))return base;
     const rows=base.slice();
     rows[d]=[{...base[d][1],slot:'morning',type:'势力早八 · '+base[d][1].type},null,base[d][2]];
     return rows;
@@ -65,11 +70,16 @@
       const w=ensure(s);
       if(live(s)){
         // 正常模式已经过了当天上午，不能再把未上的下午课挪进过去。
-        if(w.shift===s.dayIndex&&s.slotKey!=='morning'&&s.academics.lastClass?.position!==s.timeIndex-1)w.shift=null;
+        if(!w.shiftSettled&&w.shift===s.dayIndex&&s.slotKey!=='morning'&&s.academics.lastClass?.position!==s.timeIndex-1)w.shift=null;
         plan(s);
       }
     }
-    else if(s.cultivation?.war)delete data(s).proxy;
+    else if(s.cultivation?.war){
+      const w=data(s);
+      if(w.shift!=null&&w.shift===s.dayIndex&&s.slotKey!=='morning')w.shiftSettled=true;
+      delete w.proxy;
+      delete w.viaCampus;
+    }
   }
   function canProxy(s){
     if(!live(s)||left(s,'proxy'))return false;
@@ -104,13 +114,15 @@
       if(left(s,'diplomacy'))return null;
       if(op==='join'||op==='spy'){
         if(!Object.hasOwn(teams,target)||['nw','se','e'].includes(target)||w.allegiance!==w.home)return null;
+        delete w.lastFlag; // 反水只能带回本次投靠后亲自插过的旗。
         w.spy=op==='spy';w.allegiance=target;
         msg=(w.spy?'潜入':'投靠')+teams[target].name+'，插旗归'+teams[side(w)].name+'。';
       }else if(op==='defect'){
         if(w.allegiance===w.home)return null;
         const prev=w.allegiance;
-        w.allegiance=w.home;w.spy=false;
-        const flip=w.lastFlag&&w.owners[w.lastFlag]===prev;
+        w.allegiance=w.home;
+        const flip=!w.spy&&w.lastFlag&&w.owners[w.lastFlag]===prev;
+        w.spy=false;
         if(flip)w.owners[w.lastFlag]=w.home;
         msg='反水回到'+teams[w.home].name+(flip?'，带回'+place(w.lastFlag):'')+'。';
       }else if(op==='provoke'){
@@ -136,15 +148,15 @@
     if(!live(s))return q;
     const w=data(s),allied=id=>friendly(w,w.owners[id]),notes=[];
     let minutes=0;
-    if(q.to==='e_gate'&&!allied('e_gate')){
-      if(s.phone.card.lost||s.attrs.money<q.fare+2||s.challenge?.id==='frugal'||w.detour){
-        minutes+=4;notes.push('大门限行，绕行 +4 分');
-      }else{q.fare+=2;notes.push('大门过路费 ¥2');}
-    }
     if(q.mode==='bus'&&q.crossCampus){
       const station=[q.fromCampus,q.toCampus].includes('nw')?'link_nw_se':'link_se_e';
       if(allied(station)){q.fare=Math.max(0,q.fare-1);notes.push('抢座成功，票价减 ¥1');}
       else{minutes+=3;notes.push('抢座落败 +3 分');}
+    }
+    if(q.to==='e_gate'&&!allied('e_gate')){
+      if(s.phone.card.lost||s.attrs.money<q.fare+2||s.challenge?.id==='frugal'||w.detour){
+        minutes+=4;notes.push('大门限行，绕行 +4 分');
+      }else{q.fare+=2;notes.push('大门过路费 ¥2');}
     }
     if(['bike','ebike'].includes(q.mode)&&(q.to==='se_gate'||q.from==='se_gate'||q.crossCampus&&[q.fromCampus,q.toCampus].includes('e'))){
       if(!allied('se_gate')){minutes+=5;notes.push('共享单车帮堵东门 +5 分');}
@@ -157,7 +169,14 @@
     if(!live(s))return;
     const w=data(s),road=move.lastMove.warNote;
     if(road&&cooldown(s,'road'))note(s,'road',road);
-    if(!move.crossCampus||!move.fromCampus||!move.toCampus||move.fromCampus===move.toCampus||!cooldown(s,'trip'))return;
+    // 换乘点没有校区。经一站或多站都只在落地后比较实际起止校区。
+    if(!move.toCampus){
+      if(move.fromCampus)w.viaCampus=move.fromCampus;
+      return;
+    }
+    const origin=move.fromCampus||w.viaCampus;
+    delete w.viaCampus;
+    if(!origin||origin===move.toCampus||!cooldown(s,'trip'))return;
     const dst=teams[move.toCampus].name;
     let text;
     if(w.route==='trade'){

@@ -92,7 +92,7 @@
 
   function eligible(s,ctx,ev) {
     const a = s?.academics, last = a?.lastClass;
-    if (!ctx || !last || a.majorId !== s.major || a.collegeId !== s.college ||
+    if (!ctx || !last || last.proxy || a.majorId !== s.major || a.collegeId !== s.college ||
         a.story !== ev.story || last.position !== ctx.position || last.kind !== 'practice' ||
         last.nodeId !== a.homeNodeId || ctx.nodeId !== last.nodeId) return false;
     return !storyDone(s);
@@ -100,7 +100,7 @@
 
   function eventFor(s,ctx) {
     const a = s.academics;
-    if (a?.lastClass?.position !== ctx.position || a.lastClass.kind !== 'practice') return null;
+    if (a?.lastClass?.position !== ctx.position || a.lastClass.proxy || a.lastClass.kind !== 'practice') return null;
     return eventById('ev_p1_' + a.story + '_t' + ctx.termIndex,s.college);
   }
   sys.academics = {generate,ensure,visibleGrid,current,attend,eventById,eventFor,eligible,storyDone};

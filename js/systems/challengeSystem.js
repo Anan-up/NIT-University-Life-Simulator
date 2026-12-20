@@ -51,7 +51,7 @@
         const last=s.academics.lastClass;
         if(last?.position===cur.position&&last.courseId===lesson.id){
           c.attended++;
-          if(cur.slot==='morning'&&c.crossSlot===cur.position&&!last.late)c.cross++;
+          if(cur.slot==='morning'&&c.crossSlot===cur.position&&!last.proxy&&!last.late)c.cross++;
         }else if(!c.missed)c.missed=lesson.name;
       }
     }

@@ -21,7 +21,7 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
     assert.equal(await p.locator('#sel-challenge option').count(),8);
     await p.selectOption('#sel-college','cs');await p.selectOption('#sel-major','m_cs');
     await click('#btn-random-seed');
-    assert.match(await p.inputValue('#inp-seed'),/^NLG-2026-[A-Z2-9]{4}$/);
+    assert.match(await p.inputValue('#inp-seed'),/^NIT-2026-[A-Z2-9]{4}$/);
     await p.fill('#inp-seed','NLG-2026-TEST');
     await p.selectOption('#sel-fixed','d11');
     await click('#btn-assign');

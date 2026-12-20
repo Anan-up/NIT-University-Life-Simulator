@@ -33,7 +33,7 @@
       recent:unlocked.slice(0,4),rare,rareTotal:cfg.achievements.filter(x=>rareIds.has(x.id)).length};
   }
 
-  const privateSeed=seed=>!/^(?:NLG-2026-[A-Z2-9]{4}|[0-9]{1,6})$/.test(String(seed));
+  const privateSeed=seed=>!/^(?:(?:NIT|NLG)-2026-[A-Z2-9]{4}|[0-9]{1,6})$/.test(String(seed));
   const safeName=s=>String(s).replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'_').slice(0,64);
   function graduation(report,collection,reveal=false){
     const r=report,q=r.challenge,a=r.attrs;

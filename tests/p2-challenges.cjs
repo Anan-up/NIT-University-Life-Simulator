@@ -79,7 +79,7 @@ function play(challengeId,seed='NLG-2026-TEST',reload=false,strategy=challengeId
 }
 
 assert.equal(N.data.challenges.length,7);
-assert.match(N.util.newSeed(),/^NLG-2026-[A-Z2-9]{4}$/);
+assert.match(N.util.newSeed(),/^NIT-2026-[A-Z2-9]{4}$/);
 const fixed='NLG-2026-TEST',other='NLG-2026-ABCD';
 // 模拟期间禁用未播种的随机数；对比玩法数据，不将现实解锁时间和跨局收藏计入随机序列。
 Math.random=()=>{throw Error('游戏流程调用了 Math.random')};
