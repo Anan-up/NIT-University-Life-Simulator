@@ -187,10 +187,11 @@
     note(s,'escort',text,at);
     return text;
   }
+  const proxyRisk=s=>roll(s,'proxy',s.timeIndex)<events.proxy.fail;
   function proxy(s,slot){
     if(!live(s)||data(s).proxy!==slot.position||!canProxy(s)||!cooldown(s,'proxy'))return null;
     delete data(s).proxy;
-    const caught=roll(s,'proxy',slot.position)<events.proxy.fail;
+    const caught=proxyRisk(s);
     const text=caught?'猫学长替课，老师一点名就喵了出来！本节缺勤。':'猫学长替课，爪印签到成功！本节记到课，不加绩点。';
     const delta=change(s,caught?{mood:-4}:{mood:2});
     note(s,'proxy',text);
@@ -237,5 +238,5 @@
     return {version:1,kind,at:s.timeIndex,home:w.home,ally:friendly(w,kind),
       controlled:Object.keys(w.owners).filter(id=>w.owners[id]===kind),owners:{...w.owners}};
   }
-  S.factions={enabled,live,ensure,grid,switchMode,claim,side,left,command,quote,travel,meal,order,proxy,canProxy,weekly,perspective};
+  S.factions={enabled,live,ensure,grid,switchMode,claim,side,left,command,quote,travel,meal,order,proxy,proxyRisk,canProxy,weekly,perspective};
 })(window.NLGG);

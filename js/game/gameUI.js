@@ -106,6 +106,7 @@
     // 阶段5：演示模式（#demo）不写自动存档；自动读档 / 挂起事件 / 已毕业的恢复提示
     suppressAutoSave = !!hashParam('demo');
     if (initial.resumed) {
+      NLGG.game.lensUI?.resume();
       toast('已读取自动存档：' + (current.majorName || '') + ' · ' + current.termLabel, 'ok');
     }
     if (current.ended || current.pendingEvent) {
@@ -1218,6 +1219,7 @@
     renderAll();
     showDefaultBar();
     if (current.lastMove) showArrivedBar(current.lastMove);
+    NLGG.game.lensUI?.resume();
   }
 
   function showRestartConfirm() {

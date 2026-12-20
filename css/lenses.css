@@ -1,0 +1,83 @@
+/* NIT · 手机入口和独立支线画面 */
+.lens-hub{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px;padding:12px;border:1px solid #d4e0e2;border-radius:14px;margin-bottom:12px;background:white}
+.lens-hub small{text-align:right;color:#536879;font-size:11px}
+.lens-hub div,.lens-hub p{grid-column:1/-1}
+.lens-hub div,#lens-dialog nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.lens-hub svg,#lens-dialog svg{width:35px;height:35px;flex:none}
+#phone-system .lens-hub button{display:grid;justify-items:center;border:0;padding:7px 0;border-radius:11px;background:var(--wash);font-size:12px;color:#253649;line-height:1.6}
+#phone-system .lens-hub p{margin:0;line-height:1.6}
+#lens-dialog{background:#f4f6f5;color:#1e3440;position:fixed;inset:0;margin:auto;padding:0;border:0;width:min(966px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 70px #08142444;border-radius:23px;font:14px/1.55 "Microsoft YaHei",system-ui,sans-serif}
+#lens-dialog::backdrop{background:rgba(12,30,42,.63)}
+#lens-dialog *{box-sizing:border-box}
+#lens-dialog button{font:inherit;color:inherit;font-weight:600;border:none;min-width:0;border-radius:12px;padding:8px 12px;background:white;transition:filter .15s}
+#lens-dialog button:hover:not(:disabled){filter:brightness(.95)}
+#lens-dialog button:focus-visible{outline:3px solid #ec9632;outline-offset:2px}
+#lens-dialog button:disabled{opacity:.65}
+#lens-dialog header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;background:#173442;color:white;padding:10px 18px}
+#lens-dialog header strong{font-size:16px;white-space:nowrap}
+#lens-dialog header span{opacity:.45;margin:0 4px}
+#lens-dialog header small{color:#bcdbdd}
+#lens-dialog header button{background:#fff;color:#193946;margin-left:auto;padding:7px 13px;font-size:13px;white-space:nowrap}
+#lens-dialog nav{padding:12px 16px;gap:10px}
+#lens-dialog nav button{display:flex;align-items:center;justify-content:center;gap:9px;padding:5px;border:1px solid #dde6e6}
+#lens-dialog nav button[aria-pressed=true],#lens-dialog .lens-stop[aria-pressed=true]{background:var(--wash);border-color:var(--ink);color:var(--ink)}
+.lens-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;padding:0 16px 16px;align-items:start}
+.lens-left,.lens-right{min-width:0}
+.lens-left,.lens-plot,.lens-outcome,#lens-dialog details{border-radius:16px;background:white;border:1px solid #dce5e5;padding:15px}
+.lens-mission{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+#lens-dialog .lens-mission svg{width:51px;height:51px;padding:5px;background:var(--wash);border-radius:15px}
+#lens-dialog h2{font-weight:750;font-size:20px;line-height:1.35;margin:2px 0 0}
+.lens-mission b{margin-left:auto;color:var(--ink);font-size:13px}
+#lens-dialog small{font-size:12px;line-height:1.45}
+.lens-map{position:relative;border-radius:12px;background:#c5e3ee}
+.lens-map img{width:100%;height:auto;display:block;border-radius:inherit}
+#lens-dialog .lens-pin{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid white;background:#153442;box-shadow:0 1px 6px #15233960;color:white;width:30px;height:30px;display:grid;place-items:center;padding:0}
+#lens-dialog .lens-pin[aria-pressed=true]{background:var(--wash);width:42px;height:42px;box-shadow:0 0 0 3px var(--ink),0 2px 8px #18223966;z-index:1}
+.lens-tip{margin:12px 0;font-size:13px;min-height:44px}
+.lens-tip b{color:var(--ink);margin-right:6px}
+.lens-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center;color:#516574;font-size:12px;border-top:1px solid #ebeeee;padding-top:10px}
+.lens-bars strong,.lens-bars i,.lens-bars span{display:block}
+.lens-bars strong{color:#203644;font-size:17px}
+.lens-bars i,.lens-bars span{background:#e8eeef;height:5px;border-radius:5px}
+.lens-bars span{background:var(--ink)}
+.lens-stops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#lens-dialog .lens-stop{font-size:13px;padding:8px;text-align:left;border:1px solid #dce5e5}
+.lens-stop b{color:var(--ink);font-size:12px;margin-right:6px}
+.lens-plot,.lens-outcome,#lens-dialog details{margin-top:9px;scroll-margin:65px 0 10px}
+#lens-dialog p{margin:7px 0;line-height:1.65}
+.lens-plot>small,.lens-secret,.lens-echo{color:var(--ink)}
+.lens-secret,.lens-echo,#lens-dialog details{font-size:13px}
+#lens-dialog [data-choice],#lens-dialog .lens-outcome button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;min-height:41px;background:var(--wash);color:var(--ink)}
+#lens-dialog [data-choice=bold],#lens-dialog .lens-outcome button{background:var(--ink);color:white}
+#lens-dialog [data-choice] small{white-space:nowrap}
+#lens-dialog .lens-outcome{background:var(--wash);border:0;color:var(--ink)}
+#lens-dialog .lens-outcome p{color:#2f3641;margin:4px 0}
+#lens-dialog .lens-outcome button{justify-content:center}
+#lens-dialog details{padding:10px 15px;color:#52636a}
+#lens-dialog details summary{font-weight:600}
+@media(max-width:790px){
+  #lens-dialog{width:min(96vw,520px);border-radius:17px;font-size:13px}
+  #lens-dialog header{padding:9px 11px;gap:6px}
+  #lens-dialog header strong{font-size:13px}
+  #lens-dialog header small{font-size:10px}
+  #lens-dialog header button{padding:7px;font-size:12px}
+  #lens-dialog nav{padding:9px;gap:5px}
+  #lens-dialog nav button{flex-direction:column;gap:1px;font-size:12px;padding:5px 0}
+  #lens-dialog nav svg{width:29px;height:29px}
+  .lens-grid{display:block;padding:0 9px 10px}
+  .lens-left,.lens-plot,.lens-outcome{padding:10px}
+  .lens-left{margin-bottom:9px}
+  .lens-mission{gap:6px;margin-bottom:8px}
+  #lens-dialog .lens-mission svg{width:38px;height:38px}
+  #lens-dialog h2{font-size:16px}
+  .lens-mission b{font-size:11px}
+  .lens-bars{font-size:10px;gap:2px;padding-top:6px}
+  .lens-bars strong{font-size:14px}
+  .lens-tip{min-height:0;margin:7px 0;font-size:12px}
+  #lens-dialog .lens-stop{font-size:12px;padding:6px;min-height:40px}
+  .lens-stop b{margin-right:3px}
+  #lens-dialog .lens-pin{width:27px;height:27px}
+  #lens-dialog .lens-pin[aria-pressed=true]{width:34px;height:34px}
+  #lens-dialog .lens-pin svg{width:28px;height:28px}
+}
+

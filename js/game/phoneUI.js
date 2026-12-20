@@ -502,7 +502,7 @@
         '</div>';
       }).join('');
       return head('表白墙 · 集市') + tabs(boards, tab, 'data-tab') +
-        '<div class="ph-scroll"><div class="ph-posts">' + (tab==='love'?NLGG.game.factionUI.wall(s)+NLGG.game.cultivationUI.wall(s):'') + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
+        '<div class="ph-scroll"><div class="ph-posts">' + (tab==='love'?NLGG.game.lensUI.wall(s)+NLGG.game.factionUI.wall(s)+NLGG.game.cultivationUI.wall(s):'') + recaps + (tab==='love'?NLGG.game.pulseUI.wall(s):'') + cards + '</div></div>';
     }
 
     /* —————————————————— 视图：校园跑 —————————————————— */
@@ -688,7 +688,7 @@
 
       const inbox = view === 'messages' || view === 'unread' || (view === 'app' && appId === 'wechat');
       showPage(view==='skills'||view==='war'?'skills':inbox ? 'messages' : view === 'app' || view === 'cursor' ? 'home' : view);
-      if(view==='system') $('#cult-hub').innerHTML=NLGG.game.cultivationUI.hub(s)+NLGG.game.factionUI.hub(s);
+      if(view==='system') $('#cult-hub').innerHTML=NLGG.game.cultivationUI.hub(s)+NLGG.game.factionUI.hub(s)+NLGG.game.lensUI.hub(s);
       if (view === 'music' || view === 'system') return;
       let html = '';
       if (view === 'app') {
@@ -1045,6 +1045,10 @@
       inited = true;
       $('#phone-panel').addEventListener('click',onCultivation);
       $('#phone-panel').addEventListener('click',onWar);
+      $('#cult-hub').addEventListener('click',e=>{
+        const button=e.target.closest('[data-lens-open]');
+        if(button&&isOpen&&view==='system')NLGG.game.lensUI.open(button.dataset.lensOpen);
+      });
       $('#hub-version').textContent = 'v' + NLGG.meta.version;
       $('#phone-nav').addEventListener('click', event => {
         const tab = event.target.closest('[data-hub]');

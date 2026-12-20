@@ -15,6 +15,7 @@
     // 未开启的旧档和新档不写占位数据。开关不会重发技能点或清空冷却。
     const c=s.cultivation??={version:1,actions:0,unlocked:[],equipped:null,nextPassive:0,
       nextEvent:0,ready:{},count:0,wildLosses:0,history:[],medals:{}};
+    if(!on)sys.lenses?.switchTo(s,'human');
     c.enabled=on;
     sys.factions?.switchMode(s,on);
     return true;
