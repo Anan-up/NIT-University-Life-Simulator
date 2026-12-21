@@ -102,3 +102,6 @@
     height:min(840px,calc(100dvh - 96px));
   }
 }
+
+#phone-system .chaos-entry{display:block;color:#ffdf48;background:#241c3c;padding:12px;margin:0 0 10px;border-radius:12px;text-decoration:none;text-align:center;font-size:13px}
+#phone-system .chaos-entry b{color:#fff}
