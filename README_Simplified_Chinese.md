@@ -69,10 +69,10 @@
 
 ## 素材说明
 
-此包供个人使用。W11 CC v2.2 光标由 Jepri 制作，包含该素材的版本请勿再分发。详见[原协议](assets/cursors/w11/Agreement.txt)和[奶蛙光标说明](assets/cursors/README.md)。校图及音乐沿用项目原素材。
+此包供个人使用。W11 CC v2.2 光标由 Jepri 制作，包含该素材的版本请勿再分发。详见[原协议](assets/cursors/w11/Agreement.txt)和[奶蛙光标说明](assets/cursors/README_Simplified_Chinese.md)。校图及音乐沿用项目原素材。
 
 ---
 
 ## 许可证
 
-[MIT](LICENSE)
+[MIT](https://opensource.org/license/mit)
