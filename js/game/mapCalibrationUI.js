@@ -34,6 +34,14 @@
               <button data-cal="down" aria-label="向下一像素">↓</button><button data-cal="right" aria-label="向右一像素">→</button>
               <button data-cal="apply">应用坐标</button>
             </div>
+            <div data-cal="road-tools" hidden>
+              <div class="cal-line cal-road-tools">
+                <button data-cal="add" title="在相邻两点的中间插入">＋ 新增路点</button>
+                <button data-cal="place" aria-pressed="false">点图插入</button>
+                <button data-cal="remove" title="删除选中路点 (Delete)">删除路点</button>
+              </div>
+              <div data-cal="road-info" class="cal-meta"></div>
+            </div>
             <div data-cal="hint" class="cal-hint"></div>
             <div class="cal-line cal-layers">
               <label><input type="checkbox" data-cal="zones" checked> 热区</label>
@@ -62,6 +70,8 @@
     const stage=dialog.querySelector('.cal-stage');
     const on=(key,fn)=>$(key).addEventListener('click',fn);
     const seed=G.load(G.exportData(base));
+    const initialPoints=new Map(seed.waypoints.map(w=>[w.id,w]));
+    let placing=false;
     let doc=seed,mode='spots',spotId='d19',roadId='access',handle=0;
     let drag=null,pin=null,lastPoint=null,ignoreClick=false,resetArmed=false;
     const undo=[],redo=[];
@@ -72,7 +82,7 @@
       ['校门',h=>h.type==='gate'],['操场',h=>h.type==='field'],
       ['跨校区通道',h=>h.type==='link'],['其他地标',()=>true]
     ];
-    const road=()=>G.roads.find(r=>r.id===roadId);
+    const road=()=>doc.roadPaths.find(r=>r.id===roadId);
     const spot=()=>doc.buildingSpots.find(h=>h.id===spotId);
     const waypoint=id=>doc.waypoints.find(w=>w.id===id);
     const xy=w=>[w.x,w.y];
@@ -99,7 +109,7 @@
           select.append(group);
         }
       }else{
-        for(const r of G.roads)select.add(new Option(r.name,r.id));
+        for(const r of doc.roadPaths)select.add(new Option(r.name,r.id));
       }
     }
     function fields(){
@@ -115,12 +125,29 @@
       $('handle').replaceChildren(...coords.map((_,i)=>new Option(
         building?(i?(h.poly?'顶点 ':'角点 ')+i:'中心点'):'路点 '+(i+1),String(i))));
       $('handle').value=String(handle);
-      const shared=G.roads.filter(r=>r.waypointIds.includes(currentId())).length;
+      const shared=doc.roadPaths.filter(r=>r.waypointIds.includes(currentId())).length;
       $('meta').textContent=building?[labels[h.campus]||'跨校区',h.id,h.legend?'图例 '+h.legend:'',h.aliases.find(a=>/^(dorm|teach)_/.test(a))].filter(Boolean).join(' · '):
-        currentId()+' · '+shared+' 条道路共用';
-      $('hint').textContent=building?'拖圆点平移整栋，拖方点调整轮廓。拖空白处平移地图，方向键微调 1 px。':'拖动路点会同步相接道路。跨校区通道与对应路点一起移动。';
-      $('count').textContent=doc.buildingSpots.filter((h,i)=>h!==seed.buildingSpots[i]&&JSON.stringify(h)!==JSON.stringify(seed.buildingSpots[i])).length+' 个热区 · '+
-        doc.waypoints.filter((w,i)=>w.x!==seed.waypoints[i].x||w.y!==seed.waypoints[i].y).length+' 个路点已改';
+        currentId()+' · '+(shared>1?shared+' 条道路共用':'本路专用')+' · 共 '+coords.length+' 点';
+      $('road-tools').hidden=building;
+      if(!building){
+        const reason=G.protectedReason(doc,currentId()),i=Math.min(handle,coords.length-2);
+        $('remove').disabled=!!reason;
+        $('remove').title=reason||'删除选中的路点 (Delete)';
+        $('road-info').textContent=(reason||'删除后自动连接相邻路点')+'。';
+        $('place').setAttribute('aria-pressed',String(placing));
+        $('place').textContent=placing?'取消插入':'点图插入';
+        $('hint').textContent=placing?'点击地图确定新路点位置，自动插入蓝色道路最近的一段。拖动空白处可平移。':
+          '新增路点会插在第 '+(i+1)+'、'+(i+2)+' 点中间，可拖动调整。共线路段同步修改。';
+      }else $('hint').textContent='拖圆点平移整栋，拖方点调整轮廓。拖空白处平移地图，方向键微调 1 px。';
+      let added=0,moved=0;
+      for(const w of doc.waypoints){
+        const old=initialPoints.get(w.id);
+        if(!old)added++;
+        else if(old.x!==w.x||old.y!==w.y)moved++;
+      }
+      const deleted=initialPoints.size+added-doc.waypoints.length;
+      const spots=doc.buildingSpots.filter((h,i)=>h!==seed.buildingSpots[i]&&JSON.stringify(h)!==JSON.stringify(seed.buildingSpots[i])).length;
+      $('count').textContent=spots+' 个热区 · 路点 '+doc.waypoints.length+'（+'+added+' / −'+deleted+' / 移 '+moved+'）';
       $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
       fields();redraw();
     }
@@ -128,7 +155,7 @@
       const [x,y]=handles()[handle];zoomTo(Math.max(view.z,4),{x,y},true);
     }
     function choose(next){
-      mode=next;handle=0;targetList();display();
+      placing=false;mode=next;handle=0;targetList();display();
       const [x,y]=handles()[0];
       if(x<view.x||y<view.y||x>view.x+2048/view.z||y>view.y+1346/view.z)focus();
     }
@@ -143,14 +170,14 @@
     }
     function commit(prev,message){
       if(prev.doc===doc)return;
-      undo.push(prev);if(undo.length>100)undo.shift();
+      placing=false;undo.push(prev);if(undo.length>100)undo.shift();
       redo.length=0;display();
       const warning=conflict();
       status((message||'已调整草稿，刷新前请导出。')+warning,!!warning);
     }
     function restore(from,to){
       if(!from.length||drag)return;
-      to.push(snapshot());
+      placing=false;to.push(snapshot());
       ({doc,mode,spotId,roadId,handle}=from.pop());
       targetList();display();status('已恢复上一步坐标。');
     }
@@ -165,6 +192,42 @@
         doc=change(doc,x,y);commit(prev);
       }catch(err){status(err.message,true);fields();}
     }
+    function insert(index,x,y){
+      if(drag||mode!=='roads')return;
+      const prev=snapshot();
+      try{
+        doc=G.insert(doc,roadId,index,round(x),round(y));handle=index+1;
+        commit(prev,'已新增路点 '+(handle+1)+'，可继续拖动或输入坐标。');
+        const [a,b]=handles()[handle];
+        if(a<view.x||b<view.y||a>view.x+2048/view.z||b>view.y+1346/view.z)focus();
+      }catch(err){status(err.message,true);}
+    }
+    function nearestSegment(p){
+      const points=handles();let best=0,distance=Infinity;
+      for(let i=0;i<points.length-1;i++){
+        const [x,y]=points[i],dx=points[i+1][0]-x,dy=points[i+1][1]-y;
+        const t=Math.max(0,Math.min(1,((p.x-x)*dx+(p.y-y)*dy)/(dx*dx+dy*dy)));
+        const d=Math.hypot(p.x-x-t*dx,p.y-y-t*dy);
+        if(d<distance){best=i;distance=d;}
+      }
+      return best;
+    }
+    on('add',()=>{
+      const pts=handles(),i=Math.min(handle,pts.length-2);
+      insert(i,(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2);
+    });
+    on('place',()=>{
+      if(drag)return;
+      placing=!placing;display();status(placing?'点击地图插入一个路点，按 Esc 取消。':'已取消插入。');
+    });
+    on('remove',()=>{
+      if(drag||mode!=='roads')return;
+      const prev=snapshot();
+      try{
+        doc=G.remove(doc,currentId());handle=Math.min(handle,road().waypointIds.length-1);
+        commit(prev,'已删除路点，可撤销。');
+      }catch(err){status(err.message,true);}
+    });
     const nudge=(dx,dy)=>{const [x,y]=handles()[handle];apply(x+dx,y+dy);};
     const directions={left:[-1,0],up:[0,-1],right:[1,0],down:[0,1]};
     for(const [key,delta] of Object.entries(directions))on(key,()=>nudge(...delta));
@@ -174,7 +237,7 @@
     on('apply',()=>apply($('x').valueAsNumber,$('y').valueAsNumber));
     for(const key of ['lines','zones','grid'])on(key,redraw);
     $('target').onchange=e=>{
-      if(mode==='spots')spotId=e.target.value;else roadId=e.target.value;
+      placing=false;if(mode==='spots')spotId=e.target.value;else roadId=e.target.value;
       handle=0;display();focus();
     };
     $('handle').onchange=e=>{handle=Number(e.target.value);display();};
@@ -186,6 +249,7 @@
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
         e.preventDefault();$(e.shiftKey?'redo':'undo').click();return;
       }
+      if(e.key==='Delete'&&mode==='roads'&&!placing&&!e.repeat){e.preventDefault();$('remove').click();return;}
       const d=directions[e.key.replace('Arrow','').toLowerCase()];
       if(d){e.preventDefault();nudge(...d.map(v=>v*(e.shiftKey?10:1)));}
     });
@@ -252,11 +316,13 @@
       return dx*dy<0?'nesw-resize':'nwse-resize';
     }
     function report(p){
+      const changed=placing&&(!lastPoint||nearestSegment(lastPoint)!==nearestSegment(p));
       lastPoint=p;
-      if(!drag)canvas.style.cursor=handleCursor(closest(p));
+      if(changed)redraw();
+      if(!drag)canvas.style.cursor=placing?'crosshair':handleCursor(closest(p));
       const h=hit(p),x=Math.round(p.x),y=Math.round(p.y);
       $('live').textContent='X '+x+'   Y '+y;
-      const detail=h?[h.name,h.college,h.id].filter(Boolean).join(' · '):'点击记录坐标';
+      const detail=placing?'点图插入 · '+road().name+' · 第 '+(nearestSegment(p)+1)+' 段':h?[h.name,h.college,h.id].filter(Boolean).join(' · '):'点击记录坐标';
       readout.textContent='X '+x+'  Y '+y+' px  ·  '+detail;
     }
     function closest(p){
@@ -271,12 +337,13 @@
     }
     function start(p){
       ignoreClick=false;
+      if(placing)return;
       const i=closest(p);
       if(i<0)return;
       if(mode==='spots')handle=i;
       else{
         const id=doc.waypoints[i].id;
-        if(!road().waypointIds.includes(id))roadId=G.roads.find(r=>r.waypointIds.includes(id)).id;
+        if(!road().waypointIds.includes(id))roadId=doc.roadPaths.find(r=>r.waypointIds.includes(id)).id;
         handle=road().waypointIds.indexOf(id);
       }
       drag={prev:snapshot(),p,point:handles()[handle]};ignoreClick=true;
@@ -301,6 +368,7 @@
     function click(p){
       pin=[Math.round(p.x),Math.round(p.y)];
       $('pinned').value='['+pin.join(', ')+']';$('copy-point').disabled=false;
+      if(placing){insert(nearestSegment(p),...pin);report(p);redraw();return;}
       if(!ignoreClick&&mode==='spots'){
         const h=hit(p);
         if(h){spotId=h.id;handle=0;display();}
@@ -342,9 +410,16 @@
       if($('zones').checked)for(const h of doc.buildingSpots)zone(h,false);
       if($('lines').checked||!isSpot){
         const wp=Object.fromEntries(doc.waypoints.map(w=>[w.id,xy(w)]));
-        for(const r of G.roads)stroke(r.waypointIds.map(k=>wp[k]),isSpot?'#a530648c':'#a53064',1.45);
+        for(const r of doc.roadPaths)stroke(r.waypointIds.map(k=>wp[k]),isSpot?'#a530648c':'#a53064',1.45);
         if(!isSpot){
           stroke(handles(),'white',5);stroke(handles(),'#004ac7',2.5);
+          if(placing&&lastPoint){
+            const pts=handles(),i=nearestSegment(lastPoint);
+            stroke(pts.slice(i,i+2),'#ff9a25',4);
+          }else if(!placing){
+            const pts=handles(),i=Math.min(handle,pts.length-2);
+            stroke(pts.slice(i,i+2),'#008673',3.5);
+          }
           for(const w of doc.waypoints)dot(w.x,w.y,'#9e2559',2.4);
         }else{
           ctx.setLineDash([4*u,4*u]);stroke([active.anchor,wp[active.waypoint]],'#004ac7',1.4);ctx.setLineDash([]);
@@ -366,7 +441,7 @@
       }
       ctx.restore();
     }
-    dialog.addEventListener('cancel',e=>{e.preventDefault();exit();});
+    dialog.addEventListener('cancel',e=>{e.preventDefault();if(placing)$('place').click();else exit();});
     dialog.addEventListener('keydown',e=>e.stopPropagation());
     let oldOverflow='';
     function toggle(open){
@@ -380,7 +455,7 @@
         if(lastPoint)report(lastPoint);
         if(base.overrideError)status('覆盖未生效。'+base.overrideError,true);
       }else{
-        finish(true);dialog.close();marker.replaceWith(wrap);document.body.style.overflow=oldOverflow;
+        placing=false;finish(true);dialog.close();marker.replaceWith(wrap);document.body.style.overflow=oldOverflow;
         toolbar.querySelector('[data-map-action="debug"]').textContent='调试';
         canvas.style.cursor='';
       }

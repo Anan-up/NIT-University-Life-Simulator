@@ -99,3 +99,12 @@
   .cal-stage .map-tools{padding:4px}
   .cal-head{padding-block:6px}
 }
+
+.cal-dialog [data-cal=road-tools][hidden]{display:none}
+.cal-dialog .cal-road-tools{gap:5px;margin-top:10px}
+.cal-dialog .cal-road-tools button{flex:1;padding-inline:4px;font-size:12px}
+.cal-dialog [data-cal=add]{color:var(--accent);background:#eaf8f4;border-color:#85bcb0}
+.cal-dialog [data-cal=place][aria-pressed=true]{background:var(--accent);color:white}
+.cal-dialog [data-cal=remove]:not(:disabled){color:#a83224;border-color:#e1b4ad}
+.cal-dialog [data-cal=road-info]{margin:6px 0 0}
+.cal-dialog [data-cal=count]{text-align:right}
