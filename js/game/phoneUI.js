@@ -228,6 +228,20 @@
 
     /* —————————————————— 视图：桌面 —————————————————— */
 
+    // Inline paths keep the launcher usable offline. Unknown apps keep their own glyph.
+    const appIcons = {
+      edu:'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v7',
+      wechat:'M14 14H9l-5 3v-4a6 6 0 0 1-2-4Q2 3 10 3q7 0 8 5 M7 8h.1 M12 8h.1 M9 15q0-5 7-5 6 0 6 5l-1 3v3l-4-1q-8 0-8-5 M14 15h.1 M18 15h.1',
+      wall:'M12 20S2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-10 12-10 12Z M7 10h3l2-3 2 6 1-3h2',
+      run:'M14 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M4 11l4-4 6 1 3 4h4 M14 8l-4 6 5 2-1 6 M10 14l-3 4H2',
+      food:'M2 11h20q-1 7-7 8H9q-6-1-7-8Z M8 21h8 M6 8q2-2 0-4 M12 8q2-3 0-6 M18 8q2-2 0-4',
+      card:'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3Z M2 9h20 M6 15h4 M17 15h1',
+      collection:'M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3Z M12 6v15 M6 9h3 M6 13h2 M16 4v8l1.5-2 1.5 2V4'
+    };
+    function appIcon(id,fallback) {
+      const path=appIcons[id];
+      return path?'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="'+path+'" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>':esc(fallback);
+    }
     function renderHome(s) {
       const p = P();
       const st = statusNow();
@@ -238,7 +252,7 @@
         let un = p.unreadOf(s, a.id);
         if (a.id === 'wechat') un += groupUnread(s);
         return '<button class="ph-app" type="button" data-open-app="' + a.id + '" style="--c:' + a.color + ';--soft:' + a.soft + '">' +
-          '<span class="ph-app-icon">' + esc(a.icon) + '</span>' +
+          '<span class="ph-app-icon">' + appIcon(a.id,a.icon) + '</span>' +
           '<span class="ph-app-name">' + esc(a.name) + '</span>' +
           '<span class="ph-app-sub">' + esc(a.sub) + '</span>' +
           (un > 0 ? '<span class="ph-dot">' + (un > 99 ? '99+' : un) + '</span>' : '') +
@@ -261,7 +275,7 @@
         NLGG.game.pulseUI.shortcut(s) +
         '<div class="ph-apps">' + apps +
         '<button class="ph-app" type="button" data-open-app="collection" style="--c:#106757;--soft:#e0f5ea">'+
-        '<span class="ph-app-icon">册</span><span class="ph-app-name">图鉴</span><span class="ph-app-sub">收藏大厅</span>'+
+        '<span class="ph-app-icon">'+appIcon('collection','册')+'</span><span class="ph-app-name">图鉴</span><span class="ph-app-sub">收藏大厅</span>'+
         (bookUnread?'<span class="ph-dot">'+bookUnread+'</span>':'')+'</button>' +
         '<button class="ph-app" type="button" data-view="cursor" style="--c:#215db2;--soft:#e5f0ff">' +
           '<span class="ph-app-icon"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">' +

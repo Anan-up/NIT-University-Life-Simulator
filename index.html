@@ -31,6 +31,8 @@
   <link rel="stylesheet" href="css/lenses.css">
   <link rel="stylesheet" href="css/mischief.css">
   <link rel="stylesheet" href="css/sandbox.css">
+  <link rel="stylesheet" href="css/campusEdition.css">
+  <link rel="stylesheet" href="css/feedback.css">
 </head>
 <body class="play">
   <div class="app">
@@ -70,6 +72,10 @@
         <section id="phone-system" class="phone-screen" aria-label="系统" hidden>
           <div class="ph-scroll">
             <h2>系统</h2>
+            <div class="guide-settings">
+              <button type="button" data-tour-start>重看新手引导</button>
+              <label><input type="checkbox" id="less-motion"> 减少界面动画</label>
+            </div>
             <a class="chaos-entry" href="chaos.html"><b>校园物理胡闹</b>　4 分钟独立局 ↗</a>
             <a class="turf-entry" href="turf.html"><b>猫狗抢点乱斗</b>　3 分钟独立局 ↗</a>
             <div id="cult-hub"></div>
@@ -107,7 +113,7 @@
       <aside class="s3-side">
         <section class="card s3-card">
           <div class="s2-card-head">
-            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM14 10h4m-4 4h3M6 16q2.5-5 5 0M10.5 10a2 2 0 1 0-4 0a2 2 0 1 0 4 0"/></svg>我的档案</h2>
+            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM14 10h4m-4 4h3M6 16q2.5-5 5 0M10.5 10a2 2 0 1 0-4 0a2 2 0 1 0 4 0"/></svg>学生档案</h2>
             <span class="s2-tag" id="player-source">默认档案</span>
           </div>
           <div class="s2-identity">
@@ -161,9 +167,9 @@
             <span class="s2-tag" id="s3-bounds-tag" title="各项属性有上下限">实时</span>
           </div>
           <div id="s3-attrs-main" class="s3-attrs"></div>
-          <div class="s3-sub-title">四年进度</div>
+          <div class="s3-sub-title">成长记录</div>
           <div id="s3-attrs-ext" class="s3-ext"></div>
-          <p class="s2-hint s3-attr-hint" id="s3-attr-hint">展开活动名，查看消耗和可用时段。</p>
+          <p class="s2-hint s3-attr-hint" id="s3-attr-hint">点开活动名称，查看消耗和开放时段。</p>
         </section>
       </aside>
 
@@ -231,7 +237,7 @@
 
         <section class="card s3-card" id="s3-acts-card">
           <div class="s2-card-head">
-            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M8 3h8v5H8zM8 14l3 3 5-6"/></svg>这里能做什么</h2>
+            <h2><svg class="nit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M8 3h8v5H8zM8 14l3 3 5-6"/></svg>地点活动</h2>
             <span class="s2-tag" id="s3-node-tag">—</span>
           </div>
           <div class="s3-node-line">
@@ -241,6 +247,10 @@
           <div id="s3-settle" class="s3-settle" hidden></div>
           <section id="riot" aria-label="地图搞事" hidden></section>
           <div id="s3-acts" class="s3-acts"></div>
+          <div id="orientation" hidden>
+            <button type="button" data-tour-start><b>第一次来 NIT？</b><span>跟着纸飞机，熟悉校园 →</span></button>
+            <button type="button" id="tour-skip" aria-label="跳过新手引导" title="跳过，可从手机系统重看">×</button>
+          </div>
           <section id="week-plan" aria-label="本周计划">
             <div id="plan-float" hidden></div>
             <div class="plan-heading">
@@ -259,6 +269,7 @@
     </main>
 
     <footer class="footer">
+      <button type="button" class="tour-link" data-tour-start>新手引导</button>
       <span>NIT · 校园生活模拟器　｜　天气、班次、门禁和消费均为游戏设定</span>
     </footer>
   </div>
@@ -357,5 +368,7 @@
   <script src="js/systems/audioManager.js"></script>
   <script src="js/game/audioUI.js"></script>
   <script src="js/game/campusUI.js"></script>
+  <script src="js/game/campusEdition.js"></script>
 </body>
 </html>
+

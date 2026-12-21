@@ -7,13 +7,15 @@
 <link rel="stylesheet" href="css/chaos.css">
 <link rel="stylesheet" href="css/chaosRound.css">
 <link rel="stylesheet" href="css/arcade.css">
+  <link rel="stylesheet" href="css/campusEdition.css">
+  <link rel="stylesheet" href="css/feedback.css">
 </head>
-<body data-stage="intro">
+<body class="arcade-page chaos" data-stage="intro">
 <canvas id="field" aria-label="NIT 校园物理胡闹，方向键移动、空格冲撞、E 拾取和投掷、F 骑行"></canvas>
 <div id="danger"></div><div id="live-feed" aria-label="本局手机群聊"></div>
 <div id="shade"></div>
 <nav><a href="index.html" title="返回四年校园生活"><svg viewBox="0 0 24 24"><path d="M10 5 3 12l7 7M4 12h16"/></svg>正常模拟</a>
-<button id="audio" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="wave" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="cross" d="M16 9l6 6m0-6-6 6"/></svg></button>
+<button type="button" class="howto" data-tour-start>玩法指南</button><button id="audio" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="wave" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="cross" d="M16 9l6 6m0-6-6 6"/></svg></button>
 <button id="retry" aria-label="重开本局" title="重开 R"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav>
 <main id="intro">
  <div class="logo"><div class="brand"><b>NIT</b> 4 分钟挑战</div><h1><span>校园物理</span><em>胡闹!</em></h1></div>
@@ -62,5 +64,7 @@
 <script src="js/game/arcade.js"></script>
 <script src="js/game/arcadeUI.js"></script>
 <script src="js/game/chaos.js"></script>
+  <script src="js/game/campusEdition.js"></script>
 </body>
 </html>
+

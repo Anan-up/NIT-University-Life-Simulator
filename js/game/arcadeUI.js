@@ -150,6 +150,7 @@ A.mount=function(mode){
  function finish(g){
    last=A.finish(g);const {row,better,best,fresh}=last;
    end.replaceChildren();
+   end.closest('#end').classList.toggle('victory',row.win);
    el(end,'b',row.seed+' · '+(better?'刷新最佳 ':'本种最佳 ')+score(best));
    if(row.badges.length)el(end,'small','★ '+row.badges.map(id=>A.groups.challenges[id]).join(' · '));
    const added=last.rep.map((n,i)=>n?A.gangs[i]+' +'+n:'').filter(Boolean);

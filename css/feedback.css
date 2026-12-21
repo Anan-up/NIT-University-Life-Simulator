@@ -1,0 +1,70 @@
+/* Motion belongs to visual state changes, never to the simulation clock. */
+@keyframes nit-land{from{opacity:.25;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes nit-print{0%{opacity:.25;scale:.85;rotate:-4deg}70%{scale:1.04;rotate:1deg}100%{opacity:1;scale:1;rotate:0deg}}
+@keyframes nit-bob{0%,100%{translate:0 0}50%{translate:3px -3px;rotate:4deg}}
+@keyframes nit-wing{0%{translate:0 0}45%{translate:7px -6px;rotate:3deg}100%{translate:0 0}}
+@keyframes nit-drawer{from{opacity:.25;translate:12px 6px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
+@keyframes nit-pill{from{scale:.85}66%{scale:1.04}to{scale:1}}
+@keyframes nit-run{to{background-position:64px 0}}
+@keyframes nit-score{from{opacity:.2;scale:.65}75%{scale:1.08}to{opacity:1;scale:1}}
+@keyframes nit-sway{0%,100%{rotate:0deg}45%{rotate:-6deg}70%{rotate:5deg}}
+@media(prefers-reduced-motion:no-preference){
+
+  html:not(.minimal-motion) body:not(.arcade-page) :is(button,a[href],select){
+   transition:box-shadow .17s ease,border-color .17s ease,background-color .17s ease,color .17s ease,filter .17s ease
+  }
+  html:not(.minimal-motion) body:not(.arcade-page) button:enabled:active{scale:.97}
+  html:not(.minimal-motion) .play .s3-side>.card, html:not(.minimal-motion) .play .s3-panel>.card, html:not(.minimal-motion) .play .diary,
+  html:not(.minimal-motion) .s1-side>.card,html:not(.minimal-motion) #result-card{animation:nit-land .38s ease-out backwards}
+  html:not(.minimal-motion) .play .s3-side>.card:nth-child(2),html:not(.minimal-motion) .play .diary{animation-delay:.09s}
+  html:not(.minimal-motion) .play .s3-panel>.card:nth-child(2){animation-delay:.13s}
+  html:not(.minimal-motion) #orientation [data-tour-start]::before{animation:nit-wing 2.6s ease-in-out 3}
+  html:not(.minimal-motion) #player-avatar {animation:nit-print .46s ease-out .1s backwards}
+  html:not(.minimal-motion) .s3-modal:not([hidden]) .s3-modal-box, html:not(.minimal-motion) #archive[open] {animation:nit-land .23s ease-out}
+  html:not(.minimal-motion) .phone-panel:not([hidden]) .phone-frame{animation:nit-drawer .25s ease-out;transform-origin:90% 90%}
+  html:not(.minimal-motion) #phone-nav button[aria-current=page] svg,html:not(.minimal-motion) .s1-gender-btn[aria-checked=true] b{animation:nit-pill .27s ease-out}
+  html:not(.minimal-motion) .study-details[open]>.s2-kv, html:not(.minimal-motion) .action-info[open] .s2-act-meta,html:not(.minimal-motion) .plan-more[open]>.s3-act,
+  html:not(.minimal-motion) #trip-items:not([hidden]),html:not(.minimal-motion) #hub-debug[open] div{animation:nit-land .18s ease-out}
+  html:not(.minimal-motion) .play .s3-act,html:not(.minimal-motion) .play .s4-npc,html:not(.minimal-motion) .play .s4-npc-avatar,html:not(.minimal-motion) .play .s3-ext-item{
+    transition:translate .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease
+  }
+  html:not(.minimal-motion) #week-plan.running{background:repeating-linear-gradient(120deg,#fdf1d8 0 14px,#fff7e6 14px 28px);background-size:64px 100%;animation:nit-run 2.8s linear infinite}
+  html:not(.minimal-motion) .arcade-page #intro h1, html:not(.minimal-motion) .arcade-page #draft h1,html:not(.minimal-motion) .arcade-page #end #grade{animation:nit-print .45s ease-out backwards}
+  html:not(.minimal-motion) .arcade-page #intro .card,html:not(.minimal-motion) .arcade-page #draft #deal button,html:not(.minimal-motion) .arcade-page .arc-dock,html:not(.minimal-motion) .arcade-page #end{animation:nit-land .37s ease-out backwards}
+  html:not(.minimal-motion) .arcade-page #intro .card:last-child,html:not(.minimal-motion) .arcade-page #draft #deal button:nth-child(2){animation-delay:.08s}
+  html:not(.minimal-motion) .arcade-page #draft #deal button:nth-child(3),html:not(.minimal-motion) .arcade-page .arc-dock{animation-delay:.15s}
+  html:not(.minimal-motion) .arcade-page #intro .card canvas{animation:nit-bob 3s ease-in-out infinite}
+  html:not(.minimal-motion) .arcade-page #intro .card:last-child canvas{animation-delay:-1.5s}
+  html:not(.minimal-motion) .arcade-page #end #points{animation:nit-score .42s ease-out .18s backwards}
+  html:not(.minimal-motion) #archive[open] .arc-row{animation:nit-land .2s ease-out}
+  html:not(.minimal-motion) .arcade-page #game #diplomacy:not([hidden]){animation:nit-drawer .2s ease-out}
+  html:not(.minimal-motion) .arcade-page[data-stage=play] #pad button:active{scale:.94}
+ @media(hover:hover){
+  html:not(.minimal-motion) .play :is(.s3-act.is-ok,.s4-npc,.s3-ext-item):hover{background:#effaf5;border-color:#73c1ae;box-shadow:inset 3px 0 #1da78b}
+  html:not(.minimal-motion) .play .s4-npc:hover .s4-npc-avatar{translate:0 -2px}
+  html:not(.minimal-motion) :is(.play #btn-phone:hover svg,.play .nit-brand:hover .logo,.arcade-page .card:hover i){animation:nit-sway .42s ease-out}
+  html:not(.minimal-motion) .play :is(.life-launch,.career-launch,.s2-act-btn,#go-class,#plan-start):enabled:hover{box-shadow:0 3px 8px #15594b26;filter:brightness(1.07)}
+ }
+}
+html.minimal-motion *,html.minimal-motion *::before,html.minimal-motion *::after{
+  scroll-behavior:auto!important;animation-duration:.01ms!important;animation-delay:0s!important;
+  animation-iteration-count:1!important;transition-duration:0s!important
+}
+
+@media(prefers-reduced-motion:no-preference){
+ html:not(.minimal-motion) .ph-app-icon{transition:translate .18s ease,rotate .18s ease}
+ html:not(.minimal-motion) .ph-app:hover .ph-app-icon{translate:0 -2px;rotate:-5deg}
+ html:not(.minimal-motion) .phone-frame .ph-apps .ph-app{animation:nit-land .24s ease-out backwards}
+ html:not(.minimal-motion) .phone-frame .ph-apps .ph-app:nth-child(n+4){animation-delay:.045s}
+ html:not(.minimal-motion) .phone-frame .ph-apps .ph-app:nth-child(n+7){animation-delay:.09s}
+}
+
+.win-ribbons{position:fixed;inset:0;pointer-events:none;overflow:clip;z-index:7}
+.win-ribbons i{position:absolute;top:80%;width:8px;height:15px;border-radius:2px}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.minimal-motion) .s4-ev-effects .s4-ev-pill{animation:nit-pill .28s ease-out backwards}
+ html:not(.minimal-motion) .s4-ev-effects .s4-ev-pill:nth-child(n+2){animation-delay:.07s}
+ html:not(.minimal-motion) .s4-ev-effects .s4-ev-pill:nth-child(n+3){animation-delay:.13s}
+ html:not(.minimal-motion) .s4-ev-result{animation:nit-land .25s ease-out}
+ html:not(.minimal-motion) .arc-result small{animation:nit-land .3s ease-out .2s backwards}
+}

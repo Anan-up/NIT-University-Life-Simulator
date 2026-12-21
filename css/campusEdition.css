@@ -1,0 +1,203 @@
+/* Campus edition · paper, pine green and sun yellow */
+body:not(.arcade-page){
+  --ink:#163342;--muted:#506b75;--line:#cddfdb;--brand:#087768;--brand-dark:#07574f;
+  color:var(--ink);
+  background-color:#ecf3f0;
+  background-image:radial-gradient(ellipse at 80% 0,#fff8dd9e,transparent 60%),radial-gradient(#2776641c .8px,transparent .9px);
+  background-size:auto,16px 16px;
+}
+body:not(.arcade-page) .card{
+  border-radius:16px;border-color:#cbded9;box-shadow:0 2px 0 #bdd1cd88,0 7px 20px #1d4e4607;
+}
+body:not(.arcade-page) :is(button,a,summary,select,input):focus-visible,
+#orientation-tour button:focus-visible{outline:3px solid #dc8311;outline-offset:1px}
+body.play .s3-timebar,body.play.phone-open .s3-timebar{
+ background:linear-gradient(105deg,#10323e,#124c50 70%,#133542);box-shadow:0 3px 9px #10323e1c;
+}
+.play .nit-brand strong{font-style:italic;letter-spacing:-.03em;font-size:21px}
+.play .nit-brand .logo{background:#0a8c79;box-shadow:inset 0 0 0 1px #a3fae261}
+.play .s3-bar i{background:linear-gradient(90deg,#66e8c7,#ffdb74);transition:width .36s ease}
+.play #btn-phone {background:#fbdb7b;border:0;color:#133b40;font-weight:bold}
+.play #btn-phone:is(:hover,.is-on){color:#fff}
+.play .s3-layout h2{letter-spacing:.02em;color:#153743}
+.play .s3-layout h2 .nit-icon{color:#087665;stroke-width:2}
+.play .s3-side>:first-child {background:linear-gradient(0deg,#fff 65%,transparent 88%),linear-gradient(90deg,#fffcf0 14%,#fffdf1bc 57%,transparent 85%) top right/100% 110px no-repeat,url(../assets/campus-sky.svg) top right/cover no-repeat,#fff;background-size:auto,100% 110px,100% 110px}
+.play #player-avatar{border-radius:50%;box-shadow:0 0 0 3px white,0 2px 8px #14495442}
+.play .s2-identity{gap:13px;padding-left:4px}
+.play #player-source{background:#fffbedeb;color:#715219;border:1px solid #dfc378;font-weight:700}
+.play #player-major,.play #player-college{text-shadow:0 0 3px white,0 0 6px white}
+.play #player-college{color:#244956;background:#fffcf2d9;padding:1px 4px;border-radius:4px}
+.play .seed-line {border-color:#d9e7e4;background:#f4f8f6}
+.play .seed-line #copy-seed{background:#e0f2ec;color:#006454}
+.play #game-seed{font-family:Consolas,monospace;letter-spacing:.04em}
+.play .s2-kv b,.play .s3-attr-val,.play .s3-ext-top{font-variant-numeric:tabular-nums}
+.play .s3-attr-bar{height:7px;background:#eaf0ef}
+.play .s3-ext-item{background:#f0f6f4;border-radius:8px}
+.play .s3-side .s3-sub-title{border-top:1px dashed #c3d9d2;letter-spacing:.06em}
+.play .s3-side .s3-card:nth-child(2){background:linear-gradient(155deg,#fff 70%,#f2fcf7)}
+.play .s4-npc{border-color:#dde9e6;background:#f6f9f8;border-radius:12px}
+.play .s4-npc-avatar{box-shadow:0 0 0 2px white,0 2px 5px #23425822}
+.play .s4-npc .bond-task{border-radius:7px;border-color:#43aa90}
+.play .s3-act.is-ok{background:#fff;border-color:#cce0db;box-shadow:0 1px 2px #1849380d}
+.play .s3-act.is-ok:first-of-type{background:#eef9f3;border-color:#99d4c1}
+.play .s3-act.is-ok .s2-act-btn {background:#087768;font-size:12px;border-radius:8px;min-width:54px}
+.play .plan-warning{color:#87511c}
+.play #week-plan{background:#e9f6f1;border-color:#bfded2}
+.play #plan-goals {background:#d5ebe3}
+.play #week-plan button[aria-pressed=true]{color:#055747;box-shadow:0 2px 4px #12544724}
+.play #course-strip:not([hidden]){background:#e6f5ee;border-left:4px solid #11a27e;border-radius:9px;line-height:1.55}
+.play #course-strip #go-class{background:#087261;box-shadow:0 2px 0 #004f46}
+.play .map-controls,.play .map-tools,.play #route-bar,.play .map-readout{background:#f2f7f5}
+.play .map-controls{border-bottom:1px solid #bbd6ce}
+.play .canvas-wrap{border-radius:12px}
+.play .map-readout{color:#205459}
+.play .diary{background:#fffef9;border-color:#e5ddc4}
+.play #s3-log-count{color:#87511c;background:#fff1cf}
+.play .s3-modal-box{border-radius:19px;box-shadow:0 14px 70px #0c252e45}
+.play .phone-frame{background:linear-gradient(145deg,#194c50,#102e39 65%);box-shadow:0 15px 36px #1037403d}
+#phone-nav button[aria-current=page]{color:#006556;background:#daf3ea}
+#phone-system .guide-settings{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+#phone-system .guide-settings button,.tour-link,.enroll-guide,.map-extras{
+  font-weight:600;font-size:12px;line-height:1.5;color:#066557;background:#e2f5ed;border:1px solid #bdded3;
+  padding:7px 10px;border-radius:9px;font-family:inherit
+}
+#phone-system .guide-settings label{font-size:12px;display:flex;gap:3px;align-items:center;accent-color:#087768}
+.play .tour-link{font-size:11px;padding:1px 6px;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
+.play .map-extras{display:none}
+.play #orientation:not([hidden]){
+  position:relative;display:flex;flex:none;align-items:center;border:1px solid #e8ce84;
+  background:linear-gradient(104deg,#fff9e5,#ffedb4);border-radius:12px;
+}
+.play #orientation button{font-family:inherit;color:#644510;border:0;background:none}
+.play #orientation [data-tour-start]{
+  display:flex;align-items:flex-start;flex-direction:column;flex:1;line-height:1.5;
+  text-align:left;font-size:12px;position:relative;padding:8px 0 8px 65px
+}
+#orientation [data-tour-start]::before{
+ content:"";position:absolute;left:7px;top:4px;width:50px;height:43px;background:url(../assets/plane.svg) center/contain no-repeat
+}
+#orientation b{font-size:14px;color:#173c42}
+#orientation #tour-skip{font-size:21px;min-width:36px;min-height:38px;margin-right:4px}
+#orientation #tour-skip:hover{background:#ffe290;border-radius:10px}
+.play #orientation:hover{border-color:#d79330}
+@media(min-width:1200px) and (max-height:835px){
+ .play #orientation [data-tour-start]{display:block;padding:6px 0 6px 39px}
+ .play #orientation b{font-size:12px;margin-right:6px}
+ #orientation [data-tour-start]::before{height:24px;width:27px}
+ #orientation #tour-skip{min-height:30px}
+}
+@media(min-width:1200px) and (min-height:860px){
+ .play .s3-act{padding:7px 8px;gap:9px}
+ .play .s3-acts{gap:6px}
+ .play .s2-act-icon{width:29px;height:29px;border-radius:9px}
+ .play .s4-npc-line,.play .s4-npc .bond-task,.play .s2-act-btn,.play .s4-npc-talk,.play .s4-linkbtn{font-size:12px}
+ .play .s3-side .s2-kv>div{padding-block:5px}
+ .play .s3-attr{font-size:13px}
+ .play .s3-side:not(:has(#challenge-status:not([hidden]))) .s3-attrs{gap:11px}
+ .play .s3-side .s2-identity{margin-bottom:14px}
+ .play .s3-side .s2-actions .btn{padding-block:7px}
+ .play .s3-ext-item{padding:8px 6px}
+ .play .s3-map-card{padding:12px}
+ .play .s3-map-card #course-strip:not([hidden]){padding-block:6px;margin-bottom:6px}
+ .play .diary{padding:9px 12px}
+}
+@media(max-width:960px){
+ .play #orientation{order:-2}
+ .play #s3-acts-card {order:-1}
+ .play .s3-act.is-ok .s2-act-btn,.play #s3-acts-card .plan-controls button{min-height:37px}
+ .play #orientation [data-tour-start] {padding:9px 0 9px 48px;display:block}
+ #orientation [data-tour-start]::before{width:33px;height:30px}
+ #orientation b{font-size:12px;margin-right:6px}
+}
+@media(max-width:760px){
+ .play .s3-map-card{padding:8px}
+ .play .map-controls .map-tools{display:flex;flex-wrap:wrap;gap:3px}
+ .play .map-controls .map-tools button{padding-inline:6px}
+ .play .map-controls .map-tools output{min-width:32px}
+ .play .map-controls .map-extras{display:block}
+ .play .map-controls .map-tools:not(.show-extra) :is(a,[data-map-action=bounds]){display:none}
+ .play .map-controls #campus-key{display:flex;gap:3px;flex-wrap:wrap;padding:4px}
+ .play .map-controls #campus-key button{flex:1;gap:2px;white-space:nowrap;padding:2px;font-size:11px}
+ .play .map-controls #campus-key svg{width:15px;height:15px}
+ .play #course-strip:not([hidden]){padding-block:6px;margin-bottom:5px}
+ .play #course-strip button{min-height:32px}
+ .play #trip-hint{font-size:11px}
+ .play #route-bar,.play #run-strip{padding-right:8px}
+ .play .s3-layout .diary{gap:6px}
+}
+@media(max-width:360px){
+ .play #orientation [data-tour-start] span{display:none}
+ .play .map-controls #campus-key button{flex-basis:28%}
+}
+.enroll-guide{width:100%;text-align:left;font-weight:700;background:#fff3cb;border-color:#eacd75;color:#654206;margin-bottom:10px}
+.enroll-guide span{float:right;font-size:12px;font-weight:400}
+.s1-layout #result-empty{background:linear-gradient(90deg,#fff8df 47%,transparent 92%),url(../assets/campus-sky.svg) right bottom/auto 100% no-repeat,#fff8df;text-align:left;color:#634c27;padding:24px 16px}
+.s1-layout .s1-info{background:#f0f6f3;border-radius:10px}
+.s1-layout #btn-assign{border-radius:12px;box-shadow:0 3px 0 #075047}
+.s1-layout .s1-step{background:#ecf7f3}
+@media(max-width:900px){.s1-layout #result-empty{background:#fff8df}}
+.arcade-page .howto{padding:0 12px;color:#ffdf76}
+.arcade-page:not([data-stage=intro]) .howto{display:none}
+.arcade-page #end{background:#201936ed;border-radius:28px;border:2px solid #ffffff4a;box-shadow:0 12px 0 #1c123947;padding:clamp(20px,4vw,45px) clamp(12px,4vw,65px);margin:70px auto 20px;max-width:calc(100% - 20px)}
+@media(max-height:540px){.arcade-page #intro{padding-top:60px}}
+/* Spotlight is a real modal. The ring is visual only and never receives game input. */
+#orientation-tour{
+  position:fixed;inset:0;margin:0;padding:0;background:none;border:none;width:100%;height:100%;
+  max-width:none;max-height:none;overflow:clip;color:#183a42;font:14px/1.6 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;text-align:left;
+}
+#orientation-tour::backdrop{background:transparent}
+.tour-ring{position:absolute;pointer-events:none;box-shadow:0 0 0 4px #ffda65,0 0 0 160vmax #051f2ec2;border-radius:13px}
+#orientation-tour article{position:absolute;background:#fffef9;border-radius:18px;width:min(348px,100% - 24px);max-height:calc(100% - 24px);overflow:auto;padding:18px;box-shadow:0 14px 40px #08243852}
+#orientation-tour header,.tour-actions{display:flex;align-items:center;gap:8px}
+#orientation-tour header{justify-content:space-between}
+#orientation-tour header b{font-size:12px;letter-spacing:.04em;color:#09695c;white-space:pre}
+#orientation-tour header b::before{content:"";width:32px;height:25px;display:inline-block;vertical-align:middle;background:url(../assets/plane.svg) center/contain no-repeat;margin-right:7px}
+#orientation-tour #tour-title{font-size:20px;line-height:1.35;letter-spacing:.01em;margin:9px 0;color:#163342;font-weight:800;text-shadow:none;transform:none}
+#orientation-tour #tour-copy{font-size:14px;line-height:1.7;color:#3d5761;margin:0 0 17px;text-shadow:none;font-weight:400}
+#orientation-tour button{font-weight:600;line-height:1.2;font-size:13px;font-family:inherit;min-height:38px;padding:0 10px;background:transparent;border:0;color:#355966;border-radius:10px;cursor:var(--na-link,pointer)}
+#orientation-tour button:disabled{opacity:.4}
+#orientation-tour [data-guide-next]{background:#087565;color:#fff;font-weight:bold}
+#orientation-tour button:enabled:hover{background:#ffe39b;color:#153743}
+.tour-actions span{margin-right:auto;flex:1;max-width:86px;height:5px;border-radius:5px;background:linear-gradient(90deg,#0f9f85 var(--read),#d9ebe5 0)}
+@media(max-height:480px){#orientation-tour article{padding:10px 14px}#orientation-tour #tour-copy{margin-bottom:6px;font-size:13px}}
+
+
+.phone-frame #phone-screen:has(.ph-apps){
+ background:linear-gradient(180deg,#dbf4eb,#f4f9f6 54%,#fffdf5)
+}
+#phone-screen .ph-home-top{padding:3px 1px}
+#phone-screen .ph-app{
+ border:1px solid #ffffffbd;background:#ffffffef;border-radius:16px;
+ box-shadow:0 2px 4px #133f3b0d;min-width:0
+}
+#phone-screen .ph-app:hover{border-color:var(--c);background:#fff}
+#phone-screen .ph-app-icon{
+ color:var(--c);border-radius:13px;
+ background:linear-gradient(145deg,var(--soft),color-mix(in srgb,var(--c) 16%,white))
+}
+#phone-screen .ph-app-name{font-size:clamp(11px,.86vw,12px);letter-spacing:.015em}
+#phone-screen .ph-app-sub{font-size:10px}
+#phone-screen .ph-apps{gap:8px}
+@media(max-width:360px){
+ #phone-screen .ph-apps{gap:5px}
+ #phone-screen .ph-app-name{font-size:10px}
+}
+@media(min-width:1200px) and (max-width:1499px){
+ .play .s4-npc .bond-task{font-size:11px;gap:2px 4px}
+ .play .s4-npc-line{font-size:11.5px}
+ .play .s4-npc{gap:6px}
+ .play #player-college{font-size:11px;padding-inline:1px}
+}
+@media(min-width:1200px) and (min-height:791px) and (max-height:859px){
+ .play .s4-npc .bond-task{padding-block:2px;margin-top:2px}
+ .play .s3-acts{gap:3px}
+}
+@media(min-width:1200px) and (max-height:790px){
+ .play .s3-side:has(#challenge-status:not([hidden])) #orientation:not([hidden]){display:none}
+}
+@media(min-width:1200px){
+ .play .s3-panel:has(#riot:not([hidden])) #orientation:not([hidden]) {display:none}
+}
+.play:has(#week-plan.running) #orientation:not([hidden]){display:none}
+
+

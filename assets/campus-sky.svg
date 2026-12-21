@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 116" preserveAspectRatio="xMaxYMax slice">
+<defs>
+ <linearGradient id="a" x2="0" y2="1"><stop stop-color="#b1e5f5"/><stop offset="1" stop-color="#fff9d9"/></linearGradient>
+ <pattern id="w" width="8" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="7" rx=".8" fill="#427485"/><path d="M0 1h5" stroke="#204865"/></pattern>
+ <g id="tree"><path d="M0 0V-21" stroke="#754f39" stroke-width="3"/><ellipse cy="-24" rx="10" ry="17" fill="#298577"/><path d="M-10-22Q-11-44 3-41Q13-38 4-29Z" fill="#83c57c"/></g>
+</defs>
+<path fill="url(#a)" d="M0 0h360v116H0z"/><circle cx="308" cy="39" r="24" fill="#ffda72"/>
+<path fill="#fffefa" d="M40 39q4-8 15-7q13-24 26 0q13-2 17 7zm123-13q6-8 16-7q12-26 32-3q11-3 21 10zm104 14q6-9 16-8q8-12 21-3q8 0 15 11z"/>
+<path d="M0 84L83 49l56 19 60-20 63 22 75-23 23 12v57H0Z" fill="#91c6bb"/>
+<path fill="#65ae9e" d="M0 75l49-6 49 14 54-22 46 16 91-23 71 16v46H0Z"/>
+<path fill="#eaa765" d="M139 77h63v31h-63zM300 64h55v43h-55z"/><path fill="url(#w)" d="M143 80h57v19h-57zm173-10h36v29h-36z"/>
+<path d="M192 105V66h29V47h55v13h38v45Z" fill="#fff4d5"/>
+<path d="M196 70h110v28H196zm28-16h48v11h-48z" fill="url(#w)"/>
+<path stroke="#ca7650" stroke-width="4" d="M186 66h37m-4-19h59m-1 13h40m-125 26h112"/>
+<path d="M244 101V41h22v60" fill="#ffce8b"/><path d="M241 42l14-16 14 16z" fill="#b95a41"/>
+<circle cx="255" cy="52" r="7.5" fill="#fffdf1" stroke="#914732" stroke-width="2"/><path d="M255 47v5l4 2" fill="none" stroke="#324855" stroke-width="1.5"/>
+<path d="M249 100V78a6 6 0 0 1 12 0v22" fill="#27506a"/>
+<g><use href="#tree" x="153" y="107"/><use href="#tree" x="176" y="110"/><use href="#tree" x="204" y="112"/><use href="#tree" x="292" y="109"/><use href="#tree" x="310" y="114"/><use href="#tree" x="328" y="105"/><use href="#tree" x="350" y="108"/></g>
+<path d="M0 96q80-20 146 5l100 1 110-5 4 19H0" fill="#53a87c"/><path d="M254 101h10l38 15h-85Z" fill="#fff4cb"/>
+<path d="M121 38q7-4 10 2q4-8 10-5m87-6q5-3 7 0q2-6 8-6" fill="none" stroke="#548895" stroke-width="2" stroke-linecap="round"/>
+</svg>

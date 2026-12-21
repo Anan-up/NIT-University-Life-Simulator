@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="css/challenges.css">
   <link rel="stylesheet" href="css/audio.css">
   <link rel="stylesheet" href="css/nit.css">
+  <link rel="stylesheet" href="css/campusEdition.css">
+  <link rel="stylesheet" href="css/feedback.css">
 </head>
 <body>
   <div class="app">
@@ -24,7 +26,7 @@
       <div class="topbar-actions">
         <button type="button" class="btn ghost" id="audio-open" aria-haspopup="dialog">声音</button>
         <a class="btn ghost" href="index.html">返回校园</a>
-        <a class="btn ghost" href="dev.html">阶段 0 调试台</a>
+        <a class="btn ghost" href="dev.html">调试台</a>
         <button id="btn-selfcheck" class="btn ghost" type="button">数据自检</button>
       </div>
     </header>
@@ -33,6 +35,7 @@
       <!-- —————————— 左：新生报到流程 —————————— -->
       <aside class="s1-side">
         <section class="card">
+          <button type="button" class="enroll-guide" data-tour-start>报到指南 <span>第一次来？看看怎么选 →</span></button>
           <div class="s1-flow" aria-hidden="true">
             <span class="s1-step"><b>1</b>学院</span>
             <span class="s1-step"><b>2</b>专业</span>
@@ -117,8 +120,8 @@
             <span class="s1-src"><i class="s1-dot" id="result-dot"></i><span id="result-mode">尚未分配</span></span>
           </div>
           <div id="result-empty" class="s1-empty">
-            左侧依次选择学院 → 专业 → 性别，点击「分配初始宿舍」，<br>
-            这里会输出 {college, major, gender, dorm, campus, spawnNode} 与可复制的 JSON。
+            选好学院、专业和性别，点击「分配初始宿舍」。<br>
+            领取宿舍后，点「进入校园」开始你的第一天。
           </div>
           <div id="result-body" hidden></div>
         </section>
@@ -195,5 +198,7 @@
   <script src="js/config/audio.js"></script>
   <script src="js/systems/audioManager.js"></script>
   <script src="js/game/audioUI.js"></script>
+  <script src="js/game/campusEdition.js"></script>
 </body>
 </html>
+

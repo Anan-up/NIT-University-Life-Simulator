@@ -7,10 +7,12 @@
 <link rel="stylesheet" href="css/chaos.css">
 <link rel="stylesheet" href="css/turf.css">
 <link rel="stylesheet" href="css/arcade.css">
+  <link rel="stylesheet" href="css/campusEdition.css">
+  <link rel="stylesheet" href="css/feedback.css">
 </head>
-<body data-stage="intro">
+<body class="arcade-page turf" data-stage="intro">
 <canvas id="field" aria-label="NIT 实时抢点地图"></canvas><div id="shade"></div>
-<nav><a href="index.html">← 正常模拟</a><button id="audio" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M10 5 5 9H2v6h3l5 4z"/><path class="wave" d="M14 9q3 3 0 6m4-10q7 7 0 14"/><path class="cross" d="M15 9l6 6m0-6-6 6"/></svg></button><button id="retry" title="重开 R" aria-label="重开">↻</button></nav>
+<nav><a href="index.html">← 正常模拟</a><button type="button" class="howto" data-tour-start>玩法指南</button><button id="audio" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M10 5 5 9H2v6h3l5 4z"/><path class="wave" d="M14 9q3 3 0 6m4-10q7 7 0 14"/><path class="cross" d="M15 9l6 6m0-6-6 6"/></svg></button><button id="retry" title="重开 R" aria-label="重开">↻</button></nav>
 <main id="intro">
  <div class="brand"><b>NIT</b> 3 分钟 · 五帮混战</div>
  <h1><span>猫狗抢点</span><em>乱斗!</em></h1>
@@ -56,4 +58,6 @@
 <script src="js/game/turf.js"></script><script src="js/game/turfArt.js"></script><script src="js/game/arcade.js"></script>
 <script src="js/game/arcadeUI.js"></script>
 <script src="js/game/turfUI.js"></script>
+  <script src="js/game/campusEdition.js"></script>
 </body></html>
+
