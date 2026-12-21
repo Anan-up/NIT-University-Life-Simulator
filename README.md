@@ -73,9 +73,7 @@ Choose a daily, random, or custom seed on the character selection screen. After 
 - [Gameplay tests](test.html) · [Data checks](dev.html) · [Development history](docs/HISTORY.md) · [Majors](docs/NIT-MAJORS.md) · [Dorm assignments](docs/NIT-DORMS-2026.md).
 - Developers can run `node tests/map-rebuild.cjs` with Node.js from the game’s root directory. Browser tests require Playwright and Chromium. To use a local Edge installation, set `P0_BROWSER` to its executable path. Run `node tests/campus-edition-browser.cjs` to check the guides, touch and keyboard controls, phone, and motion preferences.
 
-## Asset credits
 
-This package is for personal use. Jepri created the W11 CC v2.2 cursors. Please do not redistribute versions containing those assets. See the [original agreement](assets/cursors/w11/Agreement.txt) and [Naiwa cursor notes](assets/cursors/README.md). The campus map and music come from the original project.
 
 ---
 
