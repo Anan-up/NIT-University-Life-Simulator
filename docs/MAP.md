@@ -57,7 +57,7 @@ map.setCalibrate(true)
 ```
 
 - buildingSpots 每项含 id、nodeId、buildingId、aliases、name、type、campus、legend、college、anchor、rect、poly、waypoint 等。dormSpots 从同表筛出 25 栋学生公寓，避免另存一份出生坐标。
-- roadPaths 每项含 id、name、type、campus 和 points。本版校准图从 0 条道路、0 个路点开始，路面绘在底图上。自绘路网中入口需要绑定，折线相交时应通过吸附建立共用路点。原计时配置仍用于结算通勤分钟。校区通道 ID 沿用 link_nw_se 和 link_se_e。
+- roadPaths 每项含 id、name、type、campus 和 points。本版 30 条自绘道路共用 85 个路点，构成 106 段连接，所有 81 个地标均已补绑入口。自绘路网中入口需要绑定，折线相交时应通过吸附建立共用路点。原计时配置仍用于结算通勤分钟。校区通道 ID 沿用 link_nw_se 和 link_se_e。
 - Dijkstra 在路口图上按折线像素长度寻路。每个校区内的行程和到通道的区段按 `max(1, ceil(像素长度 / 54.5))` 计算，不在每个路口取整。原地为零。比例以原版 22# 到西北 1 教的 43 分钟为参考。地图只提供基础分钟，宿舍出楼修正、交通方式、天气、时段和迟到判定仍由原系统计算。
 
 | 路线 | 校准前计费路长 | 基础游戏分钟 |
@@ -109,5 +109,5 @@ node tests/p0-acceptance.cjs
 node tests/balance-report.cjs 8
 ```
 
-空白地图自检 6 组 61 条通过，含 81 个锚点、热区重叠采样和 6,480 条有向路线。浏览器实测覆盖 360–1440 像素宽的 8 种视口。上述回归均通过。路线和数值验证说明游戏内行为一致，不代表现场测距。
+地图自检 6 组 61 条通过，含 81 个锚点、热区重叠采样和 6,480 条有向路线。浏览器实测覆盖 360–1440 像素宽的 8 种视口。上述回归均通过。路线和数值验证说明游戏内行为一致，不代表现场测距。
 

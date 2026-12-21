@@ -18,6 +18,9 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   const dbl=async k=>{await btn(k);await btn(k)};
   await p.goto(pathToFileURL(path.resolve(__dirname,'../map.html')).href+'?calibrate=1');
   await p.waitForFunction(()=>NLGG.systems.campusMap.isImageReady());
+  const live=await data();assert.equal(live.waypoints.length,85);assert.equal(live.roadPaths.length,30);
+  assert(live.buildingSpots.every(h=>h.waypoint));
+  await btn('roads');await dbl('clear');
   const original=await data();assert.equal(original.waypoints.length,0);assert.equal(original.buildingSpots.length,81);
   await btn('roads');await shot('Empty');
   await btn('new-road');await point(550,600);await point(1000,600);await point(1500,600);await btn('finish');
@@ -44,7 +47,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await btn('save');await dbl('clear');assert.deepEqual(await data(),original);
   await btn('undo');assert.deepEqual(await data(),saved);
   await p.reload();await p.waitForFunction(()=>NLGG.systems.campusMap.isImageReady());
-  assert.deepEqual(await data(),original);
+  assert.deepEqual(await data(),live);
   await dbl('recover');assert.deepEqual(await data(),saved);
   const [dl]=await Promise.all([p.waitForEvent('download'),btn('override')]);
   const override=fs.readFileSync(await dl.path(),'utf8');

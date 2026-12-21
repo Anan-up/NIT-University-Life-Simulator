@@ -40,7 +40,7 @@ window.NLGG.data.mapOverrides = {
           593.78
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_8"
     },
     {
       "id": "d2",
@@ -77,7 +77,7 @@ window.NLGG.data.mapOverrides = {
           558.28
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_7"
     },
     {
       "id": "d3",
@@ -114,7 +114,7 @@ window.NLGG.data.mapOverrides = {
           627.42
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_40"
     },
     {
       "id": "d4",
@@ -151,7 +151,7 @@ window.NLGG.data.mapOverrides = {
           659.56
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_40"
     },
     {
       "id": "d5",
@@ -188,7 +188,7 @@ window.NLGG.data.mapOverrides = {
           522.92
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_7"
     },
     {
       "id": "d6",
@@ -225,7 +225,7 @@ window.NLGG.data.mapOverrides = {
           485.42
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_31"
     },
     {
       "id": "d7",
@@ -262,7 +262,7 @@ window.NLGG.data.mapOverrides = {
           785.94
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_14"
     },
     {
       "id": "d8",
@@ -299,7 +299,7 @@ window.NLGG.data.mapOverrides = {
           734.36
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_42"
     },
     {
       "id": "d9",
@@ -336,7 +336,7 @@ window.NLGG.data.mapOverrides = {
           803.08
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_46"
     },
     {
       "id": "d10",
@@ -373,7 +373,7 @@ window.NLGG.data.mapOverrides = {
           750.72
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_43"
     },
     {
       "id": "d11",
@@ -410,7 +410,7 @@ window.NLGG.data.mapOverrides = {
           864.1
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_55"
     },
     {
       "id": "d12",
@@ -447,7 +447,7 @@ window.NLGG.data.mapOverrides = {
           822.1
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_55"
     },
     {
       "id": "d13",
@@ -484,7 +484,7 @@ window.NLGG.data.mapOverrides = {
           776.6
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_55"
     },
     {
       "id": "d14",
@@ -521,7 +521,7 @@ window.NLGG.data.mapOverrides = {
           804.24
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_78"
     },
     {
       "id": "d15",
@@ -558,7 +558,7 @@ window.NLGG.data.mapOverrides = {
           757.74
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_78"
     },
     {
       "id": "d16",
@@ -595,7 +595,7 @@ window.NLGG.data.mapOverrides = {
           732.88
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_78"
     },
     {
       "id": "d17",
@@ -632,7 +632,7 @@ window.NLGG.data.mapOverrides = {
           693.38
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_78"
     },
     {
       "id": "d18",
@@ -669,7 +669,7 @@ window.NLGG.data.mapOverrides = {
           908.74
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_54"
     },
     {
       "id": "d19",
@@ -722,7 +722,7 @@ window.NLGG.data.mapOverrides = {
           924
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_54"
     },
     {
       "id": "d20",
@@ -775,7 +775,7 @@ window.NLGG.data.mapOverrides = {
           957
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_54"
     },
     {
       "id": "d21",
@@ -824,7 +824,7 @@ window.NLGG.data.mapOverrides = {
           977
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_50"
     },
     {
       "id": "d22",
@@ -861,7 +861,7 @@ window.NLGG.data.mapOverrides = {
           601.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_75"
     },
     {
       "id": "d23",
@@ -898,7 +898,7 @@ window.NLGG.data.mapOverrides = {
           652
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_77"
     },
     {
       "id": "d24",
@@ -935,7 +935,7 @@ window.NLGG.data.mapOverrides = {
           698.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_77"
     },
     {
       "id": "d25",
@@ -972,7 +972,7 @@ window.NLGG.data.mapOverrides = {
           759
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_61"
     },
     {
       "id": "nw_teach1",
@@ -1008,7 +1008,7 @@ window.NLGG.data.mapOverrides = {
           421
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_32"
     },
     {
       "id": "teach_2",
@@ -1043,7 +1043,7 @@ window.NLGG.data.mapOverrides = {
           386.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_33"
     },
     {
       "id": "teach_3",
@@ -1078,7 +1078,7 @@ window.NLGG.data.mapOverrides = {
           481.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_31"
     },
     {
       "id": "teach_4",
@@ -1113,7 +1113,7 @@ window.NLGG.data.mapOverrides = {
           344
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_35"
     },
     {
       "id": "teach_5",
@@ -1148,7 +1148,7 @@ window.NLGG.data.mapOverrides = {
           838.92
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_44"
     },
     {
       "id": "teach_6",
@@ -1183,7 +1183,7 @@ window.NLGG.data.mapOverrides = {
           904.64
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_15"
     },
     {
       "id": "teach_7",
@@ -1218,7 +1218,7 @@ window.NLGG.data.mapOverrides = {
           874.42
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_16"
     },
     {
       "id": "teach_8",
@@ -1253,7 +1253,7 @@ window.NLGG.data.mapOverrides = {
           815.22
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_15"
     },
     {
       "id": "teach_9",
@@ -1288,7 +1288,7 @@ window.NLGG.data.mapOverrides = {
           837.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_17"
     },
     {
       "id": "se_teach3",
@@ -1324,7 +1324,7 @@ window.NLGG.data.mapOverrides = {
           891.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_80"
     },
     {
       "id": "teach_11",
@@ -1359,7 +1359,7 @@ window.NLGG.data.mapOverrides = {
           946
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_80"
     },
     {
       "id": "se_teach4",
@@ -1395,7 +1395,7 @@ window.NLGG.data.mapOverrides = {
           780.6
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_26"
     },
     {
       "id": "teach_13",
@@ -1430,7 +1430,7 @@ window.NLGG.data.mapOverrides = {
           837.02
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_27"
     },
     {
       "id": "se_teach14",
@@ -1465,7 +1465,7 @@ window.NLGG.data.mapOverrides = {
           747.94
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_26"
     },
     {
       "id": "teach_15",
@@ -1500,7 +1500,7 @@ window.NLGG.data.mapOverrides = {
           800.3
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_27"
     },
     {
       "id": "teach_16",
@@ -1535,7 +1535,7 @@ window.NLGG.data.mapOverrides = {
           810.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_56"
     },
     {
       "id": "teach_17",
@@ -1570,7 +1570,7 @@ window.NLGG.data.mapOverrides = {
           745.68
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_72"
     },
     {
       "id": "teach_18",
@@ -1605,7 +1605,7 @@ window.NLGG.data.mapOverrides = {
           695.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_74"
     },
     {
       "id": "teach_19",
@@ -1640,7 +1640,7 @@ window.NLGG.data.mapOverrides = {
           692.6
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_71"
     },
     {
       "id": "teach_20",
@@ -1675,7 +1675,7 @@ window.NLGG.data.mapOverrides = {
           657.8
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_75"
     },
     {
       "id": "teach_21",
@@ -1710,7 +1710,7 @@ window.NLGG.data.mapOverrides = {
           590
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_69"
     },
     {
       "id": "e_teach5",
@@ -1746,7 +1746,7 @@ window.NLGG.data.mapOverrides = {
           615
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_73"
     },
     {
       "id": "teach_23",
@@ -1781,7 +1781,7 @@ window.NLGG.data.mapOverrides = {
           644.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_68"
     },
     {
       "id": "nw_admin",
@@ -1801,7 +1801,7 @@ window.NLGG.data.mapOverrides = {
         45,
         37
       ],
-      "waypoint": null
+      "waypoint": "pt_4"
     },
     {
       "id": "nw_hall",
@@ -1821,7 +1821,7 @@ window.NLGG.data.mapOverrides = {
         59,
         37
       ],
-      "waypoint": null
+      "waypoint": "pt_35"
     },
     {
       "id": "nw_lib",
@@ -1855,7 +1855,7 @@ window.NLGG.data.mapOverrides = {
           500.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_2"
     },
     {
       "id": "nw_club",
@@ -1875,7 +1875,7 @@ window.NLGG.data.mapOverrides = {
         61,
         97
       ],
-      "waypoint": null
+      "waypoint": "pt_40"
     },
     {
       "id": "nw_canteen1",
@@ -1909,7 +1909,7 @@ window.NLGG.data.mapOverrides = {
           707
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_42"
     },
     {
       "id": "nw_workshop",
@@ -1941,7 +1941,7 @@ window.NLGG.data.mapOverrides = {
           889
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_45"
     },
     {
       "id": "nw_industry",
@@ -1961,7 +1961,7 @@ window.NLGG.data.mapOverrides = {
         66,
         77
       ],
-      "waypoint": null
+      "waypoint": "pt_16"
     },
     {
       "id": "nw_experts",
@@ -1993,7 +1993,7 @@ window.NLGG.data.mapOverrides = {
           723.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_19"
     },
     {
       "id": "nw_hospital",
@@ -2016,7 +2016,7 @@ window.NLGG.data.mapOverrides = {
         86,
         60
       ],
-      "waypoint": null
+      "waypoint": "pt_19"
     },
     {
       "id": "nw_staff",
@@ -2048,7 +2048,7 @@ window.NLGG.data.mapOverrides = {
           623
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_12"
     },
     {
       "id": "se_lab",
@@ -2082,7 +2082,7 @@ window.NLGG.data.mapOverrides = {
           1095.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_47"
     },
     {
       "id": "se_lib",
@@ -2116,7 +2116,7 @@ window.NLGG.data.mapOverrides = {
           1060.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_47"
     },
     {
       "id": "se_gym",
@@ -2148,7 +2148,7 @@ window.NLGG.data.mapOverrides = {
           1054
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_53"
     },
     {
       "id": "se_staff",
@@ -2196,7 +2196,7 @@ window.NLGG.data.mapOverrides = {
           619
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_79"
     },
     {
       "id": "se_canteen2",
@@ -2230,7 +2230,7 @@ window.NLGG.data.mapOverrides = {
           908.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_48"
     },
     {
       "id": "talent_1",
@@ -2262,7 +2262,7 @@ window.NLGG.data.mapOverrides = {
           580
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_67"
     },
     {
       "id": "talent_2",
@@ -2294,7 +2294,7 @@ window.NLGG.data.mapOverrides = {
           546
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_66"
     },
     {
       "id": "talent_3",
@@ -2326,7 +2326,7 @@ window.NLGG.data.mapOverrides = {
           511
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_65"
     },
     {
       "id": "e_canteen3",
@@ -2360,7 +2360,7 @@ window.NLGG.data.mapOverrides = {
           562
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_70"
     },
     {
       "id": "e_club",
@@ -2392,7 +2392,7 @@ window.NLGG.data.mapOverrides = {
           752.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_77"
     },
     {
       "id": "e_logistics",
@@ -2424,7 +2424,7 @@ window.NLGG.data.mapOverrides = {
           836.5
         ]
       ],
-      "waypoint": null
+      "waypoint": "pt_58"
     },
     {
       "id": "nw_gate",
@@ -2444,7 +2444,7 @@ window.NLGG.data.mapOverrides = {
         46,
         37
       ],
-      "waypoint": null
+      "waypoint": "pt_1"
     },
     {
       "id": "se_gate",
@@ -2466,7 +2466,7 @@ window.NLGG.data.mapOverrides = {
         26,
         41
       ],
-      "waypoint": null
+      "waypoint": "pt_54"
     },
     {
       "id": "e_gate",
@@ -2486,7 +2486,7 @@ window.NLGG.data.mapOverrides = {
         46,
         18
       ],
-      "waypoint": null
+      "waypoint": "pt_55"
     },
     {
       "id": "nw_field",
@@ -2508,7 +2508,7 @@ window.NLGG.data.mapOverrides = {
         71,
         146
       ],
-      "waypoint": null
+      "waypoint": "pt_11"
     },
     {
       "id": "se_stadium",
@@ -2530,7 +2530,7 @@ window.NLGG.data.mapOverrides = {
         125,
         146
       ],
-      "waypoint": null
+      "waypoint": "pt_78"
     },
     {
       "id": "e_field",
@@ -2552,7 +2552,7 @@ window.NLGG.data.mapOverrides = {
         61,
         98
       ],
-      "waypoint": null
+      "waypoint": "pt_61"
     },
     {
       "id": "se_auditorium",
@@ -2572,7 +2572,7 @@ window.NLGG.data.mapOverrides = {
         32,
         42
       ],
-      "waypoint": null
+      "waypoint": "pt_47"
     },
     {
       "id": "se_center",
@@ -2594,7 +2594,7 @@ window.NLGG.data.mapOverrides = {
         20,
         21
       ],
-      "waypoint": null
+      "waypoint": "pt_27"
     },
     {
       "id": "e_lib",
@@ -2616,7 +2616,7 @@ window.NLGG.data.mapOverrides = {
         27,
         25
       ],
-      "waypoint": null
+      "waypoint": "pt_71"
     },
     {
       "id": "e_lab",
@@ -2638,7 +2638,7 @@ window.NLGG.data.mapOverrides = {
         20,
         20
       ],
-      "waypoint": null
+      "waypoint": "pt_55"
     },
     {
       "id": "link_nw_se",
@@ -2658,7 +2658,7 @@ window.NLGG.data.mapOverrides = {
         32,
         32
       ],
-      "waypoint": null
+      "waypoint": "pt_18"
     },
     {
       "id": "link_se_e",
@@ -2678,10 +2678,786 @@ window.NLGG.data.mapOverrides = {
         28,
         28
       ],
-      "waypoint": null
+      "waypoint": "pt_55"
     }
   ],
-  "waypoints": [],
-  "roadPaths": [],
-  "links": {}
+  "waypoints": [
+    {
+      "id": "pt_1",
+      "x": 365,
+      "y": 318
+    },
+    {
+      "id": "pt_2",
+      "x": 430,
+      "y": 460
+    },
+    {
+      "id": "pt_3",
+      "x": 512,
+      "y": 447
+    },
+    {
+      "id": "pt_4",
+      "x": 443,
+      "y": 282
+    },
+    {
+      "id": "pt_5",
+      "x": 632,
+      "y": 410
+    },
+    {
+      "id": "pt_6",
+      "x": 533,
+      "y": 206
+    },
+    {
+      "id": "pt_7",
+      "x": 392,
+      "y": 474
+    },
+    {
+      "id": "pt_8",
+      "x": 457,
+      "y": 545
+    },
+    {
+      "id": "pt_9",
+      "x": 574,
+      "y": 657
+    },
+    {
+      "id": "pt_10",
+      "x": 632,
+      "y": 604
+    },
+    {
+      "id": "pt_11",
+      "x": 684,
+      "y": 577
+    },
+    {
+      "id": "pt_12",
+      "x": 710,
+      "y": 571
+    },
+    {
+      "id": "pt_13",
+      "x": 547,
+      "y": 716
+    },
+    {
+      "id": "pt_14",
+      "x": 539,
+      "y": 762
+    },
+    {
+      "id": "pt_15",
+      "x": 571,
+      "y": 827
+    },
+    {
+      "id": "pt_16",
+      "x": 681,
+      "y": 804
+    },
+    {
+      "id": "pt_17",
+      "x": 809,
+      "y": 768
+    },
+    {
+      "id": "pt_18",
+      "x": 758,
+      "y": 665
+    },
+    {
+      "id": "pt_19",
+      "x": 666,
+      "y": 692
+    },
+    {
+      "id": "pt_20",
+      "x": 609,
+      "y": 687
+    },
+    {
+      "id": "pt_21",
+      "x": 930,
+      "y": 617
+    },
+    {
+      "id": "pt_22",
+      "x": 979,
+      "y": 718
+    },
+    {
+      "id": "pt_23",
+      "x": 1037,
+      "y": 1226
+    },
+    {
+      "id": "pt_24",
+      "x": 1219,
+      "y": 1166
+    },
+    {
+      "id": "pt_25",
+      "x": 1006,
+      "y": 711
+    },
+    {
+      "id": "pt_26",
+      "x": 1112,
+      "y": 676
+    },
+    {
+      "id": "pt_27",
+      "x": 1165,
+      "y": 824
+    },
+    {
+      "id": "pt_28",
+      "x": 1203,
+      "y": 906
+    },
+    {
+      "id": "pt_29",
+      "x": 379.799,
+      "y": 350.33
+    },
+    {
+      "id": "pt_30",
+      "x": 277,
+      "y": 386
+    },
+    {
+      "id": "pt_31",
+      "x": 293,
+      "y": 436
+    },
+    {
+      "id": "pt_32",
+      "x": 362,
+      "y": 419
+    },
+    {
+      "id": "pt_33",
+      "x": 461.423,
+      "y": 326.054
+    },
+    {
+      "id": "pt_34",
+      "x": 449.205,
+      "y": 296.838
+    },
+    {
+      "id": "pt_35",
+      "x": 565.965,
+      "y": 272.868
+    },
+    {
+      "id": "pt_36",
+      "x": 228,
+      "y": 403
+    },
+    {
+      "id": "pt_37",
+      "x": 275,
+      "y": 497
+    },
+    {
+      "id": "pt_38",
+      "x": 342,
+      "y": 630
+    },
+    {
+      "id": "pt_39",
+      "x": 592.969,
+      "y": 639.666
+    },
+    {
+      "id": "pt_40",
+      "x": 514.26,
+      "y": 599.813
+    },
+    {
+      "id": "pt_41",
+      "x": 438,
+      "y": 669
+    },
+    {
+      "id": "pt_42",
+      "x": 423,
+      "y": 689
+    },
+    {
+      "id": "pt_43",
+      "x": 433,
+      "y": 739
+    },
+    {
+      "id": "pt_44",
+      "x": 463,
+      "y": 811
+    },
+    {
+      "id": "pt_45",
+      "x": 480,
+      "y": 856
+    },
+    {
+      "id": "pt_46",
+      "x": 455.89,
+      "y": 793.936
+    },
+    {
+      "id": "pt_47",
+      "x": 1156.083,
+      "y": 1031.599
+    },
+    {
+      "id": "pt_48",
+      "x": 1519,
+      "y": 929
+    },
+    {
+      "id": "pt_49",
+      "x": 1573,
+      "y": 1043
+    },
+    {
+      "id": "pt_50",
+      "x": 1560.026,
+      "y": 1015.61
+    },
+    {
+      "id": "pt_51",
+      "x": 1206.761,
+      "y": 1139.856
+    },
+    {
+      "id": "pt_52",
+      "x": 1702,
+      "y": 996
+    },
+    {
+      "id": "pt_53",
+      "x": 1523.659,
+      "y": 938.836
+    },
+    {
+      "id": "pt_54",
+      "x": 1680,
+      "y": 898
+    },
+    {
+      "id": "pt_55",
+      "x": 1649,
+      "y": 796
+    },
+    {
+      "id": "pt_56",
+      "x": 1780,
+      "y": 750
+    },
+    {
+      "id": "pt_57",
+      "x": 1793,
+      "y": 844
+    },
+    {
+      "id": "pt_58",
+      "x": 1868,
+      "y": 828
+    },
+    {
+      "id": "pt_59",
+      "x": 1913,
+      "y": 787
+    },
+    {
+      "id": "pt_60",
+      "x": 1958,
+      "y": 896
+    },
+    {
+      "id": "pt_61",
+      "x": 1947,
+      "y": 756
+    },
+    {
+      "id": "pt_62",
+      "x": 2003,
+      "y": 739
+    },
+    {
+      "id": "pt_63",
+      "x": 2006,
+      "y": 714
+    },
+    {
+      "id": "pt_64",
+      "x": 1880,
+      "y": 479
+    },
+    {
+      "id": "pt_65",
+      "x": 1846,
+      "y": 449
+    },
+    {
+      "id": "pt_66",
+      "x": 1806,
+      "y": 459
+    },
+    {
+      "id": "pt_67",
+      "x": 1565,
+      "y": 557
+    },
+    {
+      "id": "pt_68",
+      "x": 1594,
+      "y": 609
+    },
+    {
+      "id": "pt_69",
+      "x": 1808,
+      "y": 532
+    },
+    {
+      "id": "pt_70",
+      "x": 1891.055,
+      "y": 499.618
+    },
+    {
+      "id": "pt_71",
+      "x": 1751,
+      "y": 681
+    },
+    {
+      "id": "pt_72",
+      "x": 1688,
+      "y": 699
+    },
+    {
+      "id": "pt_73",
+      "x": 1645.188,
+      "y": 590.582
+    },
+    {
+      "id": "pt_74",
+      "x": 1665.661,
+      "y": 642.428
+    },
+    {
+      "id": "pt_75",
+      "x": 1834.792,
+      "y": 597.066
+    },
+    {
+      "id": "pt_76",
+      "x": 1758.951,
+      "y": 699.919
+    },
+    {
+      "id": "pt_77",
+      "x": 1864.444,
+      "y": 669.077
+    },
+    {
+      "id": "pt_78",
+      "x": 1427,
+      "y": 735
+    },
+    {
+      "id": "pt_79",
+      "x": 1526,
+      "y": 548
+    },
+    {
+      "id": "pt_80",
+      "x": 906.834,
+      "y": 964.526
+    },
+    {
+      "id": "pt_81",
+      "x": 1094.566,
+      "y": 900.189
+    },
+    {
+      "id": "pt_82",
+      "x": 584.527,
+      "y": 647.38
+    },
+    {
+      "id": "pt_83",
+      "x": 611,
+      "y": 655
+    },
+    {
+      "id": "pt_84",
+      "x": 344,
+      "y": 693
+    },
+    {
+      "id": "pt_85",
+      "x": 371,
+      "y": 717
+    }
+  ],
+  "roadPaths": [
+    {
+      "id": "road_1",
+      "name": "道路 1",
+      "campus": null,
+      "waypointIds": [
+        "pt_1",
+        "pt_29",
+        "pt_2",
+        "pt_3",
+        "pt_33",
+        "pt_34",
+        "pt_4"
+      ]
+    },
+    {
+      "id": "road_2",
+      "name": "道路 2",
+      "campus": null,
+      "waypointIds": [
+        "pt_3",
+        "pt_5",
+        "pt_35",
+        "pt_6"
+      ]
+    },
+    {
+      "id": "road_3",
+      "name": "道路 3",
+      "campus": null,
+      "waypointIds": [
+        "pt_2",
+        "pt_7",
+        "pt_8",
+        "pt_40",
+        "pt_9",
+        "pt_82",
+        "pt_39",
+        "pt_10",
+        "pt_11",
+        "pt_12",
+        "pt_5"
+      ]
+    },
+    {
+      "id": "road_4",
+      "name": "道路 4",
+      "campus": null,
+      "waypointIds": [
+        "pt_9",
+        "pt_13",
+        "pt_14",
+        "pt_15",
+        "pt_16",
+        "pt_17",
+        "pt_18",
+        "pt_19",
+        "pt_20"
+      ]
+    },
+    {
+      "id": "road_5",
+      "name": "道路 5",
+      "campus": null,
+      "waypointIds": [
+        "pt_18",
+        "pt_12"
+      ]
+    },
+    {
+      "id": "road_6",
+      "name": "道路 6",
+      "campus": null,
+      "waypointIds": [
+        "pt_18",
+        "pt_21",
+        "pt_22",
+        "pt_17",
+        "pt_80",
+        "pt_23",
+        "pt_24",
+        "pt_51",
+        "pt_47",
+        "pt_81",
+        "pt_25"
+      ]
+    },
+    {
+      "id": "road_7",
+      "name": "道路 7",
+      "campus": null,
+      "waypointIds": [
+        "pt_22",
+        "pt_25"
+      ]
+    },
+    {
+      "id": "road_8",
+      "name": "道路 8",
+      "campus": null,
+      "waypointIds": [
+        "pt_25",
+        "pt_26",
+        "pt_27",
+        "pt_28"
+      ]
+    },
+    {
+      "id": "road_9",
+      "name": "道路 9",
+      "campus": null,
+      "waypointIds": [
+        "pt_29",
+        "pt_30",
+        "pt_31",
+        "pt_32",
+        "pt_7"
+      ]
+    },
+    {
+      "id": "road_10",
+      "name": "道路 10",
+      "campus": null,
+      "waypointIds": [
+        "pt_29",
+        "pt_33"
+      ]
+    },
+    {
+      "id": "road_11",
+      "name": "道路 11",
+      "campus": null,
+      "waypointIds": [
+        "pt_34",
+        "pt_35"
+      ]
+    },
+    {
+      "id": "road_12",
+      "name": "道路 12",
+      "campus": null,
+      "waypointIds": [
+        "pt_30",
+        "pt_36",
+        "pt_37",
+        "pt_38"
+      ]
+    },
+    {
+      "id": "road_13",
+      "name": "道路 13",
+      "campus": null,
+      "waypointIds": [
+        "pt_3",
+        "pt_39"
+      ]
+    },
+    {
+      "id": "road_14",
+      "name": "道路 14",
+      "campus": null,
+      "waypointIds": [
+        "pt_40",
+        "pt_41",
+        "pt_42",
+        "pt_43",
+        "pt_46",
+        "pt_44",
+        "pt_45",
+        "pt_15"
+      ]
+    },
+    {
+      "id": "road_15",
+      "name": "道路 15",
+      "campus": null,
+      "waypointIds": [
+        "pt_14",
+        "pt_46"
+      ]
+    },
+    {
+      "id": "road_16",
+      "name": "道路 16",
+      "campus": null,
+      "waypointIds": [
+        "pt_13",
+        "pt_43"
+      ]
+    },
+    {
+      "id": "road_17",
+      "name": "道路 17",
+      "campus": null,
+      "waypointIds": [
+        "pt_47",
+        "pt_48",
+        "pt_53",
+        "pt_50",
+        "pt_49",
+        "pt_24"
+      ]
+    },
+    {
+      "id": "road_18",
+      "name": "道路 18",
+      "campus": null,
+      "waypointIds": [
+        "pt_50",
+        "pt_51"
+      ]
+    },
+    {
+      "id": "road_19",
+      "name": "道路 19",
+      "campus": null,
+      "waypointIds": [
+        "pt_49",
+        "pt_52"
+      ]
+    },
+    {
+      "id": "road_20",
+      "name": "道路 20",
+      "campus": null,
+      "waypointIds": [
+        "pt_53",
+        "pt_54",
+        "pt_55",
+        "pt_56",
+        "pt_57",
+        "pt_58",
+        "pt_59",
+        "pt_60"
+      ]
+    },
+    {
+      "id": "road_21",
+      "name": "道路 21",
+      "campus": null,
+      "waypointIds": [
+        "pt_59",
+        "pt_61",
+        "pt_62",
+        "pt_63",
+        "pt_70",
+        "pt_64",
+        "pt_65",
+        "pt_66",
+        "pt_67",
+        "pt_68",
+        "pt_73",
+        "pt_69"
+      ]
+    },
+    {
+      "id": "road_22",
+      "name": "道路 22",
+      "campus": null,
+      "waypointIds": [
+        "pt_70",
+        "pt_69",
+        "pt_75",
+        "pt_77",
+        "pt_59"
+      ]
+    },
+    {
+      "id": "road_23",
+      "name": "道路 23",
+      "campus": null,
+      "waypointIds": [
+        "pt_56",
+        "pt_76",
+        "pt_71",
+        "pt_72",
+        "pt_74",
+        "pt_73"
+      ]
+    },
+    {
+      "id": "road_24",
+      "name": "道路 24",
+      "campus": null,
+      "waypointIds": [
+        "pt_74",
+        "pt_75"
+      ]
+    },
+    {
+      "id": "road_25",
+      "name": "道路 25",
+      "campus": null,
+      "waypointIds": [
+        "pt_76",
+        "pt_77"
+      ]
+    },
+    {
+      "id": "road_26",
+      "name": "道路 26",
+      "campus": null,
+      "waypointIds": [
+        "pt_48",
+        "pt_78",
+        "pt_27"
+      ]
+    },
+    {
+      "id": "road_27",
+      "name": "道路 27",
+      "campus": null,
+      "waypointIds": [
+        "pt_26",
+        "pt_79"
+      ]
+    },
+    {
+      "id": "road_28",
+      "name": "道路 28",
+      "campus": null,
+      "waypointIds": [
+        "pt_80",
+        "pt_81"
+      ]
+    },
+    {
+      "id": "road_29",
+      "name": "道路 29",
+      "campus": null,
+      "waypointIds": [
+        "pt_82",
+        "pt_83",
+        "pt_20"
+      ]
+    },
+    {
+      "id": "road_30",
+      "name": "道路 30",
+      "campus": null,
+      "waypointIds": [
+        "pt_38",
+        "pt_84",
+        "pt_85",
+        "pt_42"
+      ]
+    }
+  ],
+  "links": {
+    "link_nw_se": "pt_18",
+    "link_se_e": "pt_55"
+  }
 };
