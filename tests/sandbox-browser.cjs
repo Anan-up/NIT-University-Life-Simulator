@@ -1,0 +1,50 @@
+// 操作真实画布和键盘，观察旧存档字段与新反馈，不直接修改游戏状态。
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url'),path=require('node:path');
+const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?college=cs&major=m_cs&seed=2026';
+(async()=>{
+ const b=await chromium.launch({headless:true,executablePath:process.env.P0_BROWSER||undefined});
+ try{
+  const p=await b.newPage({viewport:{width:1366,height:768}});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+  const go=q=>p.locator(q).first().click(),key=k=>p.keyboard.press(k);
+  const pos=()=>p.evaluate(()=>NLGG.game.sandbox.position());
+  const seq=()=>p.evaluate(()=>NLGG.game.engine.state().cultivation.mischief?.seq||0);
+  const latest=()=>p.evaluate(()=>NLGG.game.engine.state().cultivation.mischief.news[0]);
+  const result=k=>p.waitForFunction(k=>NLGG.game.engine.state().cultivation.mischief?.news[0]?.key===k,k);
+  await p.goto(url);await p.waitForSelector('#plan-start');assert.equal(await pos(),undefined);
+  for(const q of ['#btn-phone','#btn-system','[data-cult-mode=true]','[data-enter=human]'])await go(q);
+  const origin=await pos();
+  await key('f');await p.waitForTimeout(230);assert.equal(await seq(),0);
+  await p.keyboard.down('a');await p.waitForFunction(x=>NLGG.game.sandbox.position().x<x-66,origin.x);await p.keyboard.up('a');
+  await p.waitForTimeout(150);assert((await pos()).x<origin.x-60);
+  const rect=await p.locator('#map').boundingBox();
+  const loc=(x,y)=>[rect.x+rect.width*x/2048,rect.y+rect.height*y/1346];
+  await p.mouse.move(...loc(1310,413));await p.mouse.down();
+  await p.mouse.move(...loc(1250,270),{steps:8});await p.mouse.up();
+  await p.waitForFunction(()=>NLGG.game.sandbox.position().y<285);
+  assert(await p.isHidden('[data-cast]'));await key('Space');assert.equal(await seq(),0);
+  await p.mouse.click(...loc(1197,714));await p.waitForSelector('#riot[data-node=se_teach14]');
+  await key('e');await key('Space');assert.equal(await seq(),0);
+  await p.keyboard.down('Space');await result('brew');await p.keyboard.up('Space');
+  await key('e');await key('Space');
+  const circle=i=>loc(1160+170*Math.cos(i*Math.PI/10),660+170*Math.sin(i*Math.PI/10));
+  await p.mouse.move(...circle(0));await p.mouse.down();
+  for(let i=1;i<=20;i++)await p.mouse.move(...circle(i));
+  await p.mouse.up();await result('charm');
+  await key('e');await key('Space');await key('Space');assert.equal(await seq(),2);
+  await key('Space');await result('cyber');
+  await key('e');await key('Space');await result('blast');
+  assert(await p.isVisible('#arena'));assert(!await p.isVisible('dialog[open]'));
+  await go('#btn-phone');const before=(await latest()).chase;
+  await p.waitForTimeout(1700);assert.equal((await latest()).chase,before);
+  await go('#phone-close');
+  await p.waitForFunction(()=>NLGG.game.engine.state().cultivation.mischief.news[0].chase.includes('逮到'));
+  await key('r');await key('r');await key('q');
+  await p.keyboard.down('f');await result('fight');await p.keyboard.up('f');
+  assert.equal((await latest()).success,true);
+  assert.equal((await latest()).role,'dog');
+  assert.deepEqual(errors,[]);
+  console.log('PASS 直接移动、距离限制、松手取消、蓄力、画圈、三连、追捕暂停、狗派涂印');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -35,6 +35,7 @@
     const hint = [mode === 'bus' ? '跨校区 ¥' + cfg.modes.bus.fare + ' · ' + (bus ? '下一班 ' + bus.time + '，每 ' + cfg.bus.interval + ' 分钟一班' : '已停运') + '，同校区步行'
       : (cfg.modes[mode].fare ? '每次 ¥' + cfg.modes[mode].fare : '免费出行')];
     if (w.rain) hint.push((w.gear || '未带雨具') + ' · 路程用时 +' + Math.round(w.delay*100) + '%，早八迟到风险增加');
+    else if (sys.mischief?.available(s)) hint.push('点地跑动 · R 变身 · Shift 拖图');
     else if (!w.night) hint.push('悬停建筑查看耗时和消耗，点击出发');
     if (w.night) hint.push('夜间减速 · 宿舍 ' + cfg.curfew + ' 门禁');
     $('trip-hint').textContent = hint.join('　·　');

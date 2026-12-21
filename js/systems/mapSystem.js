@@ -306,6 +306,7 @@
       }
       if (calibrate) campus.drawCalibration(ctx);
 
+      if(!anim&&!playerPos&&NLGG.game?.sandbox?.visible())return;
       drawRealPlayer();
     }
 
@@ -386,7 +387,7 @@
           case 'plus':zoomTo(view.z*1.5);break;
           case 'minus':zoomTo(view.z/1.5);break;
           case 'reset':zoomTo(1);break;
-          case 'me':{const h=campus.hotspotOf(playerNodeId);if(h)zoomTo(Math.max(view.z,3),h,true);break;}
+          case 'me':{const h=NLGG.game?.sandbox?.position()||campus.hotspotOf(playerNodeId);if(h)zoomTo(Math.max(view.z,3),h,true);break;}
           case 'debug':api.setCalibrate(!calibrate);break;
           case 'bounds':view.bounds=!view.bounds;refreshView();api.render();break;
         }
@@ -398,6 +399,7 @@
       refreshView();report();
       let dragged=false,drag=null,pinch=null,releasePoint=null;
       const pointers=new Map();
+      const arcade=()=>calibrate?null:NLGG.game?.sandbox;
       function clearHover(){
         if(hoverId){hoverId=null;handlers.hover.forEach(fn=>fn(null,null));api.render();}
         canvas.style.cursor='';
@@ -418,9 +420,10 @@
         pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
         if(pointers.size===1){
           dragged=false;drag={x:e.clientX,y:e.clientY,ox:view.x,oy:view.y};
+          if(arcade()?.pointer('start',e))drag.arcade=true;
           if(calibrate&&editor)editor.start(api.toWorld(e.clientX,e.clientY));
         }
-        else{if(calibrate)editor?.finish(true);dragged=true;pinch=pair();drag=null;clearHover();}
+        else{arcade()?.pointer('cancel',e);if(calibrate)editor?.finish(true);dragged=true;pinch=pair();drag=null;clearHover();}
       });
       canvas.addEventListener('pointermove',e=>{
         const p=api.toWorld(e.clientX,e.clientY);report(p);
@@ -430,6 +433,7 @@
           const next=pair();zoomTo(view.z*next.d/pinch.d,api.toWorld(next.x,next.y));pinch=next;return;
         }
         if(!drag)return;
+        if(drag.arcade){arcade()?.pointer('move',e);return;}
         if(calibrate&&editor?.dragging()){
           if(dragged||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=1){
             dragged=true;editor.move(p);
@@ -447,6 +451,10 @@
         // click 在部分浏览器把 clientX/Y 截成整数，沿用 pointerup 的亚像素坐标。
         if(calibrate&&!dragged&&e.type==='pointerup')releasePoint=api.toWorld(e.clientX,e.clientY);
         if(calibrate&&editor?.dragging())editor.finish(e.type!=='pointerup');
+        if(drag?.arcade){
+          dragged=true;
+          arcade()?.pointer(e.type==='pointerup'?'end':'cancel',e);
+        }
         pointers.delete(e.pointerId);
         if(pointers.size<2)pinch=null;
         if(!pointers.size){drag=null;canvas.style.cursor='';}
@@ -625,9 +633,18 @@
         calibrate=!!on;hoverId=null;
         editor?.toggle(calibrate);
         if(readout){delete readout.dataset.pinned;readout.title='';}
+        NLGG.game?.sandbox?.calibration(calibrate);
         refreshView();report();this.render();
       },
       exportCalibration: function(){return editor?.exportData()||NLGG.mapGeometry?.exportData(campus.data());},
+      followPoint(p){
+        if(view.z<=1)return;
+        const x=view.x,y=view.y,w=W/view.z,h=H/view.z;
+        view.x=Math.max(p.x-.84*w,Math.min(view.x,p.x-.16*w));
+        view.y=Math.max(p.y-.84*h,Math.min(view.y,p.y-.16*h));
+        constrain();
+        if(view.x!==x||view.y!==y)this.render();
+      },
       viewport: function(){return {...view};},
       isCalibrating: function () { return calibrate; },
 

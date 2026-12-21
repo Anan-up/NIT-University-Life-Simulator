@@ -1354,7 +1354,7 @@
   }
 
   function previewHover(id) {
-    if (busy || !current || current.ended) return;
+    if (busy || !current || current.ended || NLGG.game.sandbox?.visible()) return;
     if (!id || id === current.nodeId) { restoreRoute(); restoreBar(); return; }
     const plan = NLGG.systems.move.preview(current, id);
     const target = NLGG.systems.map.getNode(id);
@@ -1418,9 +1418,9 @@
       map.setRoute(res.from, res.to);
       renderAll();
       showArrivedBar(res.lastMove);
-      if(!opts?.thenAct)NLGG.game.mischiefUI?.focus();
+      if(!opts?.thenAct&&!opts?.field)NLGG.game.mischiefUI?.focus();
       autosave();
-      toast('到达 ' + toNode.name + ' · 用时 ' + res.cost + ' 分钟' + (res.crossCampus ? '（跨校区）' : ''), 'ok');
+      if(!opts?.field)toast('到达 ' + toNode.name + ' · 用时 ' + res.cost + ' 分钟' + (res.crossCampus ? '（跨校区）' : ''), 'ok');
       if (opts && opts.thenAct) {
         if (opts.career) {
           if (NLGG.systems.career.status(current)?.actionId===opts.thenAct) doAct(opts.thenAct,beforeTrip);
@@ -1585,6 +1585,7 @@
   NLGG.game.ui = {
     savePage, onSlotButton, resetSavePage, afterPhone,
     goClass: goClass,
+    arriveOnFoot: id=>moveTo(id,{instant:true,field:true}),
     openCareer: openCareer,
     refresh: function (hint) { renderAll(hint==='social'?hint:undefined); },
     autosave: function () { return autosave(); }

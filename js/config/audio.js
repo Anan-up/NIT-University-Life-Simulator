@@ -25,6 +25,8 @@
       social:'social',club:'social',rain:'rain',night:'rain',low:'rain',farewell:'rain',
       dorm:'dorm',memory:'dorm',ending:'dorm'},
     sfx:{
+      seal_pop:campus('seal_pop',.83,'arena'),paw_swipe:campus('paw_swipe',.66,'arena'),
+      flag_paint:campus('flag_paint',.85,'arena'),
       ui_click:file('sfx','ui_click',.70),ui_confirm:file('sfx','ui_confirm',.75),
       ui_error:file('sfx','ui_error',.58),achievement_unlock:file('sfx','achievement_unlock'),
       class_bell_start:campus('class_bell_start',.75,'bell'),class_bell_end:campus('class_bell_end',.74,'bell'),

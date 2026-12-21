@@ -780,6 +780,10 @@
       }
       if(view!=='war'||document.querySelector('#map.is-moving'))return;
       const scroll=$('.ft-body')?.scrollTop||0;
+      if(war==='capture'){
+        closePhone();NLGG.game.sandbox.focus(true);return;
+      }
+      if(war==='provoke'&&!NLGG.game.sandbox.atSite()){phToast('先在地图走到据点','err');return;}
       const text=F.command(s,war,target);
       if(!text){phToast('当前条件不足，请查看据点与冷却','err');return;}
       NLGG.game.ui.refresh();

@@ -46,9 +46,9 @@
     const lesson=w.shift==null?null:s.academics.grid[w.shift][1];
     const proxy=w.proxy===s.timeIndex;
     return head+'<section><div class="ft-team">'+(h?badge(h.team):'')+'<b>'+esc(name(s.nodeId))+'</b><small>'+(h?h.name:'当前位置')+'</small></div>'+
-      (h?'<p>'+(S.mischief.held(s,s.nodeId)?S.mischief.perk(S.map.getNode(s.nodeId)):hint[posts[s.nodeId]?.kind]||'')+'</p><div class="ft-pair">'+cmd('capture',cd('capture')?'冷却 '+cd('capture')+' 格':h.team===own?'已控制':'占领 −1','',block||!!cd('capture'))+
+      (h?'<p>'+(S.mischief.held(s,s.nodeId)?S.mischief.perk(S.map.getNode(s.nodeId)):hint[posts[s.nodeId]?.kind]||'')+'</p><div class="ft-pair">'+cmd('capture','回地图长按涂印')+
         cmd('provoke',cd('diplomacy')?'冷却 '+cd('diplomacy')+' 格':'挑拨 −1','',block||h.friendly||!!cd('diplomacy')||!!w.dispute)+'</div>':
-        '<p>收起手机，走到地图旗帜对应的建筑，再来这里占领。放大地图可见全部教学楼旗帜。</p>')+
+        '<p>收起手机，走到地图旗帜对应的建筑，长按涂印占领。放大地图可见全部教学楼旗帜。</p>')+
       (w.dispute?'<p>已挑拨 '+name(w.dispute)+'，结算时选择远征可接管。</p>':'')+'</section>'+
       '<section><b>跨校区行动</b><div class="ft-pair">'+cmd('route','跑商','trade',false,w.route==='trade')+cmd('route','远征','march',false,w.route==='march')+
       '</div><p>每 4 格一次。跑商得 ¥'+(w.allegiance==='rider'?16:10)+'，远征得 2 影响力。'+(cd('trip')?'还需 '+cd('trip')+' 格。':'')+'</p>'+

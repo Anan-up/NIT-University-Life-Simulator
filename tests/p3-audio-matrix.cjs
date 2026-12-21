@@ -29,7 +29,8 @@ const start=url+'?college=cs&major=m_cs&seed=2026';
    await p.goto(start);await click('#btn-phone');await click('#audio-open');await click('#audio-close');await click('#phone-close');
    const entries=await p.evaluate(()=>['tracks','sfx','phone','ambient','special'].flatMap(group=>
      Object.entries(NLGG.data.audio[group]).map(([name,spec])=>({group,name,src:spec.src}))));
-   assert.equal(new Set(entries.map(e=>e.src)).size,30);
+   assert.equal(new Set(entries.map(e=>e.src)).size,33);
+   for(const id of ['seal_pop','paw_swipe','flag_paint'])assert(entries.some(e=>e.group==='sfx'&&e.name===id));
    for(const {src} of entries)assert(fs.statSync(path.join(root,src)).size>0,src);
    const tmp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'nlg-audio-matrix-'));
    const tmpFile=f=>path.join(tmp,f);

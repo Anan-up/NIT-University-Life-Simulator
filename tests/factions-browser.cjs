@@ -31,6 +31,12 @@ const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?college=
    await go('[data-war=tab][data-target=side]');await go('[data-war=spy][data-target=dog]');
    assert(await p.isDisabled('[data-war=defect]'));
    await go('[data-war=tab][data-target=map]');await go('[data-war=capture]');
+   // 手机据点入口只负责回到地图。必须在场长按才能占领。
+   assert(await p.isHidden('#phone-panel'));
+   await go('[data-call]');await p.keyboard.down('f');
+   await p.waitForFunction(()=>NLGG.game.engine.state().cultivation.mischief?.sites.se_teach14?.mark==='human');
+   await p.keyboard.up('f');
+   await go('#btn-phone');await go('#btn-system');await go('#war-open');
    await go('[data-war=route][data-target=march]');
    const saved=(await state()).cultivation.war;
    assert(saved.spy);assert.equal(saved.route,'march');assert.equal(saved.owners.se_teach14,'se');

@@ -20,7 +20,7 @@
     ensure(s).form=id;
     return true;
   }
-  function menu(s){
+  function menu(s,live=false){
     if(!available(s))return null;
     const node=S.map.getNode(s.nodeId),type=category(node),role=form(s),m=data(s),w=s.cultivation.war;
     const x=site(s,node.id),pack=m?.pack??2,aid=x.aid&&x.aidUntil>s.timeIndex?x.aid:null;
@@ -29,7 +29,10 @@
     const options=[];
     function add(key,label= C.actions[key]?.[0],group=key){
       const until=Math.max(m?.ready[group]||0,key==='fight'?w.ready.capture||0:0);
-      options.push({key,label,group,left:Math.max(0,until-s.timeIndex)});
+      const timer=live&&m?.liveReady?.[group];
+      const seconds=timer?Math.max(0,Math.min(9,Math.ceil((timer-Date.now())/1000))):0;
+      const left=timer?seconds:Math.max(0,until-s.timeIndex);
+      options.push({key,label,group,left,seconds});
     }
     if(role==='human'){
       add('blast','炸'+C.targets[type]);
@@ -38,12 +41,12 @@
     }else if(role==='cat'){
       if(['canteen','dorm','gate'].includes(node.type))add('steal');
       if(node.type==='teach')add('meow');
-      add('nap');add('scratch');
+      add('door');add('nap');add('scratch');
     }else{
       if(node.type==='field')add('patrol');
       if(node.id==='e_gate')add('block');
       if(['link','gate'].includes(node.type))add('bite');
-      if(['canteen','dorm','gate'].includes(node.type)){add('escort');add('raid');}
+      if(['canteen','dorm','gate'].includes(node.type)){add('escort');add('raid');add('bump');}
       add('howl');
     }
     if(!guard)add('fight',role==='cat'?'猫猫教抢点':role==='dog'?'狗派抢点':'抢地盘');
@@ -63,8 +66,9 @@
     s.attrs=r.attrs;
     return Object.entries(r.deltas).filter(([,n])=>n).map(([k,n])=>S.settlement.describe(k,n)).join(' · ');
   }
-  function act(s,id,key,ally){
-    const a=menu(s);
+  function act(s,id,key,ally,live){
+    const a=menu(s,!!live);
+    if(live&&(!live.inRange||key==='fight'&&typeof live.won!=='boolean'))return null;
     if(!a||a.node.id!==id)return null;
     const {node,x,role,type,aid,odds,guard}=a;
     const opt=a.options.find(o=>o.key===key);
@@ -86,12 +90,12 @@
     }else if(key==='call'){
       const [friend,reply]=C.allies[ally];
       x.aid=ally;x.aidUntil=t+3;
-      title=friend+'到场';text=reply+' 本站下次争夺胜率 +46%，保留 3 格。';
+      title=friend+'到场';text=reply+(live?' 下次涂印有人帮你挡住对手，保留 3 格。':' 本站下次争夺胜率 +46%，保留 3 格。');
       gain=3;hit=0;noise=3;
     }else if(battle){
       if(m.battleWeek!==w.schoolWeek){m.battleWeek=w.schoolWeek;m.fights=0;}
       m.fights++;
-      success=pick('fight')*100<odds;
+      success=live?live.won:pick('fight')*100<odds;
       const team=role==='human'?F.side(w):role;
       const opponent=guard?(x.mark==='dog'?'猫猫教':'狗派'):w.owners[id]===team?'不服气的前任头目':(teams[w.owners[id]]?.name||'地头蛇');
       const crew=(aid?C.allies[aid][0]+'和':'')+m.pack+' 个小弟';
@@ -115,7 +119,7 @@
           delete x.mark;delete x.team;delete x.before;
         }
         status='枕头满天飞';
-        text=fight+'你被羽毛挠得直打喷嚏，队伍跟着纸巾跑了。下回先摇人，满胜率再来！';
+        text=fight+'你被羽毛挠得直打喷嚏，队伍跟着纸巾跑了。下回先摇人，带上援军再来！';
         delta={mood:-2};
       }
       m.pack=Math.max(0,m.pack-1);
@@ -127,13 +131,16 @@
     }else{
       [,status,text,delta]=C.actions[key];
       if(['patrol','howl','build'].includes(key))m.pack+=2;
-      else if(['steal','raid','meow','block','scratch'].includes(key))m.pack++;
+      else if(['steal','raid','meow','block','scratch','door'].includes(key))m.pack++;
       if(key==='charm')gain=-20;
       if(key==='escort'){m.escortUntil=t+4;gain=-12;}
       if(key==='nap')gain=-8;
       if(key==='block'||key==='bite')gain=21;
     }
+    // 实时重复施法仍会制造混乱，但正向属性收益沿用原时段上限。
     delta={...delta};
+    const replay=live&&m.ready[opt.group]>t;
+    if(replay)for(const k of Object.keys(delta))if(delta[k]>0)delete delta[k];
     x.hp=cap(x.hp-hit);x.chaos=cap(x.chaos+noise);
     if(status&&!(x.rebuild>t)){x.status=status;x.until=t+3;}
     if(x.rebuild<=t)delete x.rebuild;
@@ -143,7 +150,9 @@
     }
     m.heat=cap(oldHeat+gain);m.at=t;
     let chase='';
-    if(gain>0&&m.heat>=55){
+    if(live&&gain>0&&m.heat>=55){
+      chase=m.heat>=85?'保安骑办公椅出动！跑开或反击，别被抓去领操。':'辅导员带着签到表冲过来了，快跑！';
+    }else if(gain>0&&m.heat>=55){
       if(m.heat>=85){
         chase='保安骑着宿管的办公椅追上了你。你被罚穿吉祥物服领操，通缉降到 30。';
         delta.energy=(delta.energy||0)-6;m.heat=30;
@@ -154,7 +163,11 @@
     }
     m.pack=Math.min(6,Math.max(0,m.pack));
     m.sites[id]=x;
-    m.ready[opt.group]=t+(battle||blast?2:1);
+    if(!replay)m.ready[opt.group]=t+(battle||blast?2:1);
+    if(live){
+      m.liveReady??={};
+      m.liveReady[opt.group]=Date.now()+(battle?6500:blast?5200:3000);
+    }
     if(battle)F.replan(s);
     const changes=[apply(s,delta),m.pack!==oldPack?'小弟 '+(m.pack>oldPack?'+':'')+(m.pack-oldPack):'','通缉 '+oldHeat+' → '+m.heat].filter(Boolean).join(' · ');
     const result={seq:++m.seq,at:t,role,id,key,success,title,text,chase,changes,chat:chat||'',wall:wall||'',
@@ -184,6 +197,16 @@
     if(heldIds.length)m.pack=Math.min(6,m.pack+1);
     return text;
   }
-  S.mischief={available,data,form,held,heat,site,menu,setForm,act,perk,week};
+  function caught(s,who){
+    if(!available(s)||!data(s))return '';
+    const m=data(s),high=heat(s)>=85;
+    m.heat=high?30:cap(heat(s)+7);m.at=s.timeIndex;
+    const text=who+'逮到你了！'+(high?'被罚穿吉祥物服领操，通缉降到 30。':'被贴上「重点观察」便利贴，通缉 +7。');
+    if(high)apply(s,{energy:-6});
+    if(m.news[0])m.news[0].chase=text;
+    S.phone.postGroup(s,'counselor','辅导员',text,'war');
+    return text;
+  }
+  S.mischief={caught,available,data,form,held,heat,site,menu,setForm,act,perk,week};
 })(window.NLGG);
 

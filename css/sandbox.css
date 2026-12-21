@@ -1,0 +1,37 @@
+#arena{position:absolute;pointer-events:none;z-index:1;display:block}
+#arena[hidden],#riot.arena-pad [hidden]{display:none!important}
+.canvas-wrap:has(#riot:not([hidden])) .map-readout{display:none}
+#riot.arena-pad{display:flex;align-items:center;gap:5px;min-height:45px;margin:0;padding:5px 7px;background:#20223a;color:white;border:none;border-radius:0}
+#riot.arena-pad button{touch-action:none;user-select:none;-webkit-touch-callout:none;min-height:33px;border-radius:9px;background:#393d58;color:white;border:0;padding:5px 8px;font-size:12px;white-space:nowrap}
+#riot.arena-pad button:active{transform:translateY(1px);filter:brightness(1.2)}
+#riot.arena-pad button:disabled{opacity:.6}
+#riot.arena-pad [data-form]{background:#ffdd83;color:#542449;font-size:23px;width:34px;padding:0;line-height:1;flex:none}
+#riot.arena-pad svg{width:30px;display:block;margin:auto}
+#riot.arena-pad [data-cast]{background:#ffce56;color:#362236}
+#riot.arena-pad [data-claim]{background:#74efd7;color:#16343a}
+#riot.arena-pad [data-bulletin]{color:#ffc1cb;background:#502d48;margin-left:auto}
+#riot.arena-pad[data-hot=true] [data-bulletin]{background:#b12c51;color:white}
+.arena-info{flex:1;min-width:0}
+.arena-info>*{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.arena-info small{color:#cfd0e9;font-size:11px}
+.arena-controls{display:flex;gap:4px;align-items:center}
+.arena-controls kbd{display:inline-block;font:600 10px system-ui;padding:1px 3px;border:1px solid #82799477;border-radius:4px}
+@container(max-width:690px){.arena-controls kbd{display:none}}
+@media(max-width:1199px){
+  #riot.arena-pad{flex-wrap:wrap;gap:6px;min-height:94px}
+  #riot.arena-pad button{min-height:39px;font-size:13px}
+  .arena-controls{order:3;width:100%}
+  .arena-controls button{flex:auto}
+  .arena-controls kbd{display:none}
+  #riot.arena-pad [data-form]{width:39px}
+}
+@media(max-width:400px){
+  #riot.arena-pad button{padding-inline:4px;font-size:12px}
+  #riot.arena-pad{padding:4px 5px}
+}
+@media(min-width:1200px) and (max-height:935px){
+  .play .canvas-wrap:has(#riot:not([hidden])) #map:not(.map-debug){max-width:calc((100dvh - 421px)*1.52154)}
+}
+@media(min-width:1200px) and (max-height:855px){
+  .play .canvas-wrap:has(#riot:not([hidden])) #map:not(.map-debug){max-width:max(408px,calc((100dvh - 475px)*1.52154))}
+}
