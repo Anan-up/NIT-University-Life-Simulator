@@ -76,7 +76,7 @@ function create(role='student',seed=71,ace=0){
    g.feed.push({group,text,at:g.clock});
  }
  function chain(key,o,line,group,chat){
-   g.chains.add(key);
+   g.chains.add(key);g.report?.('trick',key);
    if(dist(p,o)>335||g.clock<(cooldown.get(key)||0))return;
    post(key,group,chat,5);msg(o,line,'#89ffe4');
    emit('ring',o,{color:'#79f5dc',power:.8});
@@ -272,6 +272,7 @@ function create(role='student',seed=71,ace=0){
    }
  }
  function boom(o){
+   g.report?.('trick','boom');
    rules.ignite(o,85);spend(o);field('flash',o,79,.42);shock(o,2);noise(o,140);gain(o,9,'丹炉开花');sound('boom');
    for(const b of bodies){
      if(b.dead||b.carried||dist(o,b)>86||!visible(o,b))continue;
@@ -506,7 +507,7 @@ function create(role='student',seed=71,ace=0){
    if(o.fuse>0&&(o.fuse-=dt)<=0){boom(o);return}
    if(o.carried)return;
    if(o.id==='bike'&&gates.some(door=>dist(door,o)<31)&&o.hot>0&&o.block<=0){
-     anchor(o,4);gain(o,9,'单车堵门');noise(o,100);post('bikeGate','骑行群','门口那辆车是谁的？');
+     anchor(o,4);gain(o,9,'单车堵门');g.report?.('trick','gate');noise(o,100);post('bikeGate','骑行群','门口那辆车是谁的？');
    }
    if(o.block>0&&(o.block-=dt)<=0)free(o);
    if(o.hot>0&&o.hot<=dt)trigger(o);

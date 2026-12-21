@@ -7,7 +7,8 @@
  const settings={...cfg.defaults};
  try{Object.assign(settings,JSON.parse(localStorage.getItem(cfg.key)||'{}'))}catch{}
  let plan,ace=0;
- const randomSeed=()=>Math.floor(Math.random()*99999999);
+ const meta=N.arcade.mount('chaos');
+ const randomSeed=()=>meta.seed();
  function deal(id){
    if(!ready)return;
    role=id;plan=C.draft(randomSeed());
@@ -57,14 +58,15 @@
  }
  function start(index){
    if(!ready)return;
-   ace=index;resetInput();view.clear();slots();
-   g=C.create(role,plan.seed,ace);dtBank=0;last=performance.now();
+   N.arcade.flush(g);ace=index;resetInput();view.clear();slots();
+   g=C.create(role,plan.seed,ace);N.arcade.begin(g,'chaos',plan.seed);dtBank=0;last=performance.now();
    document.body.dataset.stage=stage='play';window.scrollTo(0,0);
    $('live-feed').replaceChildren();
    audio.sync(stage,true);cue('start');
    view.draw(g,0,true);hud();
  }
- function menu(){
+ function menu(){N.arcade.flush(g);
+   meta.refresh();
    stage=document.body.dataset.stage='intro';resetInput();audio.sync(stage);view.clear();
    view.draw(g,0,true,true);
  }
@@ -78,7 +80,7 @@
      caught?'保安给你记了个满分，满分是处分。':g.ending==='miss'?['外卖都凉了，你的手速还在预热。','丹炉保住了，面子没保住。','圈都画好了，结果你在外面看。'][['steal','blast','claim'].indexOf(r.task)]:'全校都在追你，你却忘了回家的路。';
    $('points').textContent=g.score+' 分　·　用时 '+time(Math.floor(g.clock))+'　·　最高 '+r.best+' 连击';
    $('summary').textContent='混乱 '+g.chaos+'　外卖 '+r.stolen+'　占点 '+r.claims+'　炸炉 '+r.blasts;
-   cue(win?'win':'lose');
+   cue(win?'win':'lose');meta.finish(g);
  }
  function time(n){return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
  function hud(){
@@ -127,7 +129,7 @@
    if(stage!=='play'||document.hidden)return;
    dtBank+=dt;
    const input={...direction(),aim:aim()};
-   while(dtBank>=1/120){g.tick(1/120,input);dtBank-=1/120}
+   while(dtBank>=1/120){g.tick(1/120,input);N.arcade.observe(g);dtBank-=1/120}
    let hit=false;
    for(const e of g.events){
      if(e.type==='sound')cue(e.id);
@@ -135,13 +137,13 @@
    }
    if(hit)cue('hit');
    g.events.length=0;
-   audio.mix(g,dt);view.draw(g,dt);hud();
+   N.arcade.flush(g);audio.mix(g,dt);view.draw(g,dt);hud();
    if(g.ending)finish();
  }
  const motion=['KeyW','ArrowUp','KeyS','ArrowDown','KeyA','ArrowLeft','KeyD','ArrowRight'];
  const actionCodes={Space:'dash',KeyE:'use',KeyF:'ride',Digit1:'skill0',Digit2:'skill1',Digit3:'skill2'};
  addEventListener('keydown',e=>{
-   if(e.ctrlKey||e.metaKey||e.altKey)return;
+   if(meta.open||e.ctrlKey||e.metaKey||e.altKey)return;
    if(stage==='intro'){
      if(!e.repeat&&['Digit1','Digit2'].includes(e.code))deal(e.code==='Digit1'?'student':'cat');
      return;
@@ -157,11 +159,12 @@
    if(actionCodes[e.code]){e.preventDefault();if(!e.repeat)act(actionCodes[e.code])}
  });
  addEventListener('keyup',e=>keys.delete(e.code));
- addEventListener('blur',resetInput);
+ addEventListener('pagehide',()=>N.arcade.flush(g));
+addEventListener('blur',resetInput);
  document.addEventListener('visibilitychange',()=>{last=performance.now();resetInput();audio.sync(stage)});
  addEventListener('resize',()=>{if(ready)view.draw(g,0,true,stage==='intro'||stage==='draft')});
  for(const id of ['student','cat']){
-   C.portrait($(id).querySelector('canvas'),id==='cat');$(id).onclick=()=>deal(id);
+   $(id).onclick=()=>deal(id);
  }
  $('retry').onclick=$('again').onclick=restart;
  $('choose').onclick=$('back').onclick=menu;

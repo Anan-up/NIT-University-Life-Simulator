@@ -6,6 +6,7 @@ const cfg=N.data.audio,settings={...cfg.defaults};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(cfg.key)||'{}'))}catch{}
 const audio=N.chaos.sound(cfg,settings),keys=new Set(),held=new Map();
 let stage='intro',g,role=0,time=0,acc=0,ready=false,stick=null,joy={x:0,y:0};
+const meta=N.arcade.mount('turf');
 const text=(e,s)=>{if(e.textContent!==String(s))e.textContent=s};
 function reset(){
  keys.clear();held.clear();stick=null;joy={x:0,y:0};
@@ -17,13 +18,13 @@ function show(name){
 }
 function begin(k){
  if(!ready)return;
- role=k;g=T.create(role,Math.floor(Math.random()*1e9));
+ N.arcade.flush(g);role=k;const seed=meta.seed();g=T.create(role,seed);N.arcade.begin(g,'turf',seed);
  show('play');time=performance.now();acc=0;
  audio.cue('start');hud();view.draw(g,0,false,true);
 }
-function menu(){show('intro');view.draw(g,0,true,true)}
+function menu(){N.arcade.flush(g);meta.refresh();show('intro');view.draw(g,0,true,true)}
 function finish(){
- show('end');audio.cue(g.win?'win':'lose');
+ show('end');meta.finish(g);audio.cue(g.win?'win':'lose');
  const best=g.ranks[0],ours=g.score[g.p.team];
  text($('winner'),g.ranks.filter(t=>t.points===best.points&&t.chaos===best.chaos).map(t=>T.teams[t.team].name).join('、')+' · '+best.points+' 点 · '+best.chaos+' 混乱');
  text($('result'),g.win?'地盘到手！':'痛失地盘！');
@@ -99,10 +100,10 @@ function frame(now){
  if(stage!=='play'||document.hidden)return;
  const dt=Math.min(.1,(now-time)/1000);time=now;acc+=dt;
  const input={...move(),mark:keys.has('KeyE')||down('mark'),attack:keys.has('KeyJ')||down('attack')};
- while(acc>=1/60){g.step(1/60,input);acc-=1/60}
+ while(acc>=1/60){g.step(1/60,input);N.arcade.observe(g);acc-=1/60}
  for(const e of g.fx)if(e.type==='sound')audio.cue(e.what);else view.effect(e);
  g.fx.length=0;
- audio.mix(g,dt);view.draw(g,dt);hud();
+ N.arcade.flush(g);audio.mix(g,dt);view.draw(g,dt);hud();
  if(g.ended)finish();
 }
 function steer(e){
@@ -133,7 +134,7 @@ for(const id of ['mark','call','dash','attack','stick','field']){
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=release;
 }
 addEventListener('keydown',e=>{
- if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(meta.open||e.altKey||e.metaKey||e.ctrlKey)return;
  const k=e.code;
  if(stage==='intro'){
    if(!e.repeat&&['Digit1','Digit2'].includes(k))begin(k==='Digit1'?0:1);
@@ -150,6 +151,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyJ')act('attack');
 });
 addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('pagehide',()=>N.arcade.flush(g));
 addEventListener('blur',reset);
 addEventListener('resize',()=>{if(ready)view.draw(g,0,stage==='intro',true)});
 document.addEventListener('visibilitychange',()=>{reset();time=performance.now();audio.sync(stage)});
@@ -157,7 +159,7 @@ $('audio').onclick=()=>audio.toggle(stage);
 document.body.classList.toggle('muted',audio.muted);
 $('again').onclick=$('retry').onclick=()=>begin(role);$('choose').onclick=menu;
 for(const [i,id] of ['kitty','puppy'].entries()){
- T.portrait($(id).querySelector('canvas'),i);$(id).onclick=()=>begin(i);
+ $(id).onclick=()=>begin(i);
 }
 image.onload=()=>{
  g=T.create();ready=true;

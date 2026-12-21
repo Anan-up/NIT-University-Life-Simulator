@@ -139,11 +139,11 @@ function create(role=0,seed=1){
  }
  function strike(a,b,force){
    if(b.immune>0||!line(a,b))return;
-   impulse(a,b,force);
+   impulse(a,b,force);if(a===p)g.report?.('trick','hit');
    points(a,b===p?3:2);
    if(b.food>0){
      b.food--;a.food=Math.min(5,a.food+1);
-     if(a===p){g.stolen++;pop(a,'顺走一单！',a.team);sound('take')}
+     if(a===p){g.stolen++;g.report?.('trick','steal');pop(a,'顺走一单！',a.team);sound('take')}
      if(b===p)pop(b,'饭被抢了！',a.team);
    }
    if(dist(p,b)<175){
@@ -177,7 +177,7 @@ function create(role=0,seed=1){
    }
    if(key==='call'&&p.call<=0){
      if(!p.food){pop(p,'先捡外卖！',p.team);return}
-     p.call=10;p.food--;sound('skill_cats');expose();
+     p.call=10;g.report?.('trick','call');p.food--;sound('skill_cats');expose();
      for(let i=0;i<2;i++){
        const a=actor(p.team,free(p,19),role,'ally');a.leave=g.clock+9;
        effect('burst',a,'',a.team);
@@ -197,7 +197,7 @@ function create(role=0,seed=1){
      g.mask=team;g.reveal=0;announce('潜入'+teams[team].name+' · 出手或涂标暴露 6 秒');
    }else return false;
    for(const a of actors)if(a.job==='ally')a.team=p.team;
-   g.switchAt=g.clock+7;effect('burst',p,'',p.team);sound('bike');return true;
+   g.switchAt=g.clock+7;g.report?.('trick',mode);effect('burst',p,'',p.team);sound('bike');return true;
  }
  function run(a,dx,dy,dt,speed){
    if(a.dash>0)return;
@@ -258,7 +258,7 @@ function create(role=0,seed=1){
  function capture(n,team,byPlayer){
    n.owner=team;n.amount=0;n.paint=-1;n.lock=g.clock+5;n.pulse=g.clock+.55;
    score[team].chaos+=byPlayer?18:9;counts();
-   if(byPlayer){g.marks++;sound('escape');announce(n.name+' · '+perks[n.type],1.85)}
+   if(byPlayer){g.marks++;g.report?.('mark',team);sound('escape');announce(n.name+' · '+perks[n.type],1.85)}
    else if(dist(n,p)<225)pop(n,teams[team].name+'占领',team);
    effect('claim',n,'',team);
    if(n.type==='canteen')parcel(n,true);
@@ -351,7 +351,7 @@ function create(role=0,seed=1){
      const f=food[i],a=actors.find(o=>dist(f,o)<19&&o.food<5&&o.stun<=0&&line(o,f)&&(o===p||g.clock-f.born>4));
      if(a){
        food.splice(i,1);a.food=Math.min(5,a.food+(f.leg?2:1));points(a,3);
-       if(a===p){g.stolen++;sound('take');pop(a,f.leg?'鸡腿双份！':'外卖 +1',a.team)}
+       if(a===p){g.stolen++;g.report?.('trick','steal');sound('take');pop(a,f.leg?'鸡腿双份！':'外卖 +1',a.team)}
      }
    }
    if(food.length<9&&g.clock>=(g.nextFood||0)){

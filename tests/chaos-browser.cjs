@@ -14,7 +14,7 @@ const url=f=>pathToFileURL(path.resolve(__dirname,'../'+f)).href;
    await p.waitForSelector('#student:enabled');
    // 固定抽签种子，保留起点旁的汤桶、单车回归用例。
    await p.evaluate(()=>{const draft=NLGG.chaos.draft;NLGG.chaos.draft=()=>draft(4)});
-   const snap=()=>p.evaluate(()=>JSON.stringify({...localStorage}));
+   const snap=()=>p.evaluate(()=>{const state={...localStorage};delete state.nit_arcade_v1;return JSON.stringify(state)});
    await p.evaluate(()=>localStorage.setItem('test-save','unchanged'));const pre=await snap();
    await go(mobile?'#cat':'#student');await stage('draft');
    assert.equal(await p.locator('#deal button').count(),3);

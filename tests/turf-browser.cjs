@@ -11,7 +11,7 @@ const url=f=>pathToFileURL(path.resolve(__dirname,'../'+f)).href;
      await go('#btn-phone');await go('#btn-system');await go('.turf-entry');
    }else await p.goto(url('turf.html'));
    await p.waitForSelector('#kitty:enabled');
-   const snap=()=>p.evaluate(()=>JSON.stringify({...localStorage}));
+   const snap=()=>p.evaluate(()=>{const state={...localStorage};delete state.nit_arcade_v1;return JSON.stringify(state)});
    await p.evaluate(()=>{
      localStorage.setItem('test-save','unchanged');
      const create=NLGG.turf.create;NLGG.turf.create=role=>window.testGame=create(role,0);

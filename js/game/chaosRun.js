@@ -109,8 +109,8 @@ function init(g,api,plan,ace){
  round(0);route();
  function scoreTarget(b=r.target){
    if(r.task==='blast')r.blasts++;
-   if(r.task==='steal'){r.stolen++;sound('take')}
-   if(r.task==='claim')r.claims++;
+   if(r.task==='steal'){r.stolen++;g.report?.('trick','steal');sound('take')}
+   if(r.task==='claim'){r.claims++;g.report?.('trick','tag')}
    r.count++;const extra=r.count>r.need;
    if(extra)r.bonus++;
    gain(b,extra?12:7,extra?'加赛双份！':tasks[r.task][0]+' '+r.count+'/'+r.need,9);
@@ -172,7 +172,7 @@ function init(g,api,plan,ace){
    }else{
      for(let j=-1;j<=1;j++)r.fx.push({type:id,x:p.x,y:p.y,angle:a+j*1.1,step:0,cat:true,kind:'animal',vx:0,vy:0,life:5});
    }
-   puff(p,'#94fbe9');sound('skill_'+id);msg(p,skills[id][0],'#8effef');
+   puff(p,'#94fbe9');sound('skill_'+id);g.report?.('skill',id);msg(p,skills[id][0],'#8effef');
    r.cd[i]=g.clock+skills[id][2]*(i===r.ace ? .65 : 1);
  }
  function effects(dt){
@@ -271,7 +271,7 @@ function init(g,api,plan,ace){
  }
  function takeMeal(o){
    if(r.task==='steal')scoreTarget(o);
-   else{r.stolen++;gain(o,3,'顺走外卖');noise(o,75)}
+   else{r.stolen++;g.report?.('trick','steal');gain(o,3,'顺走外卖');noise(o,75)}
  }
  return {cast,tick,ignite,wave,caught,grade,takeMeal};
 }

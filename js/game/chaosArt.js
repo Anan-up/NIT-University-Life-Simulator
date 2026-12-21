@@ -22,9 +22,9 @@ function painter(c){
  function star(x,y,r,color){
    c.save();c.translate(x,y);c.scale(r/10,r/10);path('M0 -12L3 -3L10 0L3 3L0 12L-3 3L-10 0L-3 -3Z',color,D,1.7);c.restore();
  }
- function head(cat){
+ function head(cat,coat){
    if(cat){
-     path('M-27 -5Q-35 -34 -28 -36Q-22 -37 -10 -26Q0 -29 12 -25Q24 -38 29 -35L28 -6Q37 11 23 19C9 28 -18 26 -26 17Q-36 10 -27 -5Z','#ffa938',D,3);
+     path('M-27 -5Q-35 -34 -28 -36Q-22 -37 -10 -26Q0 -29 12 -25Q24 -38 29 -35L28 -6Q37 11 23 19C9 28 -18 26 -26 17Q-36 10 -27 -5Z',coat||'#ffa938',D,3);
      path('M-25 -13L-27 -29L-16 -21M17 -20L26 -29L25 -15','#ff7972','#a64534',1.3);
      path('M-18 -22L-14 -15L-9 -23M-6 -26L0 -14L5 -26M10 -24L13 -16L18 -22M-29 -5L-19 0L-30 3M30 -6L22 -2L31 0','#cf5a28',null);
      path('M-29 9Q-19 12 -11 5Q0 -4 13 5Q22 11 29 7C27 26 -21 30 -29 9Z',W,null);
@@ -54,15 +54,15 @@ function painter(c){
      path('M0 -2L-3 4L3 3L-1 10',null,'#c73e31',1.9);c.restore();
    }
  }
- function portrait(cat){
+ function portrait(cat,coat){
    c.save();c.translate(280,207);c.scale(cat?-4.69:4.69,4.69);c.rotate(-.13);
    c.lineJoin=c.lineCap='round';
    star(-38,-16,6,W);star(39,-24,4.5,Y);star(42,13,5,W);
    path('M-5 23Q-30 4 -45 19L-37 20L-41 28Q-22 18 -9 30Z',R);
-   path('M-26 38Q-23 18 -10 15L13 14Q25 20 28 38Z',cat?'#ffac37':'#8f6ce6',D,3);
+   path('M-26 38Q-23 18 -10 15L13 14Q25 20 28 38Z',cat?(coat||'#ffac37'):'#8f6ce6',D,3);
    path('M-7 20L15 19L-4 38L-14 38L-1 25Z',W);
    path('M-20 17Q2 27 21 14L18 24L3 30L-21 23Z',R);
-   head(cat);
+   head(cat,coat);
    if(cat){
      oval(-23,29,9,W,D,3);oval(23,28,10,W,D,3);
      for(const x of [-26,-21,20,25])line(x,33,x,37,D,1.5);
@@ -121,7 +121,7 @@ function painter(c){
      oval(-1,0,9,'#ffb64c',D,1.5,5);
      for(const d of [-1,1])line(4*d,2,(5+stride*3)*d,5,D,3);
      c.translate(4,-5);c.scale(.29,.29);
-     if(cat)head(true);
+     if(cat)head(true,player?g.coat:null);
      else{oval(0,0,28,'#ffc781',D,4);for(const k of [-1,1]){oval(k*23,-8,10,'#ac643e',D,4,18);oval(k*10,-2,4,D)}oval(0,7,6,D)}
    }else{
      for(const d of [-1,1])line(d*1.4,0,(2.4+stride*3)*d,5,D,3.4);
@@ -395,6 +395,6 @@ C.icon=(cv,id)=>{
  }
 };
 C.view=createView;
-C.portrait=(canvas,cat)=>painter(canvas.getContext('2d')).portrait(cat);
+C.portrait=(canvas,cat,coat)=>painter(canvas.getContext('2d')).portrait(cat,coat);
 })(window.NLGG);
 
