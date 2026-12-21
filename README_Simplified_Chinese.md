@@ -67,6 +67,10 @@
 - [流程测试](test.html) · [数据自检](dev.html) · [历代开发记录](docs/HISTORY.md) · [专业目录](docs/NIT-MAJORS.md) · [宿舍分配](docs/NIT-DORMS-2026.md)。
 - 开发者可在游戏根目录用 Node.js 运行 `node tests/map-rebuild.cjs`。浏览器测试另需 Playwright 和 Chromium，也可用环境变量 P0_BROWSER 指定本机 Edge 路径。运行 `node tests/campus-edition-browser.cjs` 检查引导、触控、键盘、手机与动画偏好。
 
+## 素材说明
+
+此包供个人使用。W11 CC v2.2 光标由 Jepri 制作，包含该素材的版本请勿再分发。详见[原协议](assets/cursors/w11/Agreement.txt)和[奶蛙光标说明](assets/cursors/README.md)。校图及音乐沿用项目原素材。
+
 ---
 
 ## 许可证
