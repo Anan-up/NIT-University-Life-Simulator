@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NIT · 猫狗抢点乱斗</title>
+<link rel="stylesheet" href="css/chaos.css">
+<link rel="stylesheet" href="css/turf.css">
+</head>
+<body data-stage="intro">
+<canvas id="field" aria-label="NIT 实时抢点地图"></canvas><div id="shade"></div>
+<nav><a href="index.html">← 正常模拟</a><button id="audio" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M10 5 5 9H2v6h3l5 4z"/><path class="wave" d="M14 9q3 3 0 6m4-10q7 7 0 14"/><path class="cross" d="M15 9l6 6m0-6-6 6"/></svg></button><button id="retry" title="重开 R" aria-label="重开">↻</button></nav>
+<main id="intro">
+ <div class="brand"><b>NIT</b> 3 分钟 · 五帮混战</div>
+ <h1><span>猫狗抢点</span><em>乱斗!</em></h1>
+ <p class="rule">抢下七处地盘，终场<strong>占点最多</strong>获胜 · 平手比混乱</p>
+ <div class="choices">
+  <button id="kitty" disabled class="card"><i>1</i><canvas width="360" height="260"></canvas><span>猫猫教</span><small>跑得快 · 扇形连挠</small></button>
+  <strong class="vs">VS</strong>
+  <button id="puppy" disabled class="card"><i>2</i><canvas width="360" height="260"></canvas><span>狗派</span><small>冲得猛 · 飞扑撕咬</small></button>
+ </div>
+ <p class="keys"><span><kbd>WASD</kbd> 移动</span><span><kbd>E</kbd> 长按涂标</span><span><kbd>J</kbd> 攻击抢饭</span><span><kbd>空格</kbd> 冲撞</span><span><kbd>Q</kbd> 摇人</span></p>
+ <p class="touchHelp">左手移动，右手长按涂标、攻击抢饭</p>
+</main>
+<section id="game">
+ <canvas id="radar" width="300" height="176" aria-label="七点归属小地图"></canvas>
+ <div id="board"><div id="tally"></div><b id="clock"></b><span id="info"></span></div>
+ <div id="news"></div>
+ <button id="flag">帮派</button>
+ <aside id="diplomacy" hidden>
+  <div class="heading">帮派关系<button id="close" aria-label="收起">×</button></div>
+  <small>投靠后替新帮派占点。卧底保留原阵营，出手或涂标会暴露 6 秒。</small>
+  <div id="teams"></div><button id="flip">反水回本帮 · 立即补给</button>
+ </aside>
+ <div id="hint"></div>
+</section>
+<div id="pad">
+ <div id="stick"><i></i></div>
+ <button id="call"><kbd>Q</kbd><span>摇人</span></button>
+ <button id="dash"><kbd>空格</kbd><span>冲撞</span></button>
+ <button id="attack"><kbd>J</kbd><span>挠</span></button>
+ <button id="mark"><kbd>E</kbd><span>按住涂标</span></button>
+</div>
+<section id="end">
+ <div class="brand"><b>NIT</b><span id="winner"></span></div>
+ <b id="result"></b><h2 id="roast"></h2><strong id="points"></strong>
+ <div><button id="again">再抢一局 <kbd>R</kbd></button><button id="choose">换身份</button></div>
+</section>
+<div id="loading" role="status">正在准备地盘…</div>
+<script src="js/core/ns.js"></script>
+<script src="js/config/mapData.js"></script><script src="js/config/mapCalibration.js"></script>
+<script src="js/config/mapOverrides.js"></script><script src="js/config/campusMap.js"></script>
+<script src="js/config/audio.js"></script>
+<script src="js/game/chaosPhysics.js"></script><script src="js/game/chaosSound.js"></script>
+<script src="js/game/turf.js"></script><script src="js/game/turfArt.js"></script><script src="js/game/turfUI.js"></script>
+</body></html>

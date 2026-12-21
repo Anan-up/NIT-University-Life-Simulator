@@ -1,0 +1,93 @@
+:root{--tone:#ff9d48}
+#kitty{--tone:#ffab50}
+#intro .card i{left:4%;top:2%;z-index:2}
+#intro .card canvas{width:95%;margin-top:5px}
+#puppy{--tone:#60ecc7;--tilt:3deg}
+.choices{position:relative;gap:min(5vw,56px)}
+.vs{position:absolute;top:38%;z-index:2;font:italic 1000 clamp(30px,6vw,68px)/1 Arial;transform:rotate(-12deg);color:#fff;paint-order:stroke fill;-webkit-text-stroke:.12em var(--ink);text-shadow:0 5px var(--ink);pointer-events:none}
+.keys{gap:12px}
+#retry{font-size:24px}
+#game{display:none}
+[data-stage=play] #game{display:block}
+#radar,#board,#news,#hint,#flag,#diplomacy{position:fixed;border:2px solid #fff9;background:#211a39f5;border-radius:16px;box-shadow:0 3px #1a123685}
+#radar,#board,#news,#hint{pointer-events:none}
+#radar{top:16px;left:16px;width:clamp(116px,12vw,159px)}
+#board,#news,#hint{left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#board{top:max(15px,env(safe-area-inset-top));padding:5px 12px 7px;display:grid;grid-template-columns:auto auto;align-items:center;gap:5px 13px}
+#tally{display:flex;gap:9px;font-size:16px}
+#tally span{padding:1px 5px;display:flex;gap:5px;align-items:center;border-bottom:3px solid transparent}
+#tally .mine{border-color:var(--tone)}
+#tally b{width:22px;line-height:22px;border-radius:8px;font-size:13px;color:var(--ink)}
+#clock{background:var(--gold);color:var(--ink);padding:3px 7px;font:1000 20px system-ui;border-radius:9px;font-variant-numeric:tabular-nums}
+#clock.urgent{background:#ff4677;color:white}
+#info{font-size:12px;color:var(--tone);grid-column:1/-1}
+#news{top:99px;color:var(--ink);background:#ffdf47;padding:6px 13px;font-size:14px;border-color:var(--ink)}
+#news:empty,#hint:empty{display:none}
+#hint{bottom:91px;color:white;font-size:14px;padding:5px 14px}
+#flag,#diplomacy{right:max(16px,2vw);top:72px;padding:8px 15px;font-size:14px}
+#flag{color:var(--tone)}
+#diplomacy{width:min(294px,94vw);z-index:5;max-height:calc(100dvh - 84px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding-bottom:14px}
+#diplomacy button{border-radius:10px;color:var(--ink);background:#fff9ed;padding:7px 10px}
+#diplomacy button:disabled{opacity:.4}
+#diplomacy small{display:block;color:#cec9dc;line-height:1.55;margin:3px 0 8px}
+.heading,#teams div{display:flex;align-items:center;gap:6px;margin:5px 0}
+.heading{justify-content:space-between;font-size:17px}
+#teams span{margin-right:auto}
+#diplomacy #flip{background:var(--gold);width:100%;margin-top:6px}
+#pad button{min-width:95px;transition:filter .1s}
+#pad #attack{background:#ff916e}
+#pad #mark{background:var(--tone)}
+#pad button.down{transform:translateY(3px);filter:brightness(1.25)}
+#pad .wait{filter:grayscale(.6);opacity:.74}
+#end .brand{margin-bottom:22px}
+#points{display:block}
+@media(max-width:830px),(pointer:coarse){
+ #board{padding:4px 6px;gap:3px;top:max(9px,env(safe-area-inset-top));border-radius:12px}
+ #tally{font-size:13px;gap:3px}
+ #tally b{font-size:11px;line-height:18px;width:18px}
+ #tally span{padding:0 1px;gap:2px}
+ #clock{font-size:16px;padding:2px 4px}
+ #info{font-size:11px}
+ #radar{top:74px;left:7px;width:88px;border-radius:10px}
+ #news{top:140px;font-size:12px;padding:4px 6px}
+ nav{right:7px;top:9px}
+ #flag{top:63px;right:8px;padding:7px 10px;font-size:12px}
+ #hint{bottom:153px;font-size:12px;padding:5px 8px}
+ #pad{display:flex;right:8px;left:8px;height:122px;bottom:max(14px,env(safe-area-inset-bottom));padding:0}
+ #pad button{position:absolute;min-width:70px;min-height:52px;height:53px;width:21vw;font-size:13px;border-radius:19px}
+ #pad kbd{display:none}
+ #pad #call{bottom:63px;right:86px}
+ #pad #dash{bottom:63px;right:0}
+ #pad #mark{bottom:0;right:86px}
+ #pad #attack{bottom:0;right:0}
+ #stick{display:flex;width:99px;height:99px}
+}
+@media(max-width:550px){
+ [data-stage=play] #audio{margin-left:0}
+ [data-stage=play] #retry{margin-left:auto}
+ #board{max-width:calc(100vw - 92px)}
+ #diplomacy{right:3vw}
+ #end button{font-size:14px}
+ #points{font-size:13px}
+}
+@media(max-width:345px){
+ #tally{gap:1px}
+ #tally span{font-size:11px}
+ #tally b{width:15px;line-height:17px}
+ #clock{font-size:13px}
+ #info{font-size:10px}
+}
+@media(max-height:530px){
+ #news{top:72px}
+ #hint{bottom:16px;font-size:11px;max-width:36vw;white-space:normal}
+ #radar{top:9px;left:6px;width:85px}
+ #flag{top:53px}
+ #pad{bottom:9px}
+ #end{padding:10px}
+ #end .brand{margin-bottom:10px}
+ #end div{margin-top:12px}
+ #roast{margin-top:14px;font-size:15px}
+}
+@media(min-width:721px) and (max-width:830px){
+ .keys{font-size:11px}
+}

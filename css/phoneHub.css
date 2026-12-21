@@ -103,5 +103,7 @@
   }
 }
 
-#phone-system .chaos-entry{display:block;color:#ffdf48;background:#241c3c;padding:12px;margin:0 0 10px;border-radius:12px;text-decoration:none;text-align:center;font-size:13px}
-#phone-system .chaos-entry b{color:#fff}
+#phone-system :is(.chaos-entry,.turf-entry){display:block;color:#ffdf48;background:#241c3c;padding:12px;margin:0 0 10px;border-radius:12px;text-decoration:none;text-align:center;font-size:13px}
+#phone-system :is(.chaos-entry,.turf-entry) b{color:#fff}
+
+#phone-system .turf-entry{color:#64f4cb}
