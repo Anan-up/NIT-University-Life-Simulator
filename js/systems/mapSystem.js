@@ -682,6 +682,13 @@
         } else {
           pts = ids.map(function (id) { return nodeIndex[id]; });
         }
+        // 空白或尚未接通的自绘路段不画虚假直线，也不能阻塞到达回调。
+        if(pts && !pts.length && campus?.data()?.freeRoads){
+          this.stopAnimation();
+          playerNodeId=ids[ids.length-1];playerPos=null;this.render();
+          if(typeof onDone==='function')onDone();
+          return true;
+        }
         if (!pts || !pts.length || pts.some(function (p) { return !p; })) return false;
 
         // 预计算每段长度，按「走过的总长度」匀速插值（避免长边走得快）

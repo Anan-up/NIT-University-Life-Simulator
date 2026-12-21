@@ -14,7 +14,11 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
      const [dl]=await Promise.all([p.waitForEvent('download'),btn(k)]);
      return fs.readFileSync(await dl.path(),'utf8');
    };
-   await p.goto(pathToFileURL(path.resolve(__dirname,'../map.html')).href+'?calibrate=1');
+    // 在单独的浏览器上下文加载 v1 旧路网，验证向后兼容。
+    await p.route('**/js/config/mapOverrides.js',route=>route.fulfill({
+      contentType:'application/javascript',body:'window.NLGG.data.mapOverrides=NLGG.mapGeometry.exportData(NLGG.data.mapData);'
+    }),{times:1});
+    await p.goto(pathToFileURL(path.resolve(__dirname,'../map.html')).href+'?calibrate=1');
    await p.waitForFunction(()=>NLGG.systems.campusMap.isImageReady());
    await btn('roads');
    await q('target').selectOption('access');

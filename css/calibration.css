@@ -108,3 +108,19 @@
 .cal-dialog [data-cal=remove]:not(:disabled){color:#a83224;border-color:#e1b4ad}
 .cal-dialog [data-cal=road-info]{margin:6px 0 0}
 .cal-dialog [data-cal=count]{text-align:right}
+
+.cal-dialog [hidden]{display:none!important}
+.cal-dialog [data-cal=network]{margin-bottom:10px}
+.cal-dialog [data-cal=network] .cal-road-tools{margin-top:0}
+.cal-prompt,.cal-audit{padding:8px 10px;border-radius:8px;font-size:12px;background:#e7f6f2;color:#14554f;margin-top:8px}
+.cal-snap{display:flex;align-items:center;font-size:12px;gap:4px;margin:5px 0}
+.cal-dialog [data-cal=name-tools]{margin-bottom:8px;gap:5px}
+.cal-dialog [data-cal=name-tools] button{font-size:12px;padding-inline:7px}
+.cal-dialog [data-cal=road-name]{flex:1;width:0}
+.cal-dialog [data-cal=delete-road],.cal-dialog [data-cal=clear]{color:#a83224}
+.cal-audit{background:#f0f4f6;color:#274858;margin-bottom:8px}
+.cal-audit .cal-line{margin-top:6px}
+.cal-dialog button[data-old]{background:#b13620;color:white}
+.cal-dialog [data-cal=entry]{margin:6px 0}
+.cal-dialog .cal-meta{overflow-wrap:anywhere}
+

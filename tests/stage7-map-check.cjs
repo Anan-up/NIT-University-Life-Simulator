@@ -106,6 +106,23 @@ group('A3 · 楼号与热区',ok=>{
   ok(CS.calibrationReport().metersPerPixel===null,'不沿用旧图米制标定');
 });
 group('B1 · 路网与跨区',ok=>{
+  if(CM.freeRoads){
+    const network=N.mapGeometry.network(CM);
+    ok(!CM.overrideError&&network.roadEdges.length===CM.roadEdges.length,'自绘路网载入成功');
+    ok(CM.roadEdges.every(([a,b])=>network.component.get(a)===network.component.get(b)),'路段引用有效');
+    ok(hotspots.every(h=>h.waypoint===null||network.component.has(h.waypoint)),'入口引用有效或待绑定');
+    let bad=0;
+    for(const a of hotspots)for(const b of hotspots)if(a!==b){
+      const plan=S.map.path(a.id,b.id),draw=CS.routeForNodes(plan.nodes),r=CS.pixelPath(a.id,b.id);
+      const expected=a.waypoint&&b.waypoint&&network.component.get(a.waypoint)===network.component.get(b.waypoint);
+      if(Boolean(expected)!==!!r||(!r&&draw.length)||r&&(!Number.isFinite(r.length)||draw[0].join()!==a.anchor.join()||draw.at(-1).join()!==b.anchor.join()))bad++;
+      const cost=plan.segments.reduce((sum,s)=>sum+Math.max(1,Math.ceil(M.pixelPath(s.from,s.to).length/M.pixelsPerMinute)),0);
+      if(Math.round(M.pixelPath(a.id,b.id).length)!==plan.distance||cost!==plan.minutes||S.map.pathMinutes(b.id,a.id)!==cost)bad++;
+    }
+    ok(!bad,'6480 条路线检查，未连通不绘制，通勤分钟不变');
+    ok(S.map.path('d22','nw_teach1').minutes===43,'跨区通勤时间不变');
+    return;
+  }
   const ids=new Set(waypoints.map(w=>w.id));
   ok(ids.size===waypoints.length&&hotspots.every(h=>ids.has(h.waypoint)),'每个入口有对应道路');
   ok(CM.roadEdges.every(([a,b])=>a!==b&&ids.has(a)&&ids.has(b)),'道路引用合法');

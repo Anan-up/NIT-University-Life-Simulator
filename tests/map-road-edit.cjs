@@ -1,7 +1,10 @@
 const assert=require('node:assert/strict');
 global.window=global;
 for(const file of ['core/ns','config/mapData','config/mapCalibration','config/mapOverrides','config/campusMap'])require('../js/'+file);
-const {mapGeometry:G,data:{campusMap:C,mapData:M}}=NLGG;
+const {mapGeometry:G,data:{mapData:M}}=NLGG;
+// 通过旧格式创建学苑餐厅侧路样例，保证旧版校准数据仍可导入。
+const v1=G.insert(G.load(G.exportData(M)),'dormLane',3,445.5,680);
+const C=G.project(G.exportData(v1));
 const src=G.exportData(C),base=G.load(src);
 const paths=doc=>doc.roadPaths.map(r=>r.waypointIds);
 const ids=(doc,road)=>doc.roadPaths.find(r=>r.id===road).waypointIds;

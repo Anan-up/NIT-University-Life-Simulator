@@ -30,6 +30,10 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
     }
     const spot=async id=>(await current()).buildingSpots.find(h=>h.id===id);
     const load=async data=>q('file').setInputFiles({name:'mapData.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+    // 在单独的浏览器上下文加载 v1 旧路网，验证向后兼容。
+    await p.route('**/js/config/mapOverrides.js',route=>route.fulfill({
+      contentType:'application/javascript',body:'window.NLGG.data.mapOverrides=NLGG.mapGeometry.exportData(NLGG.data.mapData);'
+    }),{times:1});
     await p.goto(url+'?fresh=1');await p.waitForFunction(()=>NLGG.systems.campusMap.isImageReady());
     const before=await state();
     await debug();

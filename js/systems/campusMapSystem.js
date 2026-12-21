@@ -195,6 +195,11 @@
     function routeForNodes(nodeIds) {
       const ids = (nodeIds || []).slice();
       if (!ids.length) return [];
+      // 自绘路网只按新路口寻路，不强制经过旧的跨区中转点。
+      if(data.freeRoads){
+        const path=pixelPath(ids[0],ids[ids.length-1]);
+        return path?path.points:[];
+      }
       const out = [[anchorOf(ids[0])[0], anchorOf(ids[0])[1]]];
       for (let i = 1; i < ids.length; i++) {
         const seg = pixelPath(ids[i - 1], ids[i]);
@@ -375,7 +380,7 @@
       ctx.fillStyle='#912552';
       waypoints.forEach(w=>ctx.fillRect(w.x-3,w.y-3,6,6));
       ctx.setLineDash([4,4]);ctx.lineWidth=1;ctx.strokeStyle='#18354c';
-      hotspots.forEach(h=>{const w=wpIndex[h.waypoint];line(ctx,[h.anchor,[w.x,w.y]]);});
+      hotspots.forEach(h=>{const w=wpIndex[h.waypoint];if(w)line(ctx,[h.anchor,[w.x,w.y]]);});
       ctx.restore();
     }
 
