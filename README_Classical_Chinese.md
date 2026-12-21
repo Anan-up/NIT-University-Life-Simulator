@@ -77,9 +77,7 @@
 - [流程試驗](test.html) · [資料自檢](dev.html) · [歷次修訂記](docs/HISTORY.md) · [專業目錄](docs/NIT-MAJORS.md) · [分舍之例](docs/NIT-DORMS-2026.md)。
 - 開發者可於遊戲根目錄，以 Node.js 行 `node tests/map-rebuild.cjs`。欲試於瀏覽器，另須 Playwright 與 Chromium。若用本機 Edge，可設環境變數 `P0_BROWSER`，指其執行檔所在。行 `node tests/campus-edition-browser.cjs`，可驗指引、觸控、鍵盤、手機及動效之設。
 
-## 素材所自
 
-此包惟供自用。W11 CC v2.2 游標，Jepri 所作也。凡含此物之版本，請勿轉發。詳見[原約](assets/cursors/w11/Agreement.txt)及[奶蛙游標記](assets/cursors/README_Classical_Chinese.md)。校圖與樂曲，悉仍舊作。
 
 ---
 
