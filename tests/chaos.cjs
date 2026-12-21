@@ -16,8 +16,9 @@ Object.assign(g.p,{x:wall.l-9,y:cy});
 g.action('dash',0);step(g,15,{x:1});assert(g.p.x<=wall.l-g.p.radius+.1);
 g=make();g.action('use');assert.equal(g.p.held.id,'soup');g.action('use',0);
 const modes=new Set(),fields=new Set();let freeze=false;
+// 新地图中原地等待不会触发呼叫。扔汤后向下跑一小段，验证追击和增援。
 for(let i=0;i<7600&&!g.ending;i++){
- step(g,1);for(const o of [...g.kids,...g.guards])modes.add(o.state);
+ step(g,1,i<45?{y:1}:undefined);for(const o of [...g.kids,...g.guards])modes.add(o.state);
  for(const f of g.fields)fields.add(f.type);freeze||=g.freeze>0;
 }
 assert(freeze&&fields.has('soup'));assert(['caught','miss'].includes(g.ending));assert(g.guards.length>3&&g.stars);

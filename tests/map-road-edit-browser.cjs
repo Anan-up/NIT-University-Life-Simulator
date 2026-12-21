@@ -21,7 +21,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
    const original=await data();
    assert.equal(await q('remove').isDisabled(),true);
    await btn('add');
-   assert.equal((await data()).waypoints.length,161);
+   assert.equal((await data()).waypoints.length,original.waypoints.length+1);
    assert.equal(await q('handle').inputValue(),'1');
    assert.equal(await q('remove').isEnabled(),true);
    if(process.env.ROAD_SHOT)await p.screenshot({path:path.resolve(process.env.ROAD_SHOT,'road'+width+'.png')});
@@ -34,11 +34,11 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
    const x=r.x+(1660-v.x)*v.z*r.width/2048,y=r.y+(793-v.y)*v.z*r.height/1346;
    if(mobile)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
    const inserted=(await data()).waypoints.at(-1);
-   assert.equal(inserted.id,'pt_1');
+   assert(!original.waypoints.some(w=>w.id===inserted.id));
    assert(Math.abs(inserted.x-1660)<=2&&Math.abs(inserted.y-793)<=2);
    await q('target').selectOption('north');await q('handle').selectOption('1');await btn('remove');
    const modified=await data();
-   assert.equal(modified.waypoints.length,160);
+   assert.equal(modified.waypoints.length,original.waypoints.length);
    assert.equal(modified.waypoints.some(w=>w.id==='p375_350'),false);
    assert(await p.evaluate(()=>Array.from(document.querySelectorAll('.cal-panel,.cal-dialog,.cal-stage')).every(e=>e.scrollWidth<=e.clientWidth+1)));
    const json=await save('export'),override=await save('override');
@@ -51,7 +51,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
    await p.route('**/js/config/mapOverrides.js',r=>r.fulfill({body:override,contentType:'application/javascript'}));
    await p.reload();await p.waitForFunction(()=>NLGG.systems.campusMap.isImageReady());
    assert.deepEqual(await data(),modified);
-   assert(await p.evaluate(()=>NLGG.systems.campusMap.pixelPath('d22','nw_teach1').wpIds.includes('pt_1')));
+   assert(await p.evaluate(id=>NLGG.systems.campusMap.pixelPath('d22','nw_teach1').wpIds.includes(id),inserted.id));
    assert.deepEqual(errors,[]);
    await p.close();console.log('PASS',width,'road controls, tap, undo/redo, JSON import, override and travel');
   }
