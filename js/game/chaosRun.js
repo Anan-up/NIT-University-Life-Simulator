@@ -172,7 +172,7 @@ function init(g,api,plan,ace){
    }else{
      for(let j=-1;j<=1;j++)r.fx.push({type:id,x:p.x,y:p.y,angle:a+j*1.1,step:0,cat:true,kind:'animal',vx:0,vy:0,life:5});
    }
-   puff(p,'#94fbe9');sound('throw');msg(p,skills[id][0],'#8effef');
+   puff(p,'#94fbe9');sound('skill_'+id);msg(p,skills[id][0],'#8effef');
    r.cd[i]=g.clock+skills[id][2]*(i===r.ace ? .65 : 1);
  }
  function effects(dt){
@@ -234,7 +234,7 @@ function init(g,api,plan,ace){
      if(!site){r.eventIndex--;r.nextEvent=g.clock+1;r.incident=null;return}
      r.endEvent=g.clock+9;
    }
-   if(id==='aunt')summon('阿姨');
+   if(id==='aunt'){const aunt=summon('阿姨');if(aunt)api.rage(aunt)}
    if(id==='radio')for(const o of guards)o.notice=0;
    say(incidents[id],3);sound('bike');
  }

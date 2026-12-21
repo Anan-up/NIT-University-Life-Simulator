@@ -36,11 +36,11 @@ function create(role='student',seed=71,ace=0){
  const rand=(l,h)=>l+(h-l)*random();
  const walls=[],gates=[],bushes=[],bodies=[],guards=[],kids=[],items=[],wild=[],fields=[];
  const g={role,clock:0,left:240,chaos:0,heat:0,stars:0,score:0,combo:0,last:-9,escapes:0,
-   walls,gates,bushes,bodies,guards,kids,items,wild,fields,events:[],ending:null,freeze:0};
+   walls,gates,bushes,bodies,guards,kids,items,wild,fields,events:[],chains:new Set(),feed:[],pressure:0,ending:null,freeze:0};
  // 底图是斜投影，实体碰撞取一层建筑基座，避开屋顶覆盖的街道。
  for(const h of map.hotspots){
    const [x,y]=h.anchor;
-   if(h.type==='gate'||h.type==='canteen')gates.push({x,y:y+(h.type==='canteen'?h.rect[3]*.46:0)});
+   if(h.type==='gate'||h.type==='canteen')gates.push({type:h.type,x,y:y+(h.type==='canteen'?h.rect[3]*.46:0)});
    if(['gate','link'].includes(h.type)||h.type==='field'&&h.id!=='se_gym')continue;
    const [l,t,w,d]=h.rect;
    walls.push({id:h.id,l:l+w*.13,r:l+w*.87,t:t+d*.34,b:t+d*.9});
@@ -65,7 +65,44 @@ function create(role='student',seed=71,ace=0){
    bodies.push(o);return o;
  }
  const p=g.p=body('player',1394,834,role==='cat'?6.2:7.5,1.2,{dash:0,cool:0,grip:0,aim:0,held:null,bike:null,hidden:false});
- const emit=(type,o,props={})=>g.events.push({type,x:o.x,y:o.y,...props});
+ const emit=(type,o,props={})=>{
+   if(g.events.length<128)g.events.push({type,x:o.x,y:o.y,...props});
+ };
+ const cooldown=new Map(),cover=new Set();
+ function post(key,group,text,interval=6){
+   if(g.clock<(cooldown.get(key)||0))return;
+   cooldown.set(key,g.clock+interval);
+   if(g.feed.length>=3)g.feed.shift();
+   g.feed.push({group,text,at:g.clock});
+ }
+ function chain(key,o,line,group,chat){
+   g.chains.add(key);
+   if(dist(p,o)>335||g.clock<(cooldown.get(key)||0))return;
+   post(key,group,chat,5);msg(o,line,'#89ffe4');
+   emit('ring',o,{color:'#79f5dc',power:.8});
+ }
+ function free(o){
+   cover.delete(o);o.mass=spec[o.id][1];o.block=0;
+ }
+ function anchor(o,seconds){
+   o.block=seconds;o.mass=Infinity;o.hot=0;
+   o.vx=o.vy=o.spin=o.angle=0;cover.add(o);
+   sound('thud');puff(o,'#ffcc8d',.55);
+ }
+ // 单车、落地课桌和烟幕对追兵与视野锥使用同一条遮挡射线。
+ function sight(o,a,range){
+   const dx=Math.cos(a),dy=Math.sin(a);
+   let limit=ray(o,dx,dy,range,walls);
+   function clip(q,r){
+     const x=q.x-o.x,y=q.y-o.y,d=x*dx+y*dy,h=r*r-(x*dy-y*dx)**2;
+     if(h<=0)return;
+     const span=Math.sqrt(h);
+     if(d+span>=0)limit=Math.min(limit,Math.max(0,d-span));
+   }
+   for(const v of cover)clip(v,v.radius+1);
+   for(const v of fields)if(v.type==='smoke')clip(v,v.r);
+   return limit;
+ }
  const msg=(o,text,color)=>emit('word',o,{text,color});
  const puff=(o,color,power=1)=>emit('burst',o,{color,power});
  const sound=id=>emit('sound',p,{id});
@@ -96,7 +133,7 @@ function create(role='student',seed=71,ace=0){
    if(o)guards.push(o);return o;
  }
  function pet(x,y,cat){
-   const o=body('animal',x,y,5,.7,{cat,angle:rand(-3,3)});
+   const o=body('animal',x,y,5,.7,{cat,state:'roam',angle:rand(-3,3),nextBark:0});
    if(o)wild.push(o);
  }
  function bush(x,y){
@@ -121,17 +158,16 @@ function create(role='student',seed=71,ace=0){
    const dx=q.x-o.x,dy=q.y-o.y,len=Math.hypot(dx,dy)||.01;
    return ray(o,dx/len,dy/len,len,walls,pad)>=len;
  }
- const field=(type,o,r,life)=>fields.push({type,x:o.x,y:o.y,r,life,age:0});
- const obscured=(o,q)=>fields.some(f=>{
-   if(f.type!=='smoke')return false;
-   const dx=q.x-o.x,dy=q.y-o.y,t=clamp(((f.x-o.x)*dx+(f.y-o.y)*dy)/(dx*dx+dy*dy||1),0,1);
-   return Math.hypot(f.x-o.x-t*dx,f.y-o.y-t*dy)<f.r;
- });
+ const field=(type,o,r,life)=>{
+   if(fields.length>=40)fields.shift();
+   const f={type,x:o.x,y:o.y,r,life,age:0};fields.push(f);
+   return f;
+ };
  function nearby(b){
    let best=null,d=b?39:35;
    for(const o of items){
-     if(o.dead||o.carried||b&&o.id!=='bike'||!visible(p,o))continue;
-     const l=dist(p,o);if(l<d){best=o;d=l}
+     if(o.dead||o.carried||b&&o.id!=='bike')continue;
+     const l=dist(p,o);if(l<d&&visible(p,o)){best=o;d=l}
    }
    return best;
  }
@@ -169,25 +205,40 @@ function create(role='student',seed=71,ace=0){
    }else if(key==='ride'){
      if(p.bike){drop(false);sound('bike');return}
      const bike=p.held||nearby(true);if(bike?.id!=='bike')return;
-     p.held=null;p.bike=bike;bike.carried=true;bike.hot=0;bike.spin=0;
+     free(bike);p.held=null;p.bike=bike;bike.carried=true;bike.hot=0;bike.spin=0;
      sound('bike');msg(p,'车铃一响，谁也别想！');
    }else if(key==='use'){
      if(p.bike||p.held){drop(true);return}
      const o=nearby(false);
      if(!o){msg(p,'再靠近一点');return}
-     o.carried=true;o.hot=0;o.spin=0;p.held=o;o.vx=o.vy=0;
+     free(o);o.carried=true;o.hot=0;o.spin=0;p.held=o;o.vx=o.vy=0;
      if(o.id==='meal'&&!o.stolen){o.stolen=true;rules.takeMeal(o)}
      sound('take');msg(p,names[o.id]+'到手','#95ffeb');
    }
  }
  function shock(o,n=1){
-   g.freeze=Math.max(g.freeze,n*.038);
-   emit('hit',o,{power:n});puff(o,'#ffed8d',n);
+   if(g.clock>=(g.nextHit||0)||n>1.4){
+     g.freeze=Math.max(g.freeze,n*.032);g.nextHit=g.clock+.085;
+     emit('hit',o,{power:n});emit('ring',o,{power:n,color:n>1.4?'#ff8c40':'#fffad8'});
+   }
+   puff(o,'#ffed8d',n);
+ }
+ function rage(n){
+   if(n.rageUntil>g.clock)return;
+   n.rageUntil=g.clock+6;n.goal={x:p.x,y:p.y};n.state='detect';n.timer=3;
+   msg(n,'谁掀了我的锅！','#ff9a94');sound('aunt');
+   post('rage','后厨群','阿姨拎着勺子跑出了校队速度！');
  }
  function noise(o,r){
-   for(const n of kids)if(dist(n,o)<r){n.state='flee';n.timer=rand(.85,1.4);n.from={x:o.x,y:o.y};n.angle=axis(o,n)}
-   for(const n of guards)if(dist(n,o)<r*1.6&&['patrol','return'].includes(n.state)){
-     n.state='detect';n.goal={x:o.x,y:o.y};n.timer=1.45;
+   for(const n of kids)if(dist(n,o)<r&&visible(n,o)){
+     if(n.state!=='flee'&&n.state!=='startle'){n.state='startle';n.timer=.21}
+     n.from={x:o.x,y:o.y};n.angle=axis(o,n);
+   }
+   for(const n of guards)if(dist(n,o)<r*1.6){
+     if(n.name==='阿姨'&&(o.id==='soup'||o.id==='meal'||r>=135))rage(n);
+     else if(['patrol','return'].includes(n.state)){
+       n.state='detect';n.goal={x:o.x,y:o.y};n.timer=1.45;
+     }
    }
  }
  function arm(o){if(!o.fuse&&!o.dead){o.fuse=1.14;msg(o,'要开锅了！');sound('fuse')}}
@@ -198,10 +249,17 @@ function create(role='student',seed=71,ace=0){
  function trigger(o){
    if(o.spent||o.dead)return;
    if(o.id==='pot'){arm(o);return}
-   if(o.id==='desk'||o.id==='bike')return;
-   o.spent=true;spend(o);shock(o,.72);noise(o,70);
+   if(o.id==='desk'){
+     if(o.block<=0){anchor(o,5);msg(o,'课桌掩体');post('desk','班级群','前排的桌子怎么跑校外去了？')}
+     return;
+   }
+   if(o.id==='bike')return;
+   o.spent=true;spend(o);shock(o,.72);noise(o,o.id==='soup'?112:70);
    if(o.id==='soup'){field('soup',o,48,4.8);gain(o,6,'汤洒了！');sound('spill')}
-   else if(o.id==='foam'){field('smoke',o,53,4.1);gain(o,4,'烟雾开道');sound('spill')}
+   else if(o.id==='foam'){field('smoke',o,48,4.1);
+     const a=Math.atan2(o.vy,o.vx),q={x:o.x+Math.cos(a)*43,y:o.y+Math.sin(a)*43};
+     if(visible(o,q))field('smoke',q,32,2.65);
+     gain(o,4,'烟雾开道');sound('hiss')}
    else{field('bait',o,22,4.6);gain(o,3,o.id==='meal'?'开饭啦！':'猫粮自助');sound('take')}
  }
  function topple(o,a,v){
@@ -209,7 +267,7 @@ function create(role='student',seed=71,ace=0){
    launch(o,a,v,.45);o.down=o===p? .43:.92;
    if(o===p){drop(false);return}
    if(o.credit<=0&&o.kind!=='animal'){
-     gain(o,o.kind==='guard'?3:2,o.kind==='guard'?'追兵打滑':'起飞！');
+     gain(o,o.kind==='guard'?3:2,o.kind==='guard'?'追兵翻车':'起飞！');
      o.credit=2.5;
    }
  }
@@ -219,26 +277,32 @@ function create(role='student',seed=71,ace=0){
      if(b.dead||b.carried||dist(o,b)>86||!visible(o,b))continue;
      const a=axis(o,b),v=303-dist(o,b)*1.65;
      if(b.kind==='item'){
+       if(b.block>0)free(b);
        launch(b,a,v);
-       if(b.id==='pot')b.fuse=.32;
-       else trigger(b);
+       if(b.id==='pot')b.fuse=b.fuse>0?Math.min(.32,b.fuse):.32;
+       else if(b.id!=='desk')trigger(b);
+       chain('blast',b,'开锅连锁！','校园群','刚才飞过去的是谁的午饭？');
      }else if(b!==p||p.dash<=0)topple(b,a,v);
    }
  }
  // 追兵只追最后看见的位置。建筑、草丛与灭火器的烟幕都可切断视线。
+ function blocked(x,y,r){
+   for(const v of cover)if((x-v.x)**2+(y-v.y)**2<(v.radius+r)**2)return true;
+   return false;
+ }
  function steer(o,angle,v,dt,rate=7){
-   if(o.down>0||o.slip>0)return;
+   if(o.down>0||o.slip>0||o.stun>0)return;
    let a=angle;
    for(const delta of [0,.65,-.65,1.25,-1.25,1.7,-1.7]){
      const x=o.x+Math.cos(angle+delta)*18,y=o.y+Math.sin(angle+delta)*18;
-     if(clear(x,y,o.radius)){a=angle+delta;break}
+     if(clear(x,y,o.radius)&&!blocked(x,y,o.radius)){a=angle+delta;break}
    }
    o.angle+=turn(o.angle,a)*Math.min(1,dt*13);
    const t=1-Math.exp(-rate*dt);
    o.vx+=(Math.cos(a)*v-o.vx)*t;o.vy+=(Math.sin(a)*v-o.vy)*t;
  }
  function ai(o,dt){
-   if(o.down>0||o.slip>0)return;
+   if(o.down>0||o.slip>0||o.stun>0)return;
    if(o.kind==='guard'){
      const d=dist(o,p),a=axis(o,p);
      const r=g.run;
@@ -246,7 +310,11 @@ function create(role='student',seed=71,ace=0){
        o.state='detect';o.goal=r.bait;o.timer=.7;o.notice=0;steer(o,axis(o,r.bait),dist(o,r.bait)>15?104:0,dt);return;
      }
      o.range=(125+g.stars*8)*(r.incident==='rain' ? .62 : 1);
-     const sees=g.clock>=r.safe&&r.incident!=='radio'&&!p.hidden&&g.stars>0&&d<o.range&&(Math.abs(turn(o.angle,a))<.72||d<29)&&visible(o,p)&&!obscured(o,p);
+     const angry=o.rageUntil>g.clock;
+     if(angry)o.range*=1.24;
+     const inCone=d<o.range&&(Math.abs(turn(o.angle,a))<.72||d<29);
+     const sees=g.clock>=r.safe&&r.incident!=='radio'&&!p.hidden&&g.stars>0&&inCone&&sight(o,a,d)>=d;
+     if(sees)g.nearest=Math.min(g.nearest,d);
      o.timer-=dt;
      if(sees){
        o.goal={x:p.x,y:p.y};o.seen=g.clock;
@@ -254,21 +322,27 @@ function create(role='student',seed=71,ace=0){
          if(o.state!=='detect'){o.state='detect';o.timer=1.2}
          o.notice+=dt;
          if(o.notice>.16){
-           o.state='chase';o.alarm=0;
+           o.state='chase';o.alarm=0;o.called=false;
            msg(o,'站住！','#ff9ac0');sound('alarm');
          }
        }
      }else o.notice=0;
      if(o.state==='chase'||o.state==='call'){
-       if(!sees&&g.clock-o.seen>.9){o.state='search';o.timer=1.65;msg(o,'人呢？')}
+       if(!sees&&g.clock-o.seen>.86){
+         o.state='search';o.timer=1.6;msg(o,'人呢？');
+         if(inCone&&visible(o,p)&&sight(o,a,d)<d){
+           if(fields.some(f=>f.type==='smoke'&&dist(f,p)<d+f.r))chain('smoke',p,'烟幕脱身','保卫群','白茫茫一片，追错人了！');
+           else chain('cover',p,'卡住视野','班级群','课桌居然能挡住查寝？');
+         }
+       }
        else{
          o.alarm+=dt;
          if(o.alarm>1.5&&!o.called){
-           o.called=true;o.state='call';o.timer=.52;msg(o,'请求支援！');
+           o.called=true;o.state='call';o.timer=.52;msg(o,'请求支援！');sound('radio');post('radio','保卫群','发现目标，前门留人！');
          }
          if(o.state==='call'&&o.timer<=0){rules.wave(true);o.state='chase'}
          if(sees&&d<o.radius+p.radius+4&&p.dash<=0&&p.down<=0)g.touched=true;
-         steer(o,axis(o,o.goal),o.state==='call'?39:o.name==='阿姨'?153:o.name.startsWith('巡逻')?128:78+g.stars*9,dt,6);return;
+         steer(o,axis(o,o.goal),o.state==='call'?39:angry?153:o.name.startsWith('巡逻')?128:78+g.stars*9,dt,6);return;
        }
      }
      if(o.state==='detect'||o.state==='search'){
@@ -285,21 +359,54 @@ function create(role='student',seed=71,ace=0){
      const dir=dist(o,o.home)>34?axis(o,o.home):o.base+Math.sin(g.clock*.96+o.base)*1.2;
      steer(o,dir,16,dt);
    }else if(o.kind==='animal'){
-     const meal=fields.find(f=>f.type==='bait'&&dist(f,o)<340);
-     if(meal){
-       if(dist(o,meal)<20){
-         if(!meal.fed){meal.fed=true;gain(meal,4,'猫狗开席');puff(meal,'#ffe172')}
-         steer(o,axis(o,meal),9,dt);
-       }else steer(o,axis(o,meal),132,dt);
-     }else steer(o,dist(o,o.home)>27?axis(o,o.home):o.angle+.35,15,dt);
+     // 第一只到达的动物守住食物，敌对帮派会尝试抢走它。
+     let meal=null,best=340;
+     for(const f of fields)if(f.type==='bait'){
+       const d=dist(o,f);if(d<best){best=d;meal=f}
+     }
+     if(!meal){
+       o.state='roam';steer(o,dist(o,o.home)>27?axis(o,o.home):o.angle+.35,15,dt);return;
+     }
+     o.state='rush';
+     if(best>23||!visible(o,meal)){steer(o,axis(o,meal),132,dt);return}
+     if(!meal.owner||dist(meal.owner,meal)>48||meal.owner.down>0){
+       meal.owner=o;
+       if(!meal.fed){
+         meal.fed=true;gain(meal,4,'猫狗开席');puff(meal,'#ffe172');
+         chain('feast',o,o.cat?'猫猫教包场':'狗派开饭','吃货群','我的饭被四条腿的同学签收了！');
+         sound(o.cat?'meow':'bark');
+       }
+     }
+     const owner=meal.owner;
+     o.state=o.cat===owner.cat?'defend':'contest';
+     if(o.state==='contest'&&dist(owner,o)<26&&g.clock>=(meal.truce||0)){
+       meal.truce=g.clock+1.1;launch(o,axis(owner,o),132,.26);o.down=.34;
+       sound(o.cat?'meow':'bark');shock(o,.55);
+       chain('turf',owner,'饭碗保卫战','萌宠群','猫狗两派为一份饭打起来了！');return;
+     }
+     if(o===owner&&g.clock>=o.nextBark){
+       const intruder=guards.find(n=>n.down<=0&&dist(n,o)<32&&visible(o,n));
+       if(intruder){
+         o.nextBark=g.clock+2;topple(intruder,axis(o,intruder),162);sound(o.cat?'meow':'bark');
+         chain('defend',o,'护食挡追兵','萌宠群','这饭值了，附赠保镖！');
+       }
+     }
+     steer(o,axis(o,meal),best>15?42:7,dt);
    }else{
      o.timer-=dt;
      if(o.timer<=0){
-       if(o.state==='flee'){o.state='film';o.timer=2.1;emit('flash',o)}
-       else{o.state='walk';o.timer=rand(.8,2);o.angle=rand(-3,3)}
+       if(o.state==='startle'){o.state='flee';o.timer=rand(.85,1.4)}
+       else if(o.state==='flee'){o.state='watch';o.timer=.4}
+       else if(o.state==='watch'){
+         o.state='film';o.timer=2.1;
+         if(dist(p,o)<215&&visible(o,p)){
+           emit('flash',o);sound('snap');post('video','围观群','拍到了！谁有另一个机位？',10);
+         }
+       }else{o.state='walk';o.timer=rand(.8,2);o.angle=rand(-3,3)}
      }
-     if(o.state==='film'){o.angle=axis(o,p);steer(o,o.angle,0,dt)}
-     else if(o.state==='flee')steer(o,axis(o.from,o),75,dt);
+     if(o.state==='film'||o.state==='watch'||o.state==='startle'){
+       o.angle=axis(o,o.state==='startle'?o.from:p);steer(o,o.angle,0,dt);
+     }else if(o.state==='flee')steer(o,axis(o.from,o),75,dt);
      else steer(o,dist(o,o.home)>45?axis(o,o.home):o.angle,12,dt);
    }
  }
@@ -359,6 +466,7 @@ function create(role='student',seed=71,ace=0){
    if(len>=sum)return;
    const nx=len?dx/len:1,ny=len?dy/len:0;
    const ma=1/(a===p&&p.dash>0?(role==='cat'?2:3.5):a.mass),mb=1/b.mass;
+   if(!ma&&!mb)return;
    const depth=(sum-len)/(ma+mb);
    // 分离冲量不能把贴墙实体推入建筑或湖面。
    const ax=a.x-nx*depth*ma,ay=a.y-ny*depth*ma,bx=b.x+nx*depth*mb,by=b.y+ny*depth*mb;
@@ -366,17 +474,31 @@ function create(role='student',seed=71,ace=0){
    if(clear(bx,by,b.radius-.1)){b.x=bx;b.y=by}
    const impact=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
    if(impact<=0)return;
+   if(a.block>0||b.block>0){
+     const barricade=a.block>0?a:b;
+     const other=a===barricade?b:a;
+     if(other.kind==='guard'&&impact>40){
+       other.stun=.28;chain('roadblock',other,'此路不通','保卫群','谁把路堵了？改走侧门！');
+     }
+   }
    const impulse=impact*1.53/(ma+mb);
    a.vx-=impulse*nx*ma;a.vy-=impulse*ny*ma;b.vx+=impulse*nx*mb;b.vy+=impulse*ny*mb;
    if(impact<66||!(a.hot>0||b.hot>0))return;
    const hit=a.hot>0?b:a,source=hit===b?a:b;
    const angle=axis(source,hit);
    if(hit.kind==='item'){
+     if(hit.block>0){
+       if(impact<128){if(source.kind==='item')trigger(source);return}
+       free(hit);launch(hit,angle,impact*.78);sound('thud');
+     }
      hit.hot=.72;hit.spin=rand(-7,7);
      if(hit.credit<=0){gain(hit,2,'撞飞！');hit.credit=.95}
-     if(hit.id==='pot'||hit.id==='soup'||hit.id==='foam'||source.kind==='item')trigger(hit);
+     if(hit.id==='pot'||hit.id==='soup'||hit.id==='foam'||source.kind==='item'&&hit.id!=='desk')trigger(hit);
    }else if(hit!==p||p.dash<=0)topple(hit,angle,Math.min(290,impact*.88+44));
-   if(source.kind==='item')trigger(source);
+   if(source.kind==='item'&&!(source.id==='desk'&&speed(source)>90))trigger(source);
+   if(hit.kind!=='item'&&(source.id==='bike'||source===p&&(p.bike||g.run.rush>g.clock))){
+     chain('bike',hit,'铃响人飞！','骑行群','单车刚刚完成了一次超车。');sound('bike');
+   }
    shock(hit);noise(hit,100);
  }
  function updateItem(o,dt){
@@ -384,9 +506,9 @@ function create(role='student',seed=71,ace=0){
    if(o.fuse>0&&(o.fuse-=dt)<=0){boom(o);return}
    if(o.carried)return;
    if(o.id==='bike'&&gates.some(door=>dist(door,o)<31)&&o.hot>0&&o.block<=0){
-     o.vx=0;o.vy=0;o.block=4;o.hot=0;gain(o,9,'单车堵门');noise(o,100);
+     anchor(o,4);gain(o,9,'单车堵门');noise(o,100);post('bikeGate','骑行群','门口那辆车是谁的？');
    }
-   if(o.block>0){o.block-=dt;o.mass=6}else o.mass=spec[o.id][1];
+   if(o.block>0&&(o.block-=dt)<=0)free(o);
    if(o.hot>0&&o.hot<=dt)trigger(o);
  }
  function tick(dt,input={}){
@@ -394,7 +516,7 @@ function create(role='student',seed=71,ace=0){
    g.left=Math.max(0,g.left-dt);g.clock+=dt;
    if(!g.left)return finish('timeout');
    if(g.freeze>0){g.freeze-=dt;return}
-   g.touched=false;player(dt,input);
+   g.touched=false;g.nearest=Infinity;player(dt,input);
    rules.tick(dt);if(g.ending)return;
    for(let i=items.length-1;i>=0;i--)if(items[i].skill&&items[i].dead){
      bodies.splice(bodies.indexOf(items[i]),1);items.splice(i,1);
@@ -409,24 +531,36 @@ function create(role='student',seed=71,ace=0){
        }
        continue;
      }
-     o.down-=dt;o.credit-=dt;o.slip-=dt;
+     o.down-=dt;o.credit-=dt;o.slip-=dt;o.stun-=dt;
      if(o.kind==='item')updateItem(o,dt);
      if(o.dead||o.carried)continue;
      o.hot-=dt;
-     if(dist(o,p)>430&&speed(o)<1&&o.kind!=='guard')continue;
+     if(o.kind!=='guard'&&dist(o,p)>450&&o.hot<=0&&o.down<=0&&
+       (o.kind==='student'&&o.state==='walk'||o.kind==='animal'&&o.state==='roam'||o.kind==='item'&&speed(o)<1))continue;
      if(o!==p&&o.kind!=='item')ai(o,dt);
      for(const f of fields){
        if(f.type!=='soup'||o.kind==='item'||o.slip>0||o.lastSoup===f||dist(o,f)>f.r||o===p&&p.dash>0)continue;
-       o.lastSoup=f;o.slip=.75;
+       if(!visible(o,f))continue;
+       o.lastSoup=f;o.slip=.75;f.slides=(f.slides||0)+1;sound('skid');
+       if(f.slides>=2)chain('slip',o,'集体打滑！','食堂群','汤不要钱，溜冰也免费。');
        topple(o,o.angle,119);puff(o,'#ffb32a',.6);
      }
      move(o,dt);active.push(o);
    }
-   for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++)collide(active[i],active[j]);
+   // 保留求解顺序；沿 X 轴筛掉绝大多数相距很远的物体。
+   for(let i=0;i<active.length;i++){
+     const a=active[i];
+     for(let j=i+1;j<active.length;j++){
+       const b=active[j];
+       if(Math.abs(a.x-b.x)<a.radius+b.radius)collide(a,b);
+     }
+   }
+   const urgency=Number.isFinite(g.nearest)?clamp(1-g.nearest/175,.16,1):0;
+   g.pressure+=(urgency-g.pressure)*Math.min(1,dt*(urgency>g.pressure?8:2.5));
    const chase=guards.some(o=>o.state==='chase'||o.state==='call');
    if(chase)g.hunt=true;
    if(g.hunt&&!chase&&!guards.some(o=>o.state==='search')){
-     g.hunt=false;g.escapes++;g.heat=Math.max(0,g.heat-23);gain(p,9,'成功甩掉！',0);sound('escape');
+     g.hunt=false;g.escapes++;g.heat=Math.max(0,g.heat-23);gain(p,9,'成功甩掉！',0);sound('escape');post('evade','保卫群',p.bike?'两条腿果然追不上两个轮子。':p.hidden?'搜仔细点，草刚才动了一下。':'人呢？刚刚还在眼前！');
    }
    if(!chase)g.heat=Math.max(0,g.heat-dt*1.28);
    const stars=Math.min(3,Math.max(Math.ceil(g.heat/35),g.clock<6?0:g.run.wave+1));
@@ -435,9 +569,10 @@ function create(role='student',seed=71,ace=0){
    p.grip=clamp(p.grip+dt*(g.touched?1:-1.55),0,1.21);
    if(p.grip>=1.2)rules.caught();
  }
+ for(const door of gates)if(door.type==='canteen')guard('阿姨',door.x,door.y+26,-1.6);
  g.land=land;
- rules=N.chaos.initRun(g,{gain,msg,puff,sound,rand,launch,topple,noise,shock,guard,boom,field,visible,clear,prop,arm,open,finish},N.chaos.draft(seed),ace);
- Object.assign(g,{action,tick,nearby,multiplier,visible,ray:(o,a,d)=>ray(o,Math.cos(a),Math.sin(a),d,walls),clear,land});
+ rules=N.chaos.initRun(g,{gain,msg,puff,sound,rand,launch,topple,noise,shock,guard,rage,boom,field,visible,clear,prop,arm,open,finish},N.chaos.draft(seed),ace);
+ Object.assign(g,{action,tick,nearby,multiplier,visible,ray:sight,clear,land});
  return g;
 }
 N.chaos={create,names,dist,axis,speed,clamp};

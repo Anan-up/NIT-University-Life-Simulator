@@ -69,6 +69,8 @@ function play(seed,role='cat',verbose=false){
  assert.equal(events.size,4);assert.equal(waves.size,4);
  for(const k of ['保安','宿管','辅导员','巡逻猫','巡逻狗','阿姨'])assert(roster.has(k),k);
  assert(g.bodies.every(o=>[o.x,o.y,o.vx,o.vy].every(Number.isFinite)));
+ console.log('真实运行触发连锁',Array.from(g.chains));
+ assert(g.chains.size>=3);
  console.log(seed,role,g.ending,Math.floor(g.clock),r.task,r.count,r.breaks,g.score,r.grade,r.claims,r.stolen,r.blasts,g.escapes,r.eventIndex);
 }
 play(3,'cat');console.log('PASS 抽签、六技能、三波追兵、四事件、失败、脱身、评级与整局撤离');

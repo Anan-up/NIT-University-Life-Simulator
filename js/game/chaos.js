@@ -39,46 +39,17 @@
  function restart(){
    plan=C.draft(randomSeed());start(ace);
  }
- let ac=null,music=false,muted=settings.muted,alarmAt=0;
- const songs=[cfg.tracks.dorm,cfg.tracks.menu].map(spec=>{
-   const a=new Audio(spec.src);a.loop=true;a.volume=0;a.preload='none';return a;
- });
- function switchAudio(){
-   document.body.classList.toggle('muted',muted);
-   $('audio').setAttribute('aria-label',muted?'开启声音':'静音');
-   for(const song of songs){
-     if(muted||stage!=='play'||document.hidden)song.pause();
-     else if(song.paused)song.play().catch(()=>{});
+ const audio=C.sound(cfg,settings),cue=audio.cue;
+ function chat(){
+   const list=$('live-feed');
+   while(g.feed.length&&g.clock-g.feed[0].at>3.9)g.feed.shift();
+   while(list.firstChild&&!g.feed.includes(list.firstChild.entry))list.firstChild.remove();
+   for(const entry of g.feed){
+     if(entry.shown)continue;
+     const el=document.createElement('div'),tag=document.createElement('b');
+     tag.textContent=entry.group;el.append(tag,entry.text);el.entry=entry;
+     list.append(el);entry.shown=true;
    }
-   if(!muted&&!document.hidden){
-     try{if(!ac&&window.AudioContext)ac=new AudioContext();ac?.resume().catch(()=>{})}catch{}
-   }
- }
- function note(pitch,end,len,volume,type='sine',delay=0){
-   if(muted||!ac||document.hidden||!settings.sfx||!settings.master)return;
-   const start=ac.currentTime+delay,gain=ac.createGain(),osc=ac.createOscillator();
-   osc.type=type;osc.frequency.setValueAtTime(pitch,start);osc.frequency.exponentialRampToValueAtTime(end,start+len);
-   gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(volume*settings.sfx*settings.master,start+.006);
-   gain.gain.exponentialRampToValueAtTime(.0001,start+len);
-   osc.connect(gain);gain.connect(ac.destination);osc.start(start);osc.stop(start+len+.015);
- }
- function cue(id){
-   if(id==='alarm'){
-     if(performance.now()<alarmAt)return;
-     alarmAt=performance.now()+1600;note(540,1020,.28,.32,'triangle');note(1020,500,.32,.28,'triangle',.21);
-   }else if(id==='bike'||id==='take'||id==='escape'){
-     note(660,900,.19,.23);note(1080,1140,.27,.15,'sine',.09);
-   }else if(id==='fuse')note(385,1460,.76,.16,'triangle');
-   else if(id==='boom'){note(173,38,.5,.7,'triangle');note(82,29,.45,.4)}
-   else if(id==='spill'){for(let i=0;i<5;i++)note(330+i*42,60,.14,.23,'sine',i*.045)}
-   else note(id==='throw'?600:220,64,.22,.32,'triangle');
- }
- function mix(dt){
-   music=!!g.hunt;
-   songs.forEach((song,i)=>{
-     const target=+music===i?settings.master*settings.bgm*.67:0;
-     song.volume=C.clamp(song.volume+(target-song.volume)*Math.min(1,dt*5),0,1);
-   });
  }
  function resetInput(){
    mouse=null;keys.clear();held.x=held.y=0;stickId=null;touchOrigin=null;
@@ -89,17 +60,17 @@
    ace=index;resetInput();view.clear();slots();
    g=C.create(role,plan.seed,ace);dtBank=0;last=performance.now();
    document.body.dataset.stage=stage='play';window.scrollTo(0,0);
-   for(const a of songs){a.volume=0;try{a.currentTime=0}catch{}}
-   switchAudio();note(300,620,.23,.21);
+   $('live-feed').replaceChildren();
+   audio.sync(stage,true);cue('start');
    view.draw(g,0,true);hud();
  }
  function menu(){
-   stage=document.body.dataset.stage='intro';resetInput();switchAudio();view.clear();
+   stage=document.body.dataset.stage='intro';resetInput();audio.sync(stage);view.clear();
    view.draw(g,0,true,true);
  }
  function finish(){
    const win=g.ending==='win',caught=g.ending==='caught';
-   stage=document.body.dataset.stage='end';switchAudio();resetInput();
+   stage=document.body.dataset.stage='end';audio.sync(stage);resetInput();
    const r=g.run;
    $('grade').textContent=r.grade;
    $('result').textContent=win?'全身而退！':caught?'当场逮住！':g.ending==='miss'?'目标没赶上！':'错过撤离！';
@@ -107,10 +78,13 @@
      caught?'保安给你记了个满分，满分是处分。':g.ending==='miss'?['外卖都凉了，你的手速还在预热。','丹炉保住了，面子没保住。','圈都画好了，结果你在外面看。'][['steal','blast','claim'].indexOf(r.task)]:'全校都在追你，你却忘了回家的路。';
    $('points').textContent=g.score+' 分　·　用时 '+time(Math.floor(g.clock))+'　·　最高 '+r.best+' 连击';
    $('summary').textContent='混乱 '+g.chaos+'　外卖 '+r.stolen+'　占点 '+r.claims+'　炸炉 '+r.blasts;
-   (win?[440,554,660,880]:[390,294,196]).forEach((n,i)=>note(n,n,.46,.24,'triangle',i*.11));
+   cue(win?'win':'lose');
  }
  function time(n){return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
  function hud(){
+   chat();
+   const intensity=g.hunt ? .16+g.pressure*.7:0;
+   $('danger').style.opacity=intensity.toFixed(2);
    const p=g.p,near=!p.bike&&!p.held&&g.nearby(false);
    const write=(e,t)=>{if(e.textContent!==String(t))e.textContent=t};
    write($('value'),g.chaos);const r=g.run,t=Math.max(0,Math.ceil((r.wave+1)*60-g.clock));
@@ -159,9 +133,9 @@
      if(e.type==='sound')cue(e.id);
      else{if(e.type==='hit')hit=true;view.effect(e)}
    }
-   if(hit)note(205,53,.16,.48,'triangle');
+   if(hit)cue('hit');
    g.events.length=0;
-   mix(dt);view.draw(g,dt);hud();
+   audio.mix(g,dt);view.draw(g,dt);hud();
    if(g.ending)finish();
  }
  const motion=['KeyW','ArrowUp','KeyS','ArrowDown','KeyA','ArrowLeft','KeyD','ArrowRight'];
@@ -184,15 +158,15 @@
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  addEventListener('blur',resetInput);
- document.addEventListener('visibilitychange',()=>{last=performance.now();resetInput();switchAudio()});
+ document.addEventListener('visibilitychange',()=>{last=performance.now();resetInput();audio.sync(stage)});
  addEventListener('resize',()=>{if(ready)view.draw(g,0,true,stage==='intro'||stage==='draft')});
  for(const id of ['student','cat']){
    C.portrait($(id).querySelector('canvas'),id==='cat');$(id).onclick=()=>deal(id);
  }
  $('retry').onclick=$('again').onclick=restart;
  $('choose').onclick=$('back').onclick=menu;
- $('audio').onclick=()=>{muted=!muted;switchAudio()};
- document.body.classList.toggle('muted',muted);
+ $('audio').onclick=()=>{audio.toggle(stage)};
+ document.body.classList.toggle('muted',audio.muted);
  for(const k of ['use','dash','ride']){
    $(k).onpointerdown=e=>{e.preventDefault();mouse=null;act(k)};
    $(k).onclick=e=>{if(!e.detail)act(k)};

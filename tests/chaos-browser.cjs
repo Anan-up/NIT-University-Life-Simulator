@@ -23,6 +23,9 @@ const url=f=>pathToFileURL(path.resolve(__dirname,'../'+f)).href;
    assert.equal(await p.locator('#slots button').count(),3);
    if(mobile)await go('#slots button:nth-child(2)');else await p.keyboard.press('2');
    await p.waitForSelector('.slot.ace.cool');
+   await go('#audio');assert(await p.evaluate(()=>document.body.classList.contains('muted')));
+   await go('#audio');assert(!await p.evaluate(()=>document.body.classList.contains('muted')));
+   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
    if(!mobile){
     await p.keyboard.press('f');
     await p.waitForFunction(()=>document.querySelector('#ride span').textContent.includes('下车'));
@@ -39,6 +42,17 @@ const url=f=>pathToFileURL(path.resolve(__dirname,'../'+f)).href;
    }else{
     await p.keyboard.down('s');await p.keyboard.press('Space');await p.waitForTimeout(300);await p.keyboard.up('s');
    }
+   const usage=await p.evaluate(()=>{
+     const c=NLGG.chaos,screen=document.createElement('canvas'),v=c.view(screen,screen);
+     const a=c.sound(NLGG.data.audio,NLGG.data.audio.defaults);
+     a.sync('play',true);
+     for(let i=0;i<250;i++)v.effect({type:'burst',x:150,y:140,power:2,color:'#fff'});
+     for(const id of ['start','spill','skid','snap','thud','meow','bark','fuse','bike','hiss','dash','throw','take','escape','beat','boom','alarm'])a.cue(id);
+     const usage=[v.count,v.cap,a.count,a.limit];
+     a.toggle('play');usage.push(a.count);return usage;
+   });
+   const cap=mobile?78:148,limit=mobile?8:12;
+   assert.deepEqual(usage,[cap,cap,limit,limit,0]);
    await go('#retry');await stage('play');await p.waitForTimeout(100);
    assert.equal(await p.textContent('#value'),'0');
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
