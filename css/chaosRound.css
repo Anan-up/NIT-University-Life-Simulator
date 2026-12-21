@@ -1,0 +1,84 @@
+/* 三轮限时局 */
+#draft{display:none;text-align:center;padding:74px 10px 24px;max-width:100vw}
+[data-stage=draft] #draft{display:block}
+#draft h1{font-size:min(11vw,10vh,86px)}
+#deal,#slots{display:flex;gap:clamp(10px,2vw,25px);justify-content:center}
+#deal .card{width:min(28vw,31vh,216px);padding:12px 4px 16px;rotate:-2deg}
+#deal .card:nth-child(2){rotate:0deg}
+#deal .card:last-child{rotate:2deg}
+#deal canvas{width:68%}
+#deal span{font-size:clamp(17px,3vh,25px)}
+#deal small{font-size:clamp(11px,1.6vh,14px);margin-bottom:13px}
+#deal b,#back,#mission,#notice{background:var(--ink);border-radius:14px;padding:5px 12px;color:white;font-size:13px}
+#deal b{color:var(--gold)}
+#back{margin-top:36px;padding:9px 17px;border:2px solid #fff8}
+#hud{grid-template-columns:minmax(0,1fr) 75px 124px;width:min(421px,65vw)}
+#timer{font-size:23px;width:74px;height:60px;border-radius:21px;font-variant-numeric:tabular-nums}
+#mission{grid-column:1/-1;display:flex;gap:10px;align-items:center;border:1px solid #ffffffac;margin-top:5px}
+#round{color:var(--mint)}
+#lives{color:#ff8aa7;letter-spacing:2px;font:900 17px/1 system-ui}
+#notice{position:absolute;top:calc(100% + 8px);background:var(--gold);color:var(--ink);white-space:nowrap}
+#notice:empty{display:none}
+#slots{gap:6px}
+#pad .slot{min-width:77px;height:65px;position:relative;display:grid;justify-items:center;gap:0;background:var(--ink);border:2px solid #fff9;color:white;border-radius:14px;padding:2px 5px 4px;font-size:12px}
+#pad .ace{border-color:var(--gold);color:var(--gold)}
+.slot canvas{width:38px;height:38px}
+#pad .slot kbd{position:absolute;left:2px;top:2px;color:inherit;font-size:10px;background:none;padding:0 3px}
+.slot b{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit}
+.slot.cool b{background:#241b36ca;font:900 24px system-ui;color:white}
+#grade{display:inline-block;padding:2px 22px 6px;transform:rotate(-8deg);background:var(--mint);border-radius:18px;border:4px solid var(--ink);box-shadow:0 0 0 3px white,0 7px var(--ink);font:italic 1000 clamp(45px,9vh,84px)/1 system-ui;color:var(--ink);margin-bottom:22px}
+#result{font-size:min(13vw,9vh,88px)}
+#summary{display:block;background:#211a39e8;border-radius:14px;padding:12px;font-size:clamp(12px,3vw,16px);margin:12px auto 0;width:fit-content}
+@media(pointer:coarse),(max-width:720px){
+ #hud{width:calc(100% - 95px);grid-template-columns:1fr 58px 63px}
+ #timer{width:59px;height:43px;font-size:17px;border-radius:14px}
+ #wanted{padding-inline:5px;font-size:16px}
+ #stars{left:5px}
+ #mission{position:relative;left:40px;gap:7px;white-space:nowrap;padding:5px 9px;font-size:12px}
+ #notice{left:calc(50% + 40px);transform:translateX(-50%);font-size:12px}
+ #slots{position:absolute;bottom:77px;right:12px}
+ #pad .slot{width:54px;min-width:54px;height:57px;min-height:57px;font-size:10px;padding:1px}
+ .slot canvas{width:33px;height:33px}
+ #pad #ride{bottom:143px;right:12px;height:36px;min-height:36px}
+ #end button{padding:8px 14px;font-size:15px}
+}
+@media(max-width:560px) and (orientation:portrait){
+ #deal{flex-direction:column;align-items:center;gap:16px}
+ #deal .card:hover{transform:none}
+ #deal .card{rotate:none!important;display:grid;grid-template-columns:26% 1fr auto;grid-template-rows:1fr 1fr;align-items:center;justify-items:start;width:min(90vw,354px);border-radius:17px;padding:6px 7px}
+ #deal .card canvas{grid-row:1/3;width:min(100%,10vh);margin:0}
+ #deal span{font-size:16px}
+ #deal small{grid-column:2;font-size:10px;margin:0}
+ #deal b{grid-column:3;grid-row:1/3;font-size:10px;padding:5px 6px}
+ #back{margin-top:23px}
+}
+@media(max-height:540px){
+ #draft,#end{padding:14px 8px}
+ #draft h1{display:none}
+ #deal .card{width:min(28vw,50vh);padding:6px}
+ #deal canvas{width:42%}
+ #deal b{font-size:10px;padding:3px 6px}
+ #deal small{margin-bottom:5px}
+ #back{margin-top:18px}
+ #grade{font-size:32px;margin-bottom:10px}
+ #roast{margin-top:15px}
+ #end div{margin-top:14px}
+ #pad #ride{right:198px;bottom:0}
+ #notice{top:53px;left:2px;transform:none;white-space:normal;width:120px}
+}
+@media(max-width:360px){
+ #hud{grid-template-columns:minmax(82px,1fr) 55px 54px}
+ #wanted{font-size:13px}
+ #mission{font-size:11px}
+ #timer{width:54px;font-size:16px}
+ #deal small{max-width:10em}
+}
+
+@media(pointer:fine) and (min-width:721px){
+ #pad #ride{position:absolute;left:calc(50% - 366px);width:110px}
+ #pad #use{width:138px}
+}
+@media(max-height:540px) and (pointer:coarse){
+ #hud{width:min(440px,calc(100% - 110px));left:calc(50% - 38px);transform:translateX(-50%)}
+ #mission{left:0}
+}

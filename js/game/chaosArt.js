@@ -108,8 +108,8 @@ function painter(c){
    }
  }
  function person(o,g){
-   const player=o===g.p,cat=player?g.role==='cat':o.cat,dog=o.kind==='animal'&&!cat;
-   const tint=player?'#9567f2':o.kind==='guard'?({'阿姨':'#ff773c','宿管':'#df4d89','保安':'#4167be'})[o.name]:['#56a8fc','#fc8166','#50d2af','#e596ec','#f3b035'][o.color];
+   const player=o===g.p,cat=player?g.role==='cat':o.cat,dog=o.name==='巡逻狗'||o.kind==='animal'&&!cat;
+   const tint=player?'#9567f2':o.kind==='guard'?({'阿姨':'#ff773c','宿管':'#df4d89','保安':'#4167be','辅导员':'#833fde'})[o.name]:['#56a8fc','#fc8166','#50d2af','#e596ec','#f3b035'][o.color];
    const stride=Math.sin(o.step)*Math.min(1,C.speed(o)/28);
    c.save();c.scale(Math.cos(o.angle)>=0?1:-1,1);
    if(o.down>0)c.rotate(-1.35);
@@ -181,6 +181,43 @@ function createView(cv,image){
    c.fillStyle='#c5e3ee';c.fillRect(-10,-10,2068,1366);
    c.drawImage(image,0,0,2048,1346);
    if(preview)return;
+   const r=g.run,goal=r.target,home=r.task==='home',accent=home?M:Y;
+   if(r.incident==='rain'){
+     c.fillStyle='#17265379';c.fillRect(-10,-10,2068,1366);
+     for(let i=0;i<88;i++){
+       const x=camera.x+((i*173+g.clock*62)%800)-400,y=camera.y+((i*233+g.clock*298)%650)-325;
+       line(x,y,x+2,y+9,'#d1f2ff99',.75);
+     }
+   }
+   // 地面路标绕开建筑，箭头指向下一个转角。
+   const route=r.route;
+   for(let i=1;i<route.length;i++){
+     const v=route[i];
+     if(C.dist(p,v)>21&&C.dist(goal,v)>24)oval(v.x,v.y,1.9+(Math.floor(g.clock*9)%5===i%5?.85:0),accent,D,.72);
+   }
+   c.save();c.translate(goal.x,goal.y);
+   const radius=r.task==='claim'?34:home?32:25;
+   oval(0,0,radius,home?'#4bfddb68':'#ffde4561',D,3.6);
+   c.setLineDash([7,3]);c.lineDashOffset=-g.clock*13;
+   oval(0,0,radius,null,accent,2.6);c.setLineDash([]);
+   if(r.progress>0){c.beginPath();c.arc(0,0,radius-4,-TAU/4,TAU*(r.progress/1.35-.25));c.strokeStyle=M;c.lineWidth=4;c.stroke()}
+   if(r.task==='steal'||r.task==='blast'){
+     c.save();c.translate(0,-2+Math.sin(g.clock*5)*2);c.scale(.78,.78);thing(r.task==='steal'?'meal':'pot');c.restore();
+   }else{
+     line(-4,10,-4,-14,D,3);box(-4,-14,16,10,accent,2,D,1.8);oval(-4,10,5,D,null,0,2);
+   }
+   text(0,-radius-9,r.fuse?'要炸了！':home?'跑回这里':C.tasks[r.task][1],9.4,r.fuse?R:accent,D,3);
+   c.restore();
+   for(const o of g.walls)if(o.temporary){
+     const bus=o.temporary==='bus',len=Math.max(o.r-o.l,o.b-o.t);
+     c.save();c.translate((o.l+o.r)/2,(o.t+o.b)/2);if(o.b-o.t>o.r-o.l)c.rotate(Math.PI/2);
+     if(o.until-g.clock<1)c.globalAlpha=.6;
+     box(-len/2,-8,len,16,bus?'#ffb321':'#ac8380',bus?4:1);
+     for(let x=-len/2+3;x<len/2-7;x+=11)box(x,-6,9,bus?7:4,bus?'#7fe6ff':'#f1c1a1',1,D,.9);
+     if(bus)for(const x of [-23,23])oval(x,8,4,D,W,1);
+     else for(let x=-len/2+7;x<len/2-7;x+=11)box(x,1,9,5,'#f1c1a1',1,D,.9);
+     c.restore();
+   }
    const visible=o=>Math.abs(o.x-camera.x)<w/2/z+50&&Math.abs(o.y-camera.y)<h/2/z+50;
    for(const b of g.gates){
      if(!visible(b))continue;
@@ -232,7 +269,7 @@ function createView(cv,image){
          if(p.dash>0||C.speed(p)>157){
            for(let i=-1;i<=1;i++)line(-5*Math.cos(p.angle),i*5,-29*Math.cos(p.angle)+i*4,-29*Math.sin(p.angle)+i*4,i?W:Y,1.4);
          }
-         if(p.bike){c.save();c.scale(.7,.7);thing('bike');c.restore();c.translate(0,-7)}
+         if(p.bike||r.rush>g.clock){c.save();c.scale(.7,.7);thing('bike');c.restore();c.translate(0,-7)}
          if(p.hidden)c.globalAlpha=.7;
          c.shadowColor='white';c.shadowBlur=3*z;
        }
@@ -245,7 +282,7 @@ function createView(cv,image){
            for(let i=1;i<7;i++)oval(14*Math.cos(p.aim)*i,14*Math.sin(p.aim)*i,1.9-i*.15,W,D,.6);
          }else if(p.hidden)text(0,-28,'隐蔽',8,M);
          else if(p.grip>0){
-           box(-15,-30,30,5,D,2,null);box(-14,-29,28*p.grip/.53,3,R,1,null);
+           box(-15,-30,30,5,D,2,null);box(-14,-29,28*p.grip/1.2,3,R,1,null);
            text(0,-36,'快冲！',8,Y);
          }else{
            const y=-31+1.5*Math.sin(g.clock*6);
@@ -256,6 +293,12 @@ function createView(cv,image){
          text(0,-25,o.name+(ch?'!':o.state==='search'?'?':''),7.6,ch?'#ffec87':W,ch?'#bb183b':D,2.5);
        }
      }
+     c.restore();
+   }
+   for(const f of r.fx){
+     c.save();c.translate(f.x,f.y);
+     if(f.type==='cats'){oval(0,0,13,'#7affde65',M,1);person(f,g);star(0,-19,4,M)}
+     else{c.rotate(g.clock*9);oval(0,0,10,'#be91ff95',W,1.2);box(-5,-9,10,18,Y,1);text(0,0,'弹',8,R,null)}
      c.restore();
    }
    for(const f of g.fields)if(f.type==='smoke'){
@@ -270,11 +313,38 @@ function createView(cv,image){
      else oval(o.x+o.vx*o.age,o.y+o.vy*o.age+100*o.age*o.age,2.4*(1-t),o.color,D,.4);
      c.globalAlpha=1;
    }
+   if(C.dist(goal,p)>61){
+     const ahead=route.filter(v=>C.dist(p,v)<82&&g.walkable(p,v,7)).at(-1)||route[0]||goal;
+     const to=C.dist(goal,p)<95&&g.walkable(p,goal)?goal:ahead;
+     c.save();c.translate(p.x,p.y);c.rotate(C.axis(p,to));
+     c.translate(46+Math.sin(g.clock*6)*2,0);
+     c.beginPath();c.moveTo(9,0);c.lineTo(-5,8);c.lineTo(-2,0);c.lineTo(-5,-8);c.closePath();
+     c.fillStyle=accent;c.fill();c.lineWidth=2;c.strokeStyle=D;c.stroke();c.restore();
+   }
    if(g.combo>=3&&g.clock-g.last<1.2)text(p.x,p.y+23,g.combo+' 连锁！',10,Y,D,2.8);
-   if(g.clock<2.6&&g.chaos===0&&!p.held&&C.speed(p)<10)text(p.x,p.y+23,'试试扔汤桶 →',9,Y,D,2.6);
+   if(r.safe>g.clock)oval(p.x,p.y-5,18,'#70ffef27',M,1.35);
  }
  return {draw,cursor,clear,effect};
 }
+C.icon=(cv,id)=>{
+ const ctx=cv.getContext('2d'),{thing,box,text,line,oval,star,person}=painter(ctx);
+ ctx.lineJoin=ctx.lineCap='round';ctx.translate(cv.width/2,cv.height/2);ctx.scale(cv.width/60,cv.width/60);
+ if(id==='pot')thing('pot');
+ if(id==='rush'){thing('bike');line(-26,-9,-16,-9,W,2);line(-22,-15,-9,-15,D,2)}
+ if(id==='bait'){thing('meal');star(16,-9,6,W);star(-18,6,5,M)}
+ if(id==='wall'){
+   for(let i=0;i<3;i++)for(let j=-1;j<=1;j++)box(j*15-10+i%2*6,i*12-17,15,12,i===1?'#df674b':'#ff9760',2);
+ }
+ if(id==='cats'){
+   for(const k of [-1,1,0]){
+     ctx.save();ctx.translate(k*13-5,9-Math.abs(k)*10);ctx.scale(k?1:1.5,k?1:1.5);
+     person({cat:true,kind:'animal',angle:0,step:0,vx:0,vy:0},{clock:0});ctx.restore();
+   }
+ }
+ if(id==='sigil'){
+   ctx.rotate(.35);box(-12,-22,24,44,Y,3);line(-7,-16,7,-16,R,3);text(0,2,'弹',18,R,D,.5);star(-18,0,5,W);star(18,-10,6,M);
+ }
+};
 C.view=createView;
 C.portrait=(canvas,cat)=>painter(canvas.getContext('2d')).portrait(cat);
 })(window.NLGG);

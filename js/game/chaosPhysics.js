@@ -30,11 +30,12 @@ function ray(p,dx,dy,range,walls,pad=0){
   }
   return range;
 }
-function create(role='student',seed=71){
+function create(role='student',seed=71,ace=0){
+ let rules;
  const map=N.data.campusMap,random=N.util.mulberry32('nit-play-'+seed);
  const rand=(l,h)=>l+(h-l)*random();
  const walls=[],gates=[],bushes=[],bodies=[],guards=[],kids=[],items=[],wild=[],fields=[];
- const g={role,clock:0,left:30,chaos:0,heat:0,stars:0,score:0,combo:0,last:-9,escapes:0,
+ const g={role,clock:0,left:240,chaos:0,heat:0,stars:0,score:0,combo:0,last:-9,escapes:0,
    walls,gates,bushes,bodies,guards,kids,items,wild,fields,events:[],ending:null,freeze:0};
  // 底图是斜投影，实体碰撞取一层建筑基座，避开屋顶覆盖的街道。
  for(const h of map.hotspots){
@@ -70,15 +71,17 @@ function create(role='student',seed=71){
  const sound=id=>emit('sound',p,{id});
  function gain(o,n,text,heat=n*.82){
    if(g.ending)return;
-   g.combo=g.clock-g.last<1.65?Math.min(g.combo+1,9):1;g.last=g.clock;
-   g.chaos=Math.min(100,g.chaos+n);g.heat=Math.min(100,g.heat+heat);
-   g.score+=n*(9+g.combo);msg(o,text+' +'+n,'#ffe148');
-   if(g.chaos>=100)finish('win');
+   g.combo=g.clock-g.last<4?g.combo+1:1;g.last=g.clock;
+   g.run.best=Math.max(g.run.best,g.combo);
+   const delta=Math.round(n*multiplier());
+   g.chaos=Math.min(100,g.chaos+delta);g.heat=Math.min(100,g.heat+heat*.63);
+   g.score+=delta*10;msg(o,text+' +'+delta,'#ffe148');
  }
+ function multiplier(){return Math.min(3,1+Math.floor(g.combo/3)*.25)}
  function finish(result){
    if(g.ending)return;
    if(result==='win')g.score+=Math.floor(g.left)*10;
-   g.ending=result;emit('end',p,{result});
+   g.ending=result;rules.grade(result);emit('end',p,{result});
  }
  function prop(id,x,y){
    const [r,m]=spec[id],o=body('item',x,y,r,m,{id,fuse:0,spent:false,block:0});
@@ -103,7 +106,7 @@ function create(role='student',seed=71){
  const layout=[['soup',1414,834],['pot',1470,834],['bike',1367,857],['meal',1351,811],['desk',1416,876],['food',1455,875],['foam',1387,782]];
  for(const row of layout)prop(...row);
  for(const [x,y] of [[1438,834],[1461,856],[1437,804],[1370,876],[1343,852],[1423,893],[1320,818]])student(x,y);
- guard('阿姨',1480,882,-2.4);guard('宿管',1432,735,1.9);guard('保安',1317,923,-.8);
+ guard('保安',1317,923,-.8);guard('保安',576,558,-.6);guard('保安',1865,865,.3);
  pet(1363,773,true);pet(1467,899,false);
  for(const pair of [[1333,887],[1472,787],[1382,736],[1547,910],[1274,722],[1290,882],[1159,862],[1658,813],[1738,847],[1819,884],[1070,922],[884,687],[692,626],[489,436],[625,763],[175,576]])bush(...pair);
  // 把剩余道具放在原地图各校区的可行走区域，避免追逐跑出操场后无物可用。
@@ -156,6 +159,7 @@ function create(role='student',seed=71){
  function action(key,angle){
    if(g.ending||p.down>0)return;
    if(Number.isFinite(angle))p.aim=angle;
+   if(key.startsWith('skill'))return rules.cast(Number(key.slice(-1)));
    if(key==='dash'){
      if(p.cool>0)return;
      const a=Number.isFinite(angle)?angle:p.angle;
@@ -172,6 +176,7 @@ function create(role='student',seed=71){
      const o=nearby(false);
      if(!o){msg(p,'再靠近一点');return}
      o.carried=true;o.hot=0;o.spin=0;p.held=o;o.vx=o.vy=0;
+     if(o.id==='meal'&&!o.stolen){o.stolen=true;rules.takeMeal(o)}
      sound('take');msg(p,names[o.id]+'到手','#95ffeb');
    }
  }
@@ -209,7 +214,7 @@ function create(role='student',seed=71){
    }
  }
  function boom(o){
-   spend(o);field('flash',o,79,.42);shock(o,2);noise(o,140);gain(o,9,'丹炉开花');sound('boom');
+   rules.ignite(o,85);spend(o);field('flash',o,79,.42);shock(o,2);noise(o,140);gain(o,9,'丹炉开花');sound('boom');
    for(const b of bodies){
      if(b.dead||b.carried||dist(o,b)>86||!visible(o,b))continue;
      const a=axis(o,b),v=303-dist(o,b)*1.65;
@@ -232,20 +237,16 @@ function create(role='student',seed=71){
    const t=1-Math.exp(-rate*dt);
    o.vx+=(Math.cos(a)*v-o.vx)*t;o.vy+=(Math.sin(a)*v-o.vy)*t;
  }
- function reinforce(src){
-   if(guards.length>=Math.min(8,3+g.stars)||g.clock<(g.nextBackup||0))return;
-   const a=src?axis(src,p)+rand(-1,1):rand(0,TAU);
-   const o=guard('保安',p.x+Math.cos(a)*171,p.y+Math.sin(a)*171,a+Math.PI,true);
-   if(!o)return;
-   g.nextBackup=g.clock+2.1;o.state='detect';o.goal={x:p.x,y:p.y};o.timer=2.3;
-   msg(o,'支援到！');sound('alarm');
- }
  function ai(o,dt){
    if(o.down>0||o.slip>0)return;
    if(o.kind==='guard'){
      const d=dist(o,p),a=axis(o,p);
-     o.range=125+g.stars*8;
-     const sees=!p.hidden&&g.heat>0&&d<o.range&&(Math.abs(turn(o.angle,a))<.72||d<29)&&visible(o,p)&&!obscured(o,p);
+     const r=g.run;
+     if(r.bait?.until>g.clock&&dist(o,r.bait)<195){
+       o.state='detect';o.goal=r.bait;o.timer=.7;o.notice=0;steer(o,axis(o,r.bait),dist(o,r.bait)>15?104:0,dt);return;
+     }
+     o.range=(125+g.stars*8)*(r.incident==='rain' ? .62 : 1);
+     const sees=g.clock>=r.safe&&r.incident!=='radio'&&!p.hidden&&g.stars>0&&d<o.range&&(Math.abs(turn(o.angle,a))<.72||d<29)&&visible(o,p)&&!obscured(o,p);
      o.timer-=dt;
      if(sees){
        o.goal={x:p.x,y:p.y};o.seen=g.clock;
@@ -265,9 +266,9 @@ function create(role='student',seed=71){
          if(o.alarm>1.5&&!o.called){
            o.called=true;o.state='call';o.timer=.52;msg(o,'请求支援！');
          }
-         if(o.state==='call'&&o.timer<=0){reinforce(o);o.state='chase'}
+         if(o.state==='call'&&o.timer<=0){rules.wave(true);o.state='chase'}
          if(sees&&d<o.radius+p.radius+4&&p.dash<=0&&p.down<=0)g.touched=true;
-         steer(o,axis(o,o.goal),o.state==='call'?39:87+g.stars*9,dt,6);return;
+         steer(o,axis(o,o.goal),o.state==='call'?39:o.name==='阿姨'?153:o.name.startsWith('巡逻')?128:78+g.stars*9,dt,6);return;
        }
      }
      if(o.state==='detect'||o.state==='search'){
@@ -308,7 +309,7 @@ function create(role='student',seed=71){
    if(p.dash<=0&&p.down<=0&&p.slip<=0){
      const base=p.bike?202:role==='cat'?144:125;
      const a=n?Math.atan2(dy,dx):p.angle;
-     const rate=p.bike?5.4:role==='cat'?16:10;
+     const rate=g.run.incident==='rain'?4.8:p.bike?5.4:role==='cat'?16:10;
      p.angle+=turn(p.angle,a)*Math.min(1,dt*rate*1.5);
      const f=1-Math.exp(-dt*rate),target=base*Math.min(1,n);
      p.vx+=(Math.cos(a)*target-p.vx)*f;p.vy+=(Math.sin(a)*target-p.vy)*f;
@@ -394,13 +395,17 @@ function create(role='student',seed=71){
    if(!g.left)return finish('timeout');
    if(g.freeze>0){g.freeze-=dt;return}
    g.touched=false;player(dt,input);
+   rules.tick(dt);if(g.ending)return;
+   for(let i=items.length-1;i>=0;i--)if(items[i].skill&&items[i].dead){
+     bodies.splice(bodies.indexOf(items[i]),1);items.splice(i,1);
+   }
    for(const f of fields){f.age+=dt;f.life-=dt}
    for(let i=fields.length-1;i>=0;i--)if(fields[i].life<=0)fields.splice(i,1);
    const active=[];
    for(const o of bodies){
      if(o.dead){
        if(o.returnAt<g.clock&&dist(o.home,p)>68&&bodies.every(b=>b.dead||dist(b,o.home)>b.radius+o.radius)){
-         Object.assign(o,o.home,{dead:false,spent:false,vx:0,vy:0,angle:0,spin:0,hot:0,fuse:0});
+         Object.assign(o,o.home,{dead:false,stolen:false,spent:false,vx:0,vy:0,angle:0,spin:0,hot:0,fuse:0});
        }
        continue;
      }
@@ -424,14 +429,15 @@ function create(role='student',seed=71){
      g.hunt=false;g.escapes++;g.heat=Math.max(0,g.heat-23);gain(p,9,'成功甩掉！',0);sound('escape');
    }
    if(!chase)g.heat=Math.max(0,g.heat-dt*1.28);
-   const stars=Math.ceil(g.heat/20);
-   if(stars>g.stars&&stars>1)reinforce();
-   g.stars=stars;
-   if(stars>1&&guards.length<stars+3)reinforce();
-   p.grip=clamp(p.grip+dt*(g.touched?1:-2),0,.53);
-   if(p.grip>=.52)finish('caught');
+   const stars=Math.min(3,Math.max(Math.ceil(g.heat/35),g.clock<6?0:g.run.wave+1));
+   if(stars>g.stars)g.run.nextSquad=g.clock;
+   g.stars=stars;rules.wave();
+   p.grip=clamp(p.grip+dt*(g.touched?1:-1.55),0,1.21);
+   if(p.grip>=1.2)rules.caught();
  }
- Object.assign(g,{action,tick,nearby,visible,ray:(o,a,d)=>ray(o,Math.cos(a),Math.sin(a),d,walls),clear,land});
+ g.land=land;
+ rules=N.chaos.initRun(g,{gain,msg,puff,sound,rand,launch,topple,noise,shock,guard,boom,field,visible,clear,prop,arm,open,finish},N.chaos.draft(seed),ace);
+ Object.assign(g,{action,tick,nearby,multiplier,visible,ray:(o,a,d)=>ray(o,Math.cos(a),Math.sin(a),d,walls),clear,land});
  return g;
 }
 N.chaos={create,names,dist,axis,speed,clamp};

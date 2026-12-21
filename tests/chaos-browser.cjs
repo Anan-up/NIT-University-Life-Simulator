@@ -12,9 +12,17 @@ const url=f=>pathToFileURL(path.resolve(__dirname,'../'+f)).href;
     await go('#btn-phone'); await go('#btn-system'); await go('.chaos-entry');
    }else await p.goto(url('chaos.html'));
    await p.waitForSelector('#student:enabled');
+   // 固定抽签种子，保留起点旁的汤桶、单车回归用例。
+   await p.evaluate(()=>{const draft=NLGG.chaos.draft;NLGG.chaos.draft=()=>draft(4)});
    const snap=()=>p.evaluate(()=>JSON.stringify({...localStorage}));
    await p.evaluate(()=>localStorage.setItem('test-save','unchanged'));const pre=await snap();
-   await go(mobile?'#cat':'#student');await stage('play');
+   await go(mobile?'#cat':'#student');await stage('draft');
+   assert.equal(await p.locator('#deal button').count(),3);
+   await go('#deal button:nth-child(2)');await stage('play');
+   assert.equal(await p.locator('#slots .ace').innerText().then(s=>s.includes('外卖诱饵')),true);
+   assert.equal(await p.locator('#slots button').count(),3);
+   if(mobile)await go('#slots button:nth-child(2)');else await p.keyboard.press('2');
+   await p.waitForSelector('.slot.ace.cool');
    if(!mobile){
     await p.keyboard.press('f');
     await p.waitForFunction(()=>document.querySelector('#ride span').textContent.includes('下车'));
