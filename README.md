@@ -1,4 +1,20 @@
-[English](README.md) | [简体中文](README_Simplified_Chinese.md) | [繁體中文](README_Classical_Chinese.md)
+<p align="center">
+  <img width="100%" src="https://repository-images.githubusercontent.com/1500762016/c59885fa-6838-4132-8010-f5698145a282" alt="Four Years at NIT · Anan Island pixel art">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Built%20with-JavaScript-32699a?style=flat-square&amp;labelColor=1e3553" alt="Built with · JavaScript">
+  <img src="https://img.shields.io/badge/Games-3-137768?style=flat-square&amp;labelColor=1e3553" alt="Games · 3">
+</p>
+
+<p align="center">
+  <strong><a href="#user-content-guide">Guide</a> · <a href="https://github.com/Anan-up/NIT-University-Life-Simulator/tree/main/js">Source</a> · <a href="LICENSE">License</a> · <a href="https://github.com/Anan-up#user-content-01-studio">Anan Island</a></strong><br>
+  <sub>English · <a href="README_Simplified_Chinese.md">Simplified Chinese</a> · <a href="README_Classical_Chinese.md">Traditional Chinese</a></sub>
+</p>
+
+> **Design note** · The semester clock stays still during arcade rounds. Save your game, take a break with Campus Chaos and come back in time for class.
+
+<a name="guide"></a>
 
 # Four Years at NIT · v0.40.0
 
